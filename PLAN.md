@@ -39,6 +39,33 @@ Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/aspirations/staff`:
 **Cari lewat `code`** (`LB-2026-08-0001`), bukan `id` — server tidak pernah
 mengirim `id`.
 
+### Hak akses: permission Spatie, BUKAN scope API
+
+Nawasara punya dua sistem otorisasi, dan panel ini memakai yang kedua:
+
+| | Token `nws_` | JWT staf |
+|---|---|---|
+| Middleware | `api.auth` | **`api.staff`** |
+| Hak akses | **scope** (`cctv.camera.read`) | **permission Spatie** |
+| Dipakai | integrasi antar-sistem | panel ini |
+
+`AuthenticateStaffJwt` memetakan token ke baris `users` lalu memanggil
+`Auth::setUser()`. Sesudah itu `can()` dan `ScopedToOpd` bekerja persis seperti
+di panel Livewire — **scope tidak diperiksa sama sekali di jalur ini**, jadi
+tidak ada yang perlu didaftarkan ke registry scope `nawasara/api`.
+
+Yang diperiksa `StaffReportController`:
+
+```php
+aspirations.report.view      // daftar & detail
+aspirations.report.respond   // tangani, tanggapi, unggah bukti
+aspirations.report.verify    // antrean & keputusan Kabid
+```
+
+> ⚠️ **Ketiganya baru menempel di role `developer`.** Sampai ada role untuk
+> petugas OPD dan Kabid, panel menjawab **403** untuk semua orang kecuali
+> developer — lihat "Yang menghambat".
+
 ---
 
 ## Tahap 0 — Fondasi
@@ -162,6 +189,7 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 | Penghambat | Milik | Dampak |
 |---|---|---|
 | **Client Keycloak panel belum ada** | Diskominfo | Tahap 1 tidak dapat dimulai |
+| **Role petugas OPD & Kabid belum ada** | Diskominfo | Panel menjawab 403 untuk semua kecuali `developer` |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
 | **Data laporan nyata** | — | Produksi masih 0 laporan; pakai data contoh |
