@@ -62,9 +62,25 @@ aspirations.report.respond   // tangani, tanggapi, unggah bukti
 aspirations.report.verify    // antrean & keputusan Kabid
 ```
 
-> ⚠️ **Ketiganya baru menempel di role `developer`.** Sampai ada role untuk
-> petugas OPD dan Kabid, panel menjawab **403** untuk semua orang kecuali
-> developer — lihat "Yang menghambat".
+✅ **Role sudah ada di produksi** (18 Agustus 2026), di-seed
+`Nawasara\Aspirations\Database\Seeders\PermissionSeeder`:
+
+| Role | Izin |
+|---|---|
+| `lapor-opd-operator` | `report.view`, `report.respond` |
+| `lapor-opd-kabid` | `report.view`, `report.respond`, `report.verify` |
+
+Operator **tidak** diberi `verify` dengan sengaja: `ReportWorkflow` menolak
+siapa pun yang menyetujui pekerjaannya sendiri (#16), jadi izin itu hanya akan
+menghasilkan tombol yang selalu gagal.
+
+Kabid **ikut** diberi `respond`, karena Kabid di OPD kecil sering merangkap
+menangani laporan; #16 tetap menjaga bahwa yang ia kerjakan sendiri tidak dapat
+ia setujui sendiri.
+
+> ⚠️ Role-nya ada, tetapi **belum ditempelkan ke akun siapa pun**. Sampai
+> petugas OPD sungguhan diberi role ini lewat panel Nawasara, panel menjawab
+> 403 untuk semua orang kecuali `developer`.
 
 ---
 
@@ -189,7 +205,7 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 | Penghambat | Milik | Dampak |
 |---|---|---|
 | **Client Keycloak panel belum ada** | Diskominfo | Tahap 1 tidak dapat dimulai |
-| **Role petugas OPD & Kabid belum ada** | Diskominfo | Panel menjawab 403 untuk semua kecuali `developer` |
+| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role (role-nya sendiri sudah ada) |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
 | **Data laporan nyata** | — | Produksi masih 0 laporan; pakai data contoh |
