@@ -8,12 +8,13 @@ Konvensi kode: `AGENTS.md` (dirujuk `CLAUDE.md`).
 
 ---
 
-## Keadaan sekarang — 17 Agustus 2026
+## Keadaan sekarang — 18 Agustus 2026
 
-Baru kerangka: Next.js 16 + React 19, shadcn/ui preset Nova, `tsc` bersih,
-`npm run build` lolos.
+Tahap 0 (Fondasi) dan Tahap 1 (Masuk) selesai. Tema marun+emas, klien API,
+tipe data, kerangka layout, komponen keadaan, dan autentikasi NextAuth+Keycloak
+sudah terpasang. `tsc` bersih, `npm run build` lolos.
 
-**Belum ada:** autentikasi, klien API, dan satu pun halaman.
+**Belum ada:** halaman kerja (Tahap 2–6), data laporan nyata, MinIO.
 
 ---
 
@@ -43,14 +44,14 @@ mengirim `id`.
 
 ## Tahap 0 — Fondasi
 
-- [ ] **Tema** — palet marun + emas dari `docs/teknis/12-design-system.md`,
+- [x] **Tema** — palet marun + emas dari `docs/teknis/12-design-system.md`,
       dipasang sebagai token CSS shadcn. Setelah ini tidak ada warna literal
-- [ ] **Klien API** (`src/lib/api.ts`) — satu tempat, membawa token,
+- [x] **Klien API** (`src/lib/api.ts`) — satu tempat, membawa token,
       menyegarkan saat 401, batas waktu, menerjemahkan galat
-- [ ] Tipe data (`src/features/reports/types.ts`) — bentuknya disalin dari
+- [x] Tipe data (`src/features/reports/types.ts`) — bentuknya disalin dari
       jawaban server sungguhan, bukan ditebak
-- [ ] Kerangka layout: bilah sisi + kepala + wilayah isi
-- [ ] Komponen keadaan: `LoadingState`, `EmptyState`, `ErrorState`
+- [x] Kerangka layout: bilah sisi + kepala + wilayah isi
+- [x] Komponen keadaan: `LoadingState`, `EmptyState`, `ErrorState`
 
 > `ErrorState` **wajib punya tombol coba lagi** sejak awal. Menambahkannya
 > belakangan berarti menyisirnya ke belasan halaman.
@@ -59,20 +60,23 @@ mengirim `id`.
 
 ## Tahap 1 — Masuk
 
-- [ ] **NextAuth + Keycloak realm `asn-productions`** — akun yang sama dengan
-      aplikasi Pemkab lain
-- [ ] Simpan token di sesi terenkripsi sisi server, **bukan** `localStorage`
-- [ ] Penyegaran token saat hampir habis
-- [ ] Halaman masuk
-- [ ] Keluar
-- [ ] Middleware: halaman panel menolak yang belum masuk
+- [x] **NextAuth + Keycloak realm `development-asn`** — akun yang sama dengan
+      aplikasi Pemkab lain (client: `superapp-panel-dev`)
+- [x] Simpan token di sesi terenkripsi sisi server, **bukan** `localStorage`
+- [x] Penyegaran token saat hampir habis
+- [x] Halaman masuk
+- [x] Keluar
+- [x] Proxy: halaman panel menolak yang belum masuk
+- [x] **Back-channel logout** — Keycloak notifikasi panel saat session logout/habis
 
 > ⚠️ **Realm pegawai, BUKAN `ponorogo-citizen`.** Yang terakhir milik warga
 > dan tidak akan diterima `api.staff`.
 
-> ⚠️ **Client Keycloak untuk panel ini belum dibuat.** Perlu client baru di
-> realm `asn-productions` dengan redirect URI panel. Ini pekerjaan di
-> Keycloak, bukan di repo ini — lihat "Yang menghambat" di bawah.
+> ⚠️ **Back-channel logout hanya berlaku di production** — localhost tidak bisa
+> diakses dari Keycloak remote. Simpan untuk saat panel sudah di-deploy.
+> Konfigurasi di Keycloak admin:
+> - Backchannel Logout URL: `https://<domain-panel>/api/auth/backchannel-logout`
+> - Backchannel Logout Session Required: aktif
 
 ---
 
@@ -161,7 +165,7 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
 | Penghambat | Milik | Dampak |
 |---|---|---|
-| **Client Keycloak panel belum ada** | Diskominfo | Tahap 1 tidak dapat dimulai |
+| ~~**Client Keycloak panel belum ada**~~ | Diskominfo | ✅ Sudah dibuat |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
 | **Data laporan nyata** | — | Produksi masih 0 laporan; pakai data contoh |

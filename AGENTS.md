@@ -89,7 +89,8 @@ src/
 │     └─ components/       komponen khusus fitur ini
 ├─ lib/                    utilitas lintas fitur
 │  ├─ api.ts               klien HTTP tunggal
-│  └─ auth.ts              NextAuth
+│  ├─ auth.ts              NextAuth + Keycloak
+│  └─ logout-blocklist.ts  daftar blokir session back-channel logout
 └─ hooks/
 ```
 
@@ -170,7 +171,27 @@ dengan "Terjadi kesalahan" membuang penjelasan yang sudah benar.
 
 ---
 
-## 7. Yang server tegakkan, panel ikuti
+## 7. Autentikasi & Logout
+
+Panel menggunakan **NextAuth v5** dengan **Keycloak** (realm `asn-productions`,
+client `superapp-panel-dev`). Sesi JWT disimpan di cookie terenkripsi sisi server.
+
+**Back-channel logout** — satu logout dari app lain mempengaruhi panel ini.
+Keycloak mengirim POST ke `/api/auth/backchannel-logout` dengan logout token
+yang memuat `sid`. SID yang sudah logout dimasukkan ke daftar blokir in-memory
+(`src/lib/logout-blocklist.ts`). Saat JWT callback berjalan, SID dicek — bila
+terblokir, sesi dianggap null dan user dipaksa login ulang.
+
+> ⚠️ **Konfigurasi di Keycloak admin wajib:**
+> - Backchannel Logout URL: `https://<domain>/api/auth/backchannel-logout`
+> - Backchannel Logout Session Required: aktif
+
+> ⚠️ **In-memory blocklist** — cukup untuk satu instance. Untuk multi-instance
+> (clustered), ganti dengan Redis/database bersama.
+
+---
+
+## 8. Yang server tegakkan, panel ikuti
 
 Panel **bukan** penjaga aturan — server selalu memvalidasi ulang. Tetapi panel
 harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
@@ -186,7 +207,7 @@ menampilkannya — petugas sudah mengetik tanggapan lalu pekerjaannya dibuang.
 
 ---
 
-## 8. Keadaan tampilan — keempatnya wajib
+## 9. Keadaan tampilan — keempatnya wajib
 
 Setiap halaman yang mengambil data wajib menangani: **memuat, kosong, gagal,
 berhasil.** Halaman yang hanya menangani "berhasil" menampilkan layar putih
@@ -198,7 +219,7 @@ buntu.
 
 ---
 
-## 9. Aksesibilitas & tampilan
+## 10. Aksesibilitas & tampilan
 
 - Sasaran sentuh minimal 44 px — panel ini dibuka juga dari tablet di lapangan
 - Setiap ikon tanpa teks punya `aria-label`
@@ -208,7 +229,7 @@ buntu.
 
 ---
 
-## 10. Sebelum menyatakan selesai
+## 11. Sebelum menyatakan selesai
 
 ```bash
 npm run lint
@@ -225,7 +246,7 @@ Lalu periksa dengan mata:
 
 ---
 
-## 11. Yang sengaja BELUM ada
+## 12. Yang sengaja BELUM ada
 
 | Hal | Keadaan |
 |---|---|
