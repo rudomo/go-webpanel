@@ -246,7 +246,24 @@ Lalu periksa dengan mata:
 
 ---
 
-## 12. Yang sengaja BELUM ada
+## 12. Daftar Endpoint Backend & Catatan Izin Spatie
+
+Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie diperiksa di controller (`can()`), bukan di rute.
+
+| Metode | Path | Deskripsi / Otorisasi |
+|---|---|---|
+| `GET` | `/api/v1/staff/aspirations/reports` | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `GET` | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `GET` | `/api/v1/staff/aspirations/reports/{code}` | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve` | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence` | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject` | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/start` | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit` | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+
+---
+
+## 13. Yang sengaja BELUM ada
 
 | Hal | Keadaan |
 |---|---|

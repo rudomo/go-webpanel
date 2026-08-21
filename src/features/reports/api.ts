@@ -32,10 +32,11 @@ export function fetchReports(
   });
 }
 
-export function fetchReportDetail(token: string, code: string) {
-  return api.get<ReportDetail>(`/reports/${encodeURIComponent(code)}`, {
+export async function fetchReportDetail(token: string, code: string) {
+  const res = await api.get<{ data: ReportDetail }>(`/reports/${encodeURIComponent(code)}`, {
     token,
   });
+  return res.data;
 }
 
 export function fetchVerificationQueue(
@@ -90,7 +91,7 @@ export async function uploadEvidence(
   if (caption) form.append("caption", caption);
 
   const res = await fetch(
-    `${process.env.API_BASE_URL ?? "http://localhost:8000"}/api/v1/aspirations/staff/reports/${encodeURIComponent(code)}/evidence`,
+    `${process.env.API_BASE_URL ?? "http://localhost:8000"}/api/v1/staff/aspirations/reports/${encodeURIComponent(code)}/evidence`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },

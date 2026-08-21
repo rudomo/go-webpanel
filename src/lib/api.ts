@@ -1,6 +1,6 @@
 const BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
-const PREFIX = "/api/v1/aspirations/staff";
-const TIMEOUT_MS = 15_000;
+const PREFIX = "/api/v1/staff/aspirations";
+const TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   status: number;
@@ -74,6 +74,11 @@ async function request<T>(
     }
 
     return (await res.json()) as T;
+  } catch (error) {
+    if (error instanceof Error && (error.name === "AbortError" || error.message.includes("aborted"))) {
+      throw new Error("Waktu permintaan habis (timeout). Server backend lambat merespons.");
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }

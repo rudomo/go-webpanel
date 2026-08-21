@@ -20,7 +20,7 @@ sudah terpasang. `tsc` bersih, `npm run build` lolos.
 
 ## Yang sudah siap di server
 
-Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/aspirations/staff`:
+Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/staff/aspirations`:
 
 | Metode | Path | Kegunaan |
 |---|---|---|
@@ -84,12 +84,12 @@ mengirim `id`.
 
 Layar yang paling sering dibuka petugas.
 
-- [ ] Daftar laporan OPD, terbaru dulu
-- [ ] Penyaring status + kategori + lewat batas waktu
-- [ ] Pencarian berdasarkan kode dan judul
-- [ ] Lencana status berlabel teks — **warna saja tidak cukup**
-- [ ] Penanda mencolok untuk yang **lewat batas waktu**
-- [ ] Paginasi
+- [x] Daftar laporan OPD, terbaru dulu
+- [x] Penyaring status + kategori + lewat batas waktu
+- [x] Pencarian berdasarkan kode dan judul
+- [x] Lencana status berlabel teks — **warna saja tidak cukup**
+- [x] Penanda mencolok untuk yang **lewat batas waktu**
+- [x] Paginasi
 
 ---
 
@@ -97,11 +97,11 @@ Layar yang paling sering dibuka petugas.
 
 Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
-- [ ] Detail: judul, isi, kategori, pelapor, lokasi, linimasa, foto warga
-- [ ] Tombol **Mulai Tangani** (`/start`)
-- [ ] Formulir tanggapan + **unggah foto bukti** (`/evidence`)
-- [ ] **Serahkan ke Kabid** (`/submit`) — memilih Kabid dari direktori Keycloak
-- [ ] Batas waktu ditampilkan mencolok, dengan sisa waktunya
+- [x] Detail: judul, isi, kategori, pelapor, lokasi, linimasa, foto warga
+- [x] Tombol **Mulai Tangani** (`/start`)
+- [x] Formulir tanggapan + **unggah foto bukti** (`/evidence`)
+- [x] **Serahkan ke Kabid** (`/submit`) — mengisi email Kabid dan catatan tanggapan
+- [x] Batas waktu ditampilkan mencolok, dengan informasi SLA dan tanggal batas
 
 > ⚠️ **Foto bukti wajib untuk kategori fisik, tidak untuk aspirasi.** Aturannya
 > per kategori (`requires_evidence`) dan ditegakkan server. Panel harus

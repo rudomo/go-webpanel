@@ -1,0 +1,1013 @@
+{
+    "data": [
+        {
+            "code": "LB-2026-08-0077",
+            "status": "closed",
+            "title": "Tong sampah tidak diangkut, menumpuk di Pringgolayan dan menimbulkan bau.",
+            "description": "Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan. Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan.\n\nLokasi: Jln. Suniaraja No. 765, Pringgolayan, Kecamatan Jenangan, Kabupaten Ponorogo.\nDilaporkan oleh: Kenari Paiman Hardiansyah.",
+            "category": {
+                "code": "lalu-lintas",
+                "name": "Lalu Lintas",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.818206,
+                "longitude": 111.937342,
+                "address": "Ki. Bakin No. 60, Pringgolayan, Kecamatan Jenangan, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-24T01:08:44+00:00",
+                "response_due_at": "2026-05-30T17:08:44+00:00",
+                "first_responded_at": "2026-05-24T20:26:44+00:00",
+                "due_at": "2026-06-03T13:08:44+00:00",
+                "resolution_submitted_at": "2026-05-25T13:25:44+00:00",
+                "verification_due_at": "2026-05-30T01:08:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 19.3,
+                "solution_hours": 36.28
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 4,
+            "support_count": 13
+        },
+        {
+            "code": "LB-2026-08-0108",
+            "status": "in_progress",
+            "title": "Jalan rusak parah di Ketanggungan, sangat membahayakan pengguna.",
+            "description": "Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini.\n\nLokasi: Psr. Wora Wari No. 73, Ketanggungan, Kecamatan Jenangan, Kabupaten Ponorogo.\nDilaporkan oleh: Ifa Mutia Melani.",
+            "category": {
+                "code": "lalu-lintas",
+                "name": "Lalu Lintas",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.923498,
+                "longitude": 111.662434,
+                "address": "Kpg. Sadang Serang No. 433, Ketanggungan, Kecamatan Jenangan, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-25T23:54:44+00:00",
+                "response_due_at": "2026-06-02T06:54:44+00:00",
+                "first_responded_at": "2026-05-27T15:41:44+00:00",
+                "due_at": "2026-06-04T03:54:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-05-28T23:54:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 39.78,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 2
+        },
+        {
+            "code": "LB-2026-08-0154",
+            "status": "submitted",
+            "title": "Drainase tersumbat di Kedunggalar menyebabkan genangan saat hujan.",
+            "description": "Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya.\n\nLokasi: Ki. Kartini No. 685, Kedunggalar, Kecamatan Sampung, Kabupaten Ponorogo.\nDilaporkan oleh: Sabri Pranowo.",
+            "category": {
+                "code": "ketertiban",
+                "name": "Ketertiban",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.07397,
+                "longitude": 111.215637,
+                "address": "Kpg. Eka No. 984, Kedunggalar, Kecamatan Sampung, Kabupaten Ponorogo",
+                "accuracy_m": 491.89
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-30T15:52:45+00:00",
+                "response_due_at": "2026-06-03T01:52:45+00:00",
+                "first_responded_at": null,
+                "due_at": "2026-06-06T11:52:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-02T15:52:45+00:00",
+                "response_overdue": true,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": null,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 2
+        },
+        {
+            "code": "LB-2026-08-0050",
+            "status": "submitted",
+            "title": "Pohon tumbang menutup akses jalan di Bangunsari, perlu penanganan segera.",
+            "description": "Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera. Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan.\n\nLokasi: Dk. Madrasah No. 87, Bangunsari, Kecamatan Babadan, Kabupaten Ponorogo.\nDilaporkan oleh: Zulaikha Rahmawati.",
+            "category": {
+                "code": "ketertiban",
+                "name": "Ketertiban",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.063357,
+                "longitude": 111.831755,
+                "address": "Jln. Jamika No. 892, Bangunsari, Kecamatan Babadan, Kabupaten Ponorogo",
+                "accuracy_m": 342.42
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-31T15:54:44+00:00",
+                "response_due_at": "2026-06-03T15:54:44+00:00",
+                "first_responded_at": null,
+                "due_at": "2026-06-06T16:54:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-10T15:54:44+00:00",
+                "response_overdue": true,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": null,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 8
+        },
+        {
+            "code": "LB-2026-08-0215",
+            "status": "in_progress",
+            "title": "Kebocoran pipa air PDAM di Kedunggalar mengganggu pasokan air bersih.",
+            "description": "Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera. Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini.\n\nLokasi: Psr. Laksamana No. 303, Kedunggalar, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Karen Usyi Purwanti.",
+            "category": {
+                "code": "lingkungan",
+                "name": "Lingkungan Hidup",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.744671,
+                "longitude": 111.911633,
+                "address": "Kpg. Sumpah Pemuda No. 600, Kedunggalar, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": 49.57
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-31T15:01:45+00:00",
+                "response_due_at": "2026-06-04T07:01:45+00:00",
+                "first_responded_at": "2026-06-03T00:22:45+00:00",
+                "due_at": "2026-06-08T15:01:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-02T15:01:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 57.35,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 4,
+            "support_count": 28
+        },
+        {
+            "code": "LB-2026-08-0003",
+            "status": "resolved",
+            "title": "Drainase tersumbat di Pringgolayan menyebabkan genangan saat hujan.",
+            "description": "Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera. Mohon petugas segera turun ke lokasi untuk melakukan perbaikan.\n\nLokasi: Ki. Rajiman No. 419, Pringgolayan, Kecamatan Babadan, Kabupaten Ponorogo.\nDilaporkan oleh: Sadina Zulaika.",
+            "category": {
+                "code": "perdagangan",
+                "name": "Perdagangan & UMKM",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.670263,
+                "longitude": 111.492252,
+                "address": "Jln. Sentot Alibasa No. 223, Pringgolayan, Kecamatan Babadan, Kabupaten Ponorogo",
+                "accuracy_m": 140.09
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-31T06:43:44+00:00",
+                "response_due_at": "2026-06-07T02:43:44+00:00",
+                "first_responded_at": "2026-06-01T13:37:44+00:00",
+                "due_at": "2026-06-10T14:43:44+00:00",
+                "resolution_submitted_at": "2026-06-02T01:33:44+00:00",
+                "verification_due_at": "2026-06-08T06:43:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 30.9,
+                "solution_hours": 42.83
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 9
+        },
+        {
+            "code": "LB-2026-08-0155",
+            "status": "submitted",
+            "title": "Lampu jalan padam di Ketanggungan sehingga kondisi gelap pada malam hari.",
+            "description": "Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya. Pohon yang tumbang perlu segera dievakuasi agar jalan kembali aman.\n\nLokasi: Kpg. Kyai Gede No. 566, Ketanggungan, Kecamatan Bungkal, Kabupaten Ponorogo.\nDilaporkan oleh: Ella Lestari.",
+            "category": {
+                "code": "pariwisata",
+                "name": "Budaya & Pariwisata",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.02597,
+                "longitude": 111.25246,
+                "address": "Jln. Laksamana No. 457, Ketanggungan, Kecamatan Bungkal, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-25T23:26:45+00:00",
+                "response_due_at": "2026-06-09T23:26:45+00:00",
+                "first_responded_at": null,
+                "due_at": "2026-06-10T22:26:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-06T23:26:45+00:00",
+                "response_overdue": true,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": null,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 40
+        },
+        {
+            "code": "LB-2026-08-0123",
+            "status": "awaiting_verification",
+            "title": "Drainase tersumbat di Dusun Gede menyebabkan genangan saat hujan.",
+            "description": "Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini. Permasalahan ini sudah berlangsung beberapa minggu dan belum ditangani.\n\nLokasi: Dk. Pasteur No. 619, Dusun Gede, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Maimunah Lailasari.",
+            "category": {
+                "code": "air",
+                "name": "Air & PDAM",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.833157,
+                "longitude": 111.371435,
+                "address": "Ki. Zamrud No. 994, Dusun Gede, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-07T08:11:45+00:00",
+                "response_due_at": "2026-06-11T11:11:45+00:00",
+                "first_responded_at": "2026-06-10T06:46:45+00:00",
+                "due_at": "2026-06-11T00:11:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-15T08:11:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": true,
+                "response_hours": 70.58,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 5,
+            "support_count": 22
+        },
+        {
+            "code": "LB-2026-08-0153",
+            "status": "in_progress",
+            "title": "Pohon tumbang menutup akses jalan di Ngabar, perlu penanganan segera.",
+            "description": "Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan. Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya.\n\nLokasi: Kpg. Bazuka Raya No. 372, Ngabar, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Yusuf Dono Haryanto.",
+            "category": {
+                "code": "pemerintahan",
+                "name": "Pemerintahan",
+                "is_sensitive": true
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.937135,
+                "longitude": 111.717202,
+                "address": "Kpg. Abdul Muis No. 865, Ngabar, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": 166.39
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-25T18:13:45+00:00",
+                "response_due_at": "2026-06-10T07:13:45+00:00",
+                "first_responded_at": "2026-05-28T18:47:45+00:00",
+                "due_at": "2026-06-11T10:13:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-05-30T18:13:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 72.57,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 18
+        },
+        {
+            "code": "LB-2026-08-0142",
+            "status": "closed",
+            "title": "Pohon tumbang menutup akses jalan di Bangunsari, perlu penanganan segera.",
+            "description": "Mohon petugas segera turun ke lokasi untuk melakukan perbaikan. Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini. Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan.\n\nLokasi: Ds. Sunaryo No. 549, Bangunsari, Kecamatan Bungkal, Kabupaten Ponorogo.\nDilaporkan oleh: Melinda Susanti.",
+            "category": {
+                "code": "perdagangan",
+                "name": "Perdagangan & UMKM",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.916773,
+                "longitude": 111.755356,
+                "address": "Ds. Suprapto No. 713, Bangunsari, Kecamatan Bungkal, Kabupaten Ponorogo",
+                "accuracy_m": 100.34
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-02T09:19:45+00:00",
+                "response_due_at": "2026-06-10T15:19:45+00:00",
+                "first_responded_at": "2026-06-03T18:46:45+00:00",
+                "due_at": "2026-06-11T20:19:45+00:00",
+                "resolution_submitted_at": "2026-06-05T20:50:45+00:00",
+                "verification_due_at": "2026-06-12T09:19:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 33.45,
+                "solution_hours": 83.52
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 1,
+            "support_count": 21
+        },
+        {
+            "code": "LB-2026-08-0087",
+            "status": "closed",
+            "title": "Drainase tersumbat di Ngabar menyebabkan genangan saat hujan.",
+            "description": "Pohon yang tumbang perlu segera dievakuasi agar jalan kembali aman. Mohon petugas segera turun ke lokasi untuk melakukan perbaikan.\n\nLokasi: Gg. Bakaru No. 464, Ngabar, Kecamatan Sambit, Kabupaten Ponorogo.\nDilaporkan oleh: Aditya Dabukke.",
+            "category": {
+                "code": "lingkungan",
+                "name": "Lingkungan Hidup",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.116324,
+                "longitude": 111.797928,
+                "address": "Kpg. Jambu No. 968, Ngabar, Kecamatan Sambit, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-06T04:55:44+00:00",
+                "response_due_at": "2026-06-09T13:55:44+00:00",
+                "first_responded_at": "2026-06-08T06:24:44+00:00",
+                "due_at": "2026-06-12T00:55:44+00:00",
+                "resolution_submitted_at": "2026-06-09T02:51:44+00:00",
+                "verification_due_at": "2026-06-14T04:55:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 49.48,
+                "solution_hours": 69.93
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 31
+        },
+        {
+            "code": "LB-2026-08-0197",
+            "status": "submitted",
+            "title": "Parkir liar mengganggu akses pejalan kaki di Kedunggalar, rawan kecelakaan.",
+            "description": "Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan.\n\nLokasi: Jr. Sukabumi No. 115, Kedunggalar, Kecamatan Jenangan, Kabupaten Ponorogo.\nDilaporkan oleh: Asirwanda Rajata.",
+            "category": {
+                "code": "perhubungan",
+                "name": "Perhubungan",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.085601,
+                "longitude": 111.322322,
+                "address": "Gg. Taman No. 291, Kedunggalar, Kecamatan Jenangan, Kabupaten Ponorogo",
+                "accuracy_m": 182.56
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-03T11:26:45+00:00",
+                "response_due_at": "2026-06-11T15:26:45+00:00",
+                "first_responded_at": null,
+                "due_at": "2026-06-12T03:26:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-07T11:26:45+00:00",
+                "response_overdue": true,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": null,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 4
+        },
+        {
+            "code": "LB-2026-08-0112",
+            "status": "awaiting_verification",
+            "title": "Pohon tumbang menutup akses jalan di Pringgolayan, perlu penanganan segera.",
+            "description": "Kondisi ini mengancam keselamatan pengguna jalan terutama pada malam hari. Permasalahan ini sudah berlangsung beberapa minggu dan belum ditangani.\n\nLokasi: Ki. Kusmanto No. 766, Pringgolayan, Kecamatan Pulung, Kabupaten Ponorogo.\nDilaporkan oleh: Asmuni Maulana.",
+            "category": {
+                "code": "infrastruktur",
+                "name": "Infrastruktur",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.889173,
+                "longitude": 111.17637,
+                "address": "Dk. Basuki No. 773, Pringgolayan, Kecamatan Pulung, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-26T11:22:44+00:00",
+                "response_due_at": "2026-06-10T01:22:44+00:00",
+                "first_responded_at": "2026-05-28T15:03:44+00:00",
+                "due_at": "2026-06-12T10:22:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-06T11:22:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": true,
+                "response_hours": 51.68,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 1,
+            "support_count": 16
+        },
+        {
+            "code": "LB-2026-08-0198",
+            "status": "awaiting_verification",
+            "title": "Tong sampah tidak diangkut, menumpuk di Karanganyar dan menimbulkan bau.",
+            "description": "Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera.\n\nLokasi: Psr. Warga No. 72, Karanganyar, Kecamatan Sawoo, Kabupaten Ponorogo.\nDilaporkan oleh: Vera Lailasari.",
+            "category": {
+                "code": "tenaga-kerja",
+                "name": "Tenaga Kerja",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.710808,
+                "longitude": 111.31949,
+                "address": "Gg. Supono No. 1, Karanganyar, Kecamatan Sawoo, Kabupaten Ponorogo",
+                "accuracy_m": 90.08
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-27T22:45:45+00:00",
+                "response_due_at": "2026-06-10T22:45:45+00:00",
+                "first_responded_at": "2026-05-30T20:26:45+00:00",
+                "due_at": "2026-06-13T06:45:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-08T22:45:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": true,
+                "response_hours": 69.68,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 35
+        },
+        {
+            "code": "LB-2026-08-0055",
+            "status": "awaiting_verification",
+            "title": "Lampu jalan padam di Tanjungsari sehingga kondisi gelap pada malam hari.",
+            "description": "Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini. Mohon petugas segera turun ke lokasi untuk melakukan perbaikan. Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya.\n\nLokasi: Jln. Suryo Pranoto No. 276, Tanjungsari, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Sarah Namaga.",
+            "category": {
+                "code": "pendidikan",
+                "name": "Pendidikan",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.104621,
+                "longitude": 111.885514,
+                "address": "Ki. Kalimalang No. 364, Tanjungsari, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": 80.68
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-28T23:49:44+00:00",
+                "response_due_at": "2026-06-12T13:49:44+00:00",
+                "first_responded_at": "2026-05-30T03:19:44+00:00",
+                "due_at": "2026-06-13T19:49:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-02T23:49:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": true,
+                "response_hours": 27.5,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 17
+        },
+        {
+            "code": "LB-2026-08-0114",
+            "status": "awaiting_verification",
+            "title": "Pohon tumbang menutup akses jalan di Bangunsari, perlu penanganan segera.",
+            "description": "Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya. Mohon petugas segera turun ke lokasi untuk melakukan perbaikan. Lampu penerangan jalan padam sehingga rawan kecelakaan.\n\nLokasi: Gg. Yogyakarta No. 319, Bangunsari, Kecamatan Ngrayun, Kabupaten Ponorogo.\nDilaporkan oleh: Nasim Kasiran Sirait M.Kom..",
+            "category": {
+                "code": "drainase",
+                "name": "Drainase Tersumbat",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.081323,
+                "longitude": 111.275698,
+                "address": "Gg. Suryo Pranoto No. 378, Bangunsari, Kecamatan Ngrayun, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-10T20:31:44+00:00",
+                "response_due_at": "2026-06-13T11:31:44+00:00",
+                "first_responded_at": "2026-06-11T10:21:44+00:00",
+                "due_at": "2026-06-13T23:31:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-12T20:31:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": true,
+                "response_hours": 13.83,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 3
+        },
+        {
+            "code": "LB-2026-08-0109",
+            "status": "submitted",
+            "title": "Drainase tersumbat di Kedunggalar menyebabkan genangan saat hujan.",
+            "description": "Air menggenang dan mengganggu akses kendaraan serta pejalan kaki.\n\nLokasi: Jln. Merdeka No. 279, Kedunggalar, Kecamatan Sawoo, Kabupaten Ponorogo.\nDilaporkan oleh: Pardi Ardianto.",
+            "category": {
+                "code": "ketertiban",
+                "name": "Ketertiban",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.006439,
+                "longitude": 111.740196,
+                "address": "Jr. Adisumarmo No. 863, Kedunggalar, Kecamatan Sawoo, Kabupaten Ponorogo",
+                "accuracy_m": 457.83
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-08T20:17:44+00:00",
+                "response_due_at": "2026-06-13T03:17:44+00:00",
+                "first_responded_at": null,
+                "due_at": "2026-06-15T00:17:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-20T20:17:44+00:00",
+                "response_overdue": true,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": null,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 3,
+            "support_count": 26
+        },
+        {
+            "code": "LB-2026-08-0141",
+            "status": "closed",
+            "title": "Tong sampah tidak diangkut, menumpuk di Karanganyar dan menimbulkan bau.",
+            "description": "Permasalahan ini sudah berlangsung beberapa minggu dan belum ditangani. Sudah dilaporkan sebelumnya namun belum ada tindak lanjut yang signifikan. Air menggenang dan mengganggu akses kendaraan serta pejalan kaki.\n\nLokasi: Psr. Otista No. 493, Karanganyar, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Maida Aryani M.Pd.",
+            "category": {
+                "code": "tenaga-kerja",
+                "name": "Tenaga Kerja",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.804965,
+                "longitude": 111.700077,
+                "address": "Dk. Uluwatu No. 918, Karanganyar, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": 280.84
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-27T07:45:45+00:00",
+                "response_due_at": "2026-06-11T20:45:45+00:00",
+                "first_responded_at": "2026-05-27T14:46:45+00:00",
+                "due_at": "2026-06-15T01:45:45+00:00",
+                "resolution_submitted_at": "2026-05-31T16:58:45+00:00",
+                "verification_due_at": "2026-06-05T07:45:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 7.02,
+                "solution_hours": 105.22
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 3,
+            "support_count": 18
+        },
+        {
+            "code": "LB-2026-08-0107",
+            "status": "in_progress",
+            "title": "Kebocoran pipa air PDAM di Tanjungsari mengganggu pasokan air bersih.",
+            "description": "Pohon yang tumbang perlu segera dievakuasi agar jalan kembali aman. Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera.\n\nLokasi: Kpg. Baranangsiang No. 398, Tanjungsari, Kecamatan Sawoo, Kabupaten Ponorogo.\nDilaporkan oleh: Agnes Malika Nuraini.",
+            "category": {
+                "code": "pariwisata",
+                "name": "Budaya & Pariwisata",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.057931,
+                "longitude": 111.327148,
+                "address": "Gg. Sutan Syahrir No. 462, Tanjungsari, Kecamatan Sawoo, Kabupaten Ponorogo",
+                "accuracy_m": 154.67
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-28T20:46:44+00:00",
+                "response_due_at": "2026-06-12T04:46:44+00:00",
+                "first_responded_at": "2026-05-29T06:53:44+00:00",
+                "due_at": "2026-06-15T02:46:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-06T20:46:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 10.12,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 0
+        },
+        {
+            "code": "LB-2026-08-0005",
+            "status": "closed",
+            "title": "Tong sampah tidak diangkut, menumpuk di Tanjungsari dan menimbulkan bau.",
+            "description": "Diharapkan ada sosialisasi atau penanganan jangka panjang untuk masalah ini. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera. Mohon petugas segera turun ke lokasi untuk melakukan perbaikan.\n\nLokasi: Ds. Banal No. 12, Tanjungsari, Kecamatan Ponorogo, Kabupaten Ponorogo.\nDilaporkan oleh: Ozy Waluyo.",
+            "category": {
+                "code": "pemerintahan",
+                "name": "Pemerintahan",
+                "is_sensitive": true
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.056716,
+                "longitude": 111.512644,
+                "address": "Psr. Cihampelas No. 877, Tanjungsari, Kecamatan Ponorogo, Kabupaten Ponorogo",
+                "accuracy_m": 264.49
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-05-29T15:22:44+00:00",
+                "response_due_at": "2026-06-13T02:22:44+00:00",
+                "first_responded_at": "2026-05-29T23:36:44+00:00",
+                "due_at": "2026-06-15T04:22:44+00:00",
+                "resolution_submitted_at": "2026-05-31T20:55:44+00:00",
+                "verification_due_at": "2026-06-10T15:22:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 8.23,
+                "solution_hours": 53.55
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 3
+        },
+        {
+            "code": "LB-2026-08-0184",
+            "status": "in_progress",
+            "title": "Drainase tersumbat di Tanjungsari menyebabkan genangan saat hujan.",
+            "description": "Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera. Lampu penerangan jalan padam sehingga rawan kecelakaan. Pohon yang tumbang perlu segera dievakuasi agar jalan kembali aman.\n\nLokasi: Ki. Suryo No. 176, Tanjungsari, Kecamatan Jenangan, Kabupaten Ponorogo.\nDilaporkan oleh: Emas Nyana Pradana.",
+            "category": {
+                "code": "perhubungan",
+                "name": "Perhubungan",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.924594,
+                "longitude": 111.590928,
+                "address": "Ds. Cihampelas No. 927, Tanjungsari, Kecamatan Jenangan, Kabupaten Ponorogo",
+                "accuracy_m": 205.85
+            },
+            "is_anonymous": true,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-07T22:11:45+00:00",
+                "response_due_at": "2026-06-15T02:11:45+00:00",
+                "first_responded_at": "2026-06-09T23:27:45+00:00",
+                "due_at": "2026-06-15T10:11:45+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-09T22:11:45+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 49.27,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 2,
+            "support_count": 26
+        },
+        {
+            "code": "LB-2026-08-0021",
+            "status": "in_progress",
+            "title": "Lampu jalan padam di Kedunggalar sehingga kondisi gelap pada malam hari.",
+            "description": "Air menggenang dan mengganggu akses kendaraan serta pejalan kaki. Permasalahan ini sudah berlangsung beberapa minggu dan belum ditangani.\n\nLokasi: Ki. Jaksa No. 622, Kedunggalar, Kecamatan Ngrayun, Kabupaten Ponorogo.\nDilaporkan oleh: Elma Mulyani S.Sos.",
+            "category": {
+                "code": "kesehatan",
+                "name": "Kesehatan",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.037676,
+                "longitude": 111.652424,
+                "address": "Ds. Imam Bonjol No. 851, Kedunggalar, Kecamatan Ngrayun, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-09T20:43:44+00:00",
+                "response_due_at": "2026-06-16T08:43:44+00:00",
+                "first_responded_at": "2026-06-11T22:21:44+00:00",
+                "due_at": "2026-06-16T23:43:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-12T20:43:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 49.63,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 22
+        },
+        {
+            "code": "LB-2026-08-0110",
+            "status": "in_progress",
+            "title": "Drainase tersumbat di Karanganyar menyebabkan genangan saat hujan.",
+            "description": "Bau tidak sedap menyebar hingga beberapa rumah di sekitarnya.\n\nLokasi: Psr. Rumah Sakit No. 152, Karanganyar, Kecamatan Jenangan, Kabupaten Ponorogo.\nDilaporkan oleh: Laila Raina Mulyani M.Farm.",
+            "category": {
+                "code": "lampu",
+                "name": "Lampu Penerangan",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -8.038186,
+                "longitude": 111.317909,
+                "address": "Gg. Raden No. 804, Karanganyar, Kecamatan Jenangan, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-01T18:05:44+00:00",
+                "response_due_at": "2026-06-17T14:05:44+00:00",
+                "first_responded_at": "2026-06-04T15:43:44+00:00",
+                "due_at": "2026-06-18T05:05:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-11T18:05:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 69.63,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 3
+        },
+        {
+            "code": "LB-2026-08-0099",
+            "status": "resolved",
+            "title": "Tong sampah tidak diangkut, menumpuk di Dusun Gede dan menimbulkan bau.",
+            "description": "Lampu penerangan jalan padam sehingga rawan kecelakaan.\n\nLokasi: Ds. Ronggowarsito No. 331, Dusun Gede, Kecamatan Ngrayun, Kabupaten Ponorogo.\nDilaporkan oleh: Suci Laksmiwati.",
+            "category": {
+                "code": "pariwisata",
+                "name": "Budaya & Pariwisata",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.725851,
+                "longitude": 111.608526,
+                "address": "Dk. Rajiman No. 89, Dusun Gede, Kecamatan Ngrayun, Kabupaten Ponorogo",
+                "accuracy_m": 128.42
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-01T08:35:44+00:00",
+                "response_due_at": "2026-06-14T21:35:44+00:00",
+                "first_responded_at": "2026-06-02T09:09:44+00:00",
+                "due_at": "2026-06-18T05:35:44+00:00",
+                "resolution_submitted_at": "2026-06-02T14:01:44+00:00",
+                "verification_due_at": "2026-06-10T08:35:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": false,
+                "verification_overdue": false,
+                "response_hours": 24.57,
+                "solution_hours": 29.43
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": null,
+            "support_count": 13
+        },
+        {
+            "code": "LB-2026-08-0093",
+            "status": "in_progress",
+            "title": "Parkir liar mengganggu akses pejalan kaki di Karanganyar, rawan kecelakaan.",
+            "description": "Air menggenang dan mengganggu akses kendaraan serta pejalan kaki. Kondisi ini mengancam keselamatan pengguna jalan terutama pada malam hari. Warga setempat merasa terganggu oleh kondisi tersebut dan butuh penanganan segera.\n\nLokasi: Kpg. Basoka No. 357, Karanganyar, Kecamatan Sambit, Kabupaten Ponorogo.\nDilaporkan oleh: Estiono Januar.",
+            "category": {
+                "code": "tenaga-kerja",
+                "name": "Tenaga Kerja",
+                "is_sensitive": false
+            },
+            "opd_name": "Dinas Pengujian Dev",
+            "location": {
+                "latitude": -7.903171,
+                "longitude": 111.164781,
+                "address": "Jln. Sam Ratulangi No. 375, Karanganyar, Kecamatan Sambit, Kabupaten Ponorogo",
+                "accuracy_m": null
+            },
+            "is_anonymous": false,
+            "reporter_name": "Warga Ponorogo",
+            "sla": {
+                "received_at": "2026-06-03T09:13:44+00:00",
+                "response_due_at": "2026-06-18T04:13:44+00:00",
+                "first_responded_at": "2026-06-06T09:25:44+00:00",
+                "due_at": "2026-06-19T05:13:44+00:00",
+                "resolution_submitted_at": null,
+                "verification_due_at": "2026-06-06T09:13:44+00:00",
+                "response_overdue": false,
+                "resolution_overdue": true,
+                "verification_overdue": false,
+                "response_hours": 72.2,
+                "solution_hours": null
+            },
+            "responded_by": null,
+            "verifier_name": null,
+            "verified_at": null,
+            "rating": 4,
+            "support_count": 32
+        }
+    ],
+    "links": {
+        "first": "http://localhost:8000/api/v1/staff/aspirations/reports?page=1",
+        "last": "http://localhost:8000/api/v1/staff/aspirations/reports?page=5",
+        "prev": null,
+        "next": "http://localhost:8000/api/v1/staff/aspirations/reports?page=2"
+    },
+    "meta": {
+        "current_page": 1,
+        "from": 1,
+        "last_page": 5,
+        "links": [
+            {
+                "url": null,
+                "label": "&laquo; Previous",
+                "page": null,
+                "active": false
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=1",
+                "label": "1",
+                "page": 1,
+                "active": true
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=2",
+                "label": "2",
+                "page": 2,
+                "active": false
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=3",
+                "label": "3",
+                "page": 3,
+                "active": false
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=4",
+                "label": "4",
+                "page": 4,
+                "active": false
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=5",
+                "label": "5",
+                "page": 5,
+                "active": false
+            },
+            {
+                "url": "http://localhost:8000/api/v1/staff/aspirations/reports?page=2",
+                "label": "Next &raquo;",
+                "page": 2,
+                "active": false
+            }
+        ],
+        "path": "http://localhost:8000/api/v1/staff/aspirations/reports",
+        "per_page": 25,
+        "to": 25,
+        "total": 114
+    }
+}
