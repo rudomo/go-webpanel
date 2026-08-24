@@ -3,9 +3,9 @@ import type { ReportListItem } from "@/features/reports/types";
 import type {
   AttentionItem,
   CategoryIssue,
+  DailyTrendPoint,
   DashboardMapPoint,
   DashboardSummary,
-  OpdPerformanceItem,
 } from "./types";
 import { isInPeriod, previousPeriod } from "./period";
 
@@ -84,33 +84,6 @@ export function buildSummary(
   };
 }
 
-export function buildOpdPerformance(
-  periodReports: ReportListItem[],
-): OpdPerformanceItem[] {
-  const byOpd = new Map<string, { total: number; onTime: number }>();
-
-  for (const report of periodReports) {
-    // Laporan belum didisposisi tidak punya OPD — tidak dinilai.
-    if (!report.opd_name) continue;
-    const entry = byOpd.get(report.opd_name) ?? { total: 0, onTime: 0 };
-    entry.total += 1;
-    if (report.status === "resolved" && !report.sla?.resolution_overdue) {
-      entry.onTime += 1;
-    }
-    byOpd.set(report.opd_name, entry);
-  }
-
-  return [...byOpd.entries()]
-    .map(([name, { total, onTime }]) => ({
-      name,
-      total,
-      completed_on_time: onTime,
-      score: total > 0 ? Math.round((onTime / total) * 100) : 0,
-    }))
-    .sort((a, b) => b.score - a.score || b.total - a.total)
-    .slice(0, 8);
-}
-
 export function buildTopIssues(
   periodReports: ReportListItem[],
 ): CategoryIssue[] {
@@ -125,6 +98,72 @@ export function buildTopIssues(
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
+}
+
+export function buildOpdName(reports: ReportListItem[]): string | null {
+  return reports.find((r) => r.opd_name !== null)?.opd_name ?? null;
+}
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+// Rentang hari grafik: seluruh hari bulan terpilih, atau 30 hari
+// terakhir bila periode "Semua" agar sumbu waktu tetap terbaca.
+function buildDayRange(period: string): string[] {
+  const keys: string[] = [];
+
+  if (period === "all") {
+    const end = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const day = new Date(end);
+      day.setDate(end.getDate() - i);
+      keys.push(dateKey(day));
+    }
+    return keys;
+  }
+
+  const [year, month] = period.split("-").map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  for (let day = 1; day <= daysInMonth; day++) {
+    keys.push(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+  }
+  return keys;
+}
+
+export function buildDailyTrend(
+  periodReports: ReportListItem[],
+  period: string,
+): DailyTrendPoint[] {
+  const range = buildDayRange(period);
+  const byDay = new Map<string, DailyTrendPoint>(
+    range.map((key) => [key, { date: key, incoming: 0, completed: 0, overdue: 0 }]),
+  );
+
+  for (const report of periodReports) {
+    const receivedAt = report.sla?.received_at;
+    // Laporan tanpa tanggal masuk tidak bisa diletakkan pada sumbu waktu.
+    const receivedKey = receivedAt ? dateKey(new Date(receivedAt)) : null;
+
+    if (receivedKey && byDay.has(receivedKey)) {
+      byDay.get(receivedKey)!.incoming += 1;
+      if (isOverdue(report)) {
+        byDay.get(receivedKey)!.overdue += 1;
+      }
+    }
+
+    if (report.status === "resolved") {
+      const doneAt = report.verified_at ?? report.sla?.resolution_submitted_at;
+      const doneKey = doneAt ? dateKey(new Date(doneAt)) : null;
+      if (doneKey && byDay.has(doneKey)) {
+        byDay.get(doneKey)!.completed += 1;
+      }
+    }
+  }
+
+  return range.map((key) => byDay.get(key)!);
 }
 
 export function buildAttentionList(

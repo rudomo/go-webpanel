@@ -7,16 +7,16 @@ export type DashboardSummary = {
   total_change_pct: number | null;
 };
 
-export type OpdPerformanceItem = {
-  name: string;
-  total: number;
-  completed_on_time: number;
-  score: number;
-};
-
 export type CategoryIssue = {
   name: string;
   count: number;
+};
+
+export type DailyTrendPoint = {
+  date: string; // YYYY-MM-DD
+  incoming: number;
+  completed: number;
+  overdue: number;
 };
 
 export type AttentionLevel = "high" | "medium";
