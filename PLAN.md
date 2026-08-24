@@ -131,11 +131,11 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
 Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
-- [ ] Kartu ringkasan: masuk, selesai, lewat batas waktu, rata-rata kepuasan
-- [ ] Kinerja per OPD
-- [ ] Isu terbanyak
-- [ ] Sebaran wilayah
-- [ ] Penyaring periode
+- [x] Kartu ringkasan: masuk, selesai, lewat batas waktu, rata-rata kepuasan
+- [x] Kinerja per OPD
+- [x] Isu terbanyak
+- [x] Sebaran wilayah
+- [x] Penyaring periode
 
 > 🎨 **Mockup-nya ada**: `mockup/src/screens/DashboardBunda.jsx`. BUKA dulu
 > sebelum menulis tata letak — ia memuat susunan kartu, warna aksen, dan
@@ -147,6 +147,12 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 >
 > Perhatikan juga: mockup memuat status **"terjadwal"**, padahal status itu
 > sudah **dihapus** dari sistem. Jangan disalin.
+>
+> ℹ️ **Catatan implementasi**: belum ada endpoint statistik, jadi data
+> dashboard diagregasi di panel dari seluruh halaman `GET /reports`
+> (`src/features/dashboard/api.ts`, maks 30 halaman × 100). Ganti dengan
+> endpoint agregasi bila server menyediakannya — pengambilan semua halaman
+> tidak akan skala untuk ratusan ribu laporan.
 
 ---
 
