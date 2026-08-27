@@ -8,12 +8,15 @@ type ReportPaginationProps = {
   currentPage: number;
   totalPages: number;
   total: number;
+  // Halaman lain (mis. /verifikasi) memakai paginasi yang sama.
+  basePath?: string;
 };
 
 export function ReportPagination({
   currentPage,
   totalPages,
   total,
+  basePath = "/",
 }: ReportPaginationProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -21,7 +24,7 @@ export function ReportPagination({
   const handlePageChange = (newPage: number) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", String(newPage));
-    router.push(`/?${params.toString()}`);
+    router.push(`${basePath}?${params.toString()}`);
   };
 
   if (total === 0) return null;
@@ -40,9 +43,9 @@ export function ReportPagination({
           size="sm"
           onClick={() => handlePageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="rounded-xl h-9 px-3"
+          className="rounded-xl h-11 px-3"
         >
-          <ChevronLeft className="size-4 mr-1" />
+          <ChevronLeft className="size-4 mr-1" aria-hidden="true" />
           Sebelumnya
         </Button>
         <Button
@@ -50,10 +53,10 @@ export function ReportPagination({
           size="sm"
           onClick={() => handlePageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="rounded-xl h-9 px-3"
+          className="rounded-xl h-11 px-3"
         >
           Berikutnya
-          <ChevronRight className="size-4 ml-1" />
+          <ChevronRight className="size-4 ml-1" aria-hidden="true" />
         </Button>
       </div>
     </div>

@@ -1,46 +1,67 @@
-import { ReportPhoto } from "../types";
-import { Image as ImageIcon } from "lucide-react";
+'use client';
+
+import { useState } from 'react';
+import { ReportPhoto } from '../types';
+import { Image as ImageIcon } from 'lucide-react';
+import { PhotoLightbox } from './photo-lightbox';
 
 type ReportPhotosProps = {
   photos: ReportPhoto[];
+  kind?: string;
+  title?: string;
 };
 
-export function ReportPhotos({ photos }: ReportPhotosProps) {
-  const validPhotos = photos?.filter((photo) => photo.url) ?? [];
+const DEFAULT_TITLE: Record<string, string> = {
+  warga: 'Foto Laporan Warga',
+  evidence: 'Foto Bukti Penanganan',
+};
+
+export function ReportPhotos({ photos, kind, title }: ReportPhotosProps) {
+  const filtered = kind ? (photos?.filter((p) => (kind === 'warga' ? p.kind !== 'evidence' : p.kind === kind)) ?? []) : (photos ?? []);
+  const validPhotos = filtered.filter((photo) => photo.url);
+
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const selectedPhoto = selectedIndex !== null ? validPhotos[selectedIndex] : null;
+
   if (validPhotos.length === 0) return null;
 
+  const heading = title ?? DEFAULT_TITLE[kind ?? ''] ?? 'Foto Laporan';
+
   return (
-    <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
+    <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4 h-full flex flex-col">
       <h3 className="text-base font-semibold flex items-center gap-2">
-        <ImageIcon className="size-5 text-primary" />
-        Foto Laporan Warga
+        <ImageIcon className="size-5 text-primary" aria-hidden="true" />
+        {heading}
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div className="flex flex-col gap-4 flex-1">
         {validPhotos.map((photo, i) => (
-          <div key={i} className="group relative aspect-square rounded-xl overflow-hidden border bg-muted">
-            <a href={photo.url!} target="_blank" rel="noopener noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.url!}
-                alt={photo.caption ?? `Foto ${i + 1}`}
-                className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                onError={(e) => {
-                  // Fallback jika MinIO belum berdiri / gambar gagal muat
-                  (e.target as HTMLElement).style.display = "none";
-                }}
-              />
-            </a>
-            {photo.caption && (
-              <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-2 text-white text-xs truncate">
-                {photo.caption}
-              </div>
-            )}
-          </div>
+          <button
+            key={i}
+            type="button"
+            onClick={() => setSelectedIndex(i)}
+            className="group relative rounded-xl overflow-hidden border bg-muted aspect-[4/3] cursor-pointer"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photo.url!}
+              alt={photo.caption ?? `Foto ${i + 1}`}
+              className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
+            />
+            {photo.caption && <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-2 text-white text-xs truncate">{photo.caption}</div>}
+          </button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">
-        Catatan: Foto bukti bersumber dari penyimpanan server (MinIO).
-      </p>
+
+      <PhotoLightbox
+        src={selectedPhoto?.url ?? ''}
+        alt={selectedPhoto?.caption ?? 'Foto'}
+        caption={selectedPhoto?.caption}
+        open={selectedIndex !== null}
+        onOpenChange={(open) => { if (!open) setSelectedIndex(null); }}
+      />
     </div>
   );
 }

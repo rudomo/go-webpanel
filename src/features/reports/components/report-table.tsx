@@ -11,13 +11,51 @@ import {
 } from "@/components/ui/table";
 import { Calendar, MapPin, AlertCircle } from "lucide-react";
 
-type ReportTableProps = {
-  reports: ReportListItem[];
+type SlaStage = {
+  label: string;
+  due: string | null;
+  overdue: boolean;
 };
 
-export function ReportTable({ reports }: ReportTableProps) {
-  const now = new Date();
+// Tenggat yang relevan berbeda menurut tahap laporan — ditetapkan server.
+function slaStage(report: ReportListItem): SlaStage {
+  const sla = report.sla;
+  switch (report.status) {
+    case "dispatched":
+      return {
+        label: "Batas respons",
+        due: sla?.response_due_at ?? null,
+        overdue: Boolean(sla?.response_overdue),
+      };
+    case "in_progress":
+      return {
+        label: "Batas selesai",
+        due: sla?.due_at ?? null,
+        overdue: Boolean(sla?.resolution_overdue),
+      };
+    case "awaiting_verification":
+      return {
+        label: "Batas verifikasi",
+        due: sla?.verification_due_at ?? null,
+        overdue: Boolean(sla?.verification_overdue),
+      };
+    default:
+      return { label: "Diverifikasi", due: report.verified_at ?? null, overdue: false };
+  }
+}
 
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+  // Format eksplisit tanpa jam agar hasil stabil lintas timezone
+  // (server UTC vs client WIB) — mencegah hydration mismatch.
+  return new Date(value).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function ReportTable({ reports }: { reports: ReportListItem[] }) {
   return (
     <div className="rounded-2xl border bg-card shadow-xs overflow-hidden">
       <Table>
@@ -32,14 +70,8 @@ export function ReportTable({ reports }: ReportTableProps) {
         </TableHeader>
         <TableBody>
           {reports.map((report) => {
-            const dueAt = report.sla?.due_at;
+            const stage = slaStage(report);
             const receivedAt = report.sla?.received_at;
-            const isOverdue =
-              dueAt &&
-              new Date(dueAt) < now &&
-              report.status !== "resolved" &&
-              report.status !== "rejected" &&
-              report.status !== "closed";
 
             const statusLabel = STATUS_LABEL[report.status] ?? report.status;
 
@@ -75,7 +107,11 @@ export function ReportTable({ reports }: ReportTableProps) {
                       {/* Tanggal masuk laporan */}
                       {receivedAt && (
                         <span>
-                          {new Date(receivedAt).toLocaleDateString("id-ID", { dateStyle: "medium" })}
+                          {new Date(receivedAt).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
                         </span>
                       )}
                     </div>
@@ -83,7 +119,7 @@ export function ReportTable({ reports }: ReportTableProps) {
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="size-3.5 shrink-0 text-muted-foreground/70" />
+                    <MapPin className="size-3.5 shrink-0 text-muted-foreground/70" aria-hidden="true" />
                     <span className="truncate max-w-[200px]">
                       {report.location?.address ?? "Wilayah Kabupaten"}
                     </span>
@@ -96,24 +132,50 @@ export function ReportTable({ reports }: ReportTableProps) {
                         ? "default"
                         : report.status === "rejected"
                         ? "destructive"
+                        : report.status === "dispatched"
+                        ? "outline"
+                        : report.status === "in_progress"
+                        ? "outline"
+                        : report.status === "awaiting_verification"
+                        ? "outline"
                         : "secondary"
                     }
-                    className="font-medium"
+                    className={`font-medium ${
+                      report.status === "dispatched"
+                        ? "border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950/50 dark:text-red-300"
+                        : report.status === "in_progress"
+                        ? "border-yellow-300 bg-yellow-50 text-yellow-700 dark:border-yellow-700 dark:bg-yellow-950/50 dark:text-yellow-300"
+                        : report.status === "awaiting_verification"
+                        ? "border-amber-700 bg-amber-100 text-amber-800 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-300"
+                        : ""
+                    }`}
                   >
                     {statusLabel}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {dueAt ? (
+                  {stage.due ? (
                     <div className="flex items-center gap-1.5 text-xs">
-                      <Calendar className="size-3.5 text-muted-foreground" />
-                      <span className={isOverdue ? "text-destructive font-semibold" : "text-muted-foreground"}>
-                        {new Date(dueAt).toLocaleDateString("id-ID", { dateStyle: "medium" })}
-                      </span>
-                      {isOverdue && (
-                        <span title="Lewat Batas Waktu" className="inline-flex items-center">
-                          <AlertCircle className="size-4 text-destructive shrink-0 animate-pulse" />
-                        </span>
+                      <Calendar className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                      <div className="leading-tight">
+                        {/* Warna bukan satu-satunya penanda — tahap & telat tertulis */}
+                        <p className="text-muted-foreground">{stage.label}</p>
+                        <p
+                          className={
+                            stage.overdue
+                              ? "font-bold text-destructive"
+                              : "font-semibold text-foreground"
+                          }
+                        >
+                          {formatDate(stage.due)}
+                          {stage.overdue && " · telat"}
+                        </p>
+                      </div>
+                      {stage.overdue && (
+                        <AlertCircle
+                          className="size-4 text-destructive shrink-0 animate-pulse"
+                          aria-label="Lewat batas waktu"
+                        />
                       )}
                     </div>
                   ) : (

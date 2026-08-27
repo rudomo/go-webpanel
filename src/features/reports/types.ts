@@ -1,5 +1,4 @@
 export type ReportStatus =
-  | "submitted"
   | "dispatched"
   | "in_progress"
   | "awaiting_verification"
@@ -7,7 +6,6 @@ export type ReportStatus =
   | "rejected";
 
 export const STATUS_LABEL: Record<string, string> = {
-  submitted: "Terkirim",
   dispatched: "Diteruskan ke OPD",
   in_progress: "Sedang Ditangani",
   awaiting_verification: "Menunggu Pemeriksaan",
@@ -16,7 +14,6 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 export const STATUS_VARIANT: Record<string, string> = {
-  submitted: "info",
   dispatched: "warning",
   in_progress: "warning",
   awaiting_verification: "info",

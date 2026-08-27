@@ -12,7 +12,7 @@ export function Header() {
         <SheetTrigger asChild>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xl"
             className="lg:hidden"
             aria-label="Buka menu"
           >
@@ -26,7 +26,7 @@ export function Header() {
 
       <div className="flex-1" />
 
-      <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Notifikasi">
+      <Button variant="ghost" size="icon-xl" className="text-muted-foreground" aria-label="Notifikasi">
         <Bell className="size-[18px]" />
       </Button>
 

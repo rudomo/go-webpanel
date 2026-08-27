@@ -116,10 +116,14 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
 ## Tahap 4 — Verifikasi Kabid
 
-- [ ] Antrean verifikasi (`/reports/verification-queue`)
-- [ ] Setujui (`/approve`) — laporan selesai
-- [ ] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
-- [ ] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
+- [x] Antrean verifikasi (`/reports/verification-queue`) — halaman `/verifikasi`
+- [x] Setujui (`/approve`) — laporan selesai
+- [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
+- [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
+
+> ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
+> verifikator — nama perannya dikonfigurasi lewat `NEXT_PUBLIC_KABID_ROLES`
+> (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya
 > sendiri (#16). Server menolaknya, tetapi panel jangan menawarkan tombol
@@ -158,10 +162,10 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
 ## Tahap 6 — Penyempurnaan & rilis
 
-- [ ] Sisir keempat keadaan di setiap halaman: memuat, kosong, gagal, berhasil
-- [ ] Aksesibilitas: sasaran 44 px, `aria-label`, status berlabel teks
-- [ ] Mode gelap
-- [ ] Uji pada 1280 px dan 1920 px — panel dipakai di layar kantor
+- [x] Sisir keempat keadaan di setiap halaman: memuat, kosong, gagal, berhasil
+- [x] Aksesibilitas: sasaran 44 px, `aria-label`, status berlabel teks
+- [x] Mode gelap
+- [x] Uji pada 1280 px dan 1920 px — panel dipakai di layar kantor
 - [ ] **Masuk sebagai operator OPD, bukan hanya admin** — periksa yang terlihat
 - [ ] Deploy
 

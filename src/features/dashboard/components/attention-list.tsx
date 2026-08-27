@@ -53,7 +53,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
                 </div>
                 <Link
                   href={`/reports/${encodeURIComponent(item.code)}`}
-                  className="shrink-0 rounded-md bg-background px-2.5 py-1.5 text-[11px] font-bold ring-1 ring-border hover:bg-muted"
+                  className="shrink-0 inline-flex items-center rounded-md bg-background px-3 py-2 min-h-11 text-xs font-bold ring-1 ring-border hover:bg-muted"
                 >
                   Lihat
                 </Link>

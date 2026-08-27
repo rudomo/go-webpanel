@@ -11,7 +11,7 @@ export function ReportTimeline({ timeline }: ReportTimelineProps) {
   return (
     <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
       <h3 className="text-base font-semibold flex items-center gap-2">
-        <History className="size-5 text-primary" />
+        <History className="size-5 text-primary" aria-hidden="true" />
         Linimasa Penanganan
       </h3>
       <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
@@ -20,7 +20,7 @@ export function ReportTimeline({ timeline }: ReportTimelineProps) {
           return (
             <div key={i} className="relative space-y-1">
               <span className="absolute -left-6 top-1.5 flex size-5 items-center justify-center rounded-full bg-primary/20 text-primary">
-                <CheckCircle2 className="size-3.5" />
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
               </span>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h4 className="text-sm font-semibold text-foreground">{statusLabel}</h4>

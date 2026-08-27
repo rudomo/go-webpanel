@@ -1,19 +1,21 @@
 import { Suspense } from "react";
 import { auth } from "@/lib/auth";
-import { fetchReports } from "@/features/reports/api";
+import { fetchReports, fetchCategoryOptions } from "@/features/reports/api";
 import { ReportFilters } from "@/features/reports/components/report-filters";
 import { ReportTable } from "@/features/reports/components/report-table";
 import { ReportPagination } from "@/features/reports/components/report-pagination";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
+import { RetryButton } from "@/components/retry-button";
 import { TableLoadingState } from "@/components/loading-state";
 import { Inbox } from "lucide-react";
-import { PaginatedResponse, ReportListItem } from "@/features/reports/types";
+import { PaginatedResponse, ReportCategory, ReportListItem } from "@/features/reports/types";
 
 type PageProps = {
   searchParams: Promise<{
     page?: string;
     status?: string;
+    category?: string;
     search?: string;
   }>;
 };
@@ -29,9 +31,11 @@ async function ReportListContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const page = Number(params.page ?? 1);
   const status = params.status && params.status !== "all" ? params.status : undefined;
+  const category = params.category || undefined;
   const search = params.search || undefined;
 
   let res: PaginatedResponse<ReportListItem> | null = null;
+  let categories: ReportCategory[] = [];
   let errorMessage: string | null = null;
 
   try {
@@ -39,17 +43,26 @@ async function ReportListContent({ searchParams }: PageProps) {
       page,
       per_page: 10,
       status,
+      category,
       search,
     });
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : "Gagal memuat daftar laporan dari server.";
   }
 
+  // Kategori untuk dropdown — gagalnya tidak perlu menjatuhkan halaman.
+  try {
+    categories = await fetchCategoryOptions(token);
+  } catch {
+    categories = [];
+  }
+
   if (errorMessage) {
     return (
       <div>
-        <ReportFilters />
+        <ReportFilters categories={categories} />
         <ErrorState message={errorMessage} />
+        <RetryButton />
       </div>
     );
   }
@@ -57,7 +70,7 @@ async function ReportListContent({ searchParams }: PageProps) {
   if (!res || !res.data || res.data.length === 0) {
     return (
       <div>
-        <ReportFilters />
+        <ReportFilters categories={categories} />
         <EmptyState
           title="Tidak ada laporan"
           description="Belum ada laporan yang masuk atau cocok dengan filter pencarian Anda."
@@ -69,7 +82,7 @@ async function ReportListContent({ searchParams }: PageProps) {
 
   return (
     <div>
-      <ReportFilters />
+      <ReportFilters categories={categories} />
       <ReportTable reports={res.data} />
       <ReportPagination
         currentPage={res.meta.current_page}

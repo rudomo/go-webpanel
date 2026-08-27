@@ -36,7 +36,7 @@ export function PeriodFilter() {
         value={value || currentPeriod()}
         onValueChange={handleChange}
       >
-        <SelectTrigger id="dashboard-period" className="h-9 w-[200px] rounded-xl">
+        <SelectTrigger id="dashboard-period" className="h-11 w-[200px] rounded-xl">
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="rounded-xl">

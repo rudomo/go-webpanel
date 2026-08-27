@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import type {
   PaginatedResponse,
+  ReportCategory,
   ReportDetail,
   ReportListItem,
   VerificationQueueItem,
@@ -32,6 +33,33 @@ export function fetchReports(
   });
 }
 
+// Opsi kategori diturunkan dari laporan yang ada — server belum menyediakan
+// endpoint daftar kategori. Batasi halaman agar murah; ganti dengan endpoint
+// kategori bila nanti tersedia.
+const CATEGORY_SCAN_PAGES = 3;
+
+export async function fetchCategoryOptions(
+  token: string,
+): Promise<ReportCategory[]> {
+  const seen = new Map<string, ReportCategory>();
+  let page = 1;
+  let lastPage = 1;
+
+  do {
+    const res = await fetchReports(token, { page, per_page: 100 });
+    for (const report of res.data ?? []) {
+      const category = report.category;
+      if (category?.code && !seen.has(category.code)) {
+        seen.set(category.code, category);
+      }
+    }
+    lastPage = res.meta?.last_page ?? 1;
+    page += 1;
+  } while (page <= Math.min(lastPage, CATEGORY_SCAN_PAGES));
+
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function fetchReportDetail(token: string, code: string) {
   const res = await api.get<{ data: ReportDetail }>(`/reports/${encodeURIComponent(code)}`, {
     token,
@@ -51,15 +79,18 @@ export function fetchVerificationQueue(
 }
 
 export function startReport(token: string, code: string) {
-  return api.post(`/reports/${encodeURIComponent(code)}/start`, {}, { token });
+  return api.post(`/reports/${encodeURIComponent(code)}/start`, { body: "in_progress" }, { token });
 }
 
 export function submitReport(
   token: string,
   code: string,
-  body: { note: string; kabid_email: string },
+  body: { verifier_id: string },
 ) {
-  return api.post(`/reports/${encodeURIComponent(code)}/submit`, body, {
+  return api.post(`/reports/${encodeURIComponent(code)}/submit`, {
+    ...body,
+    body: "awaiting_verification",
+  }, {
     token,
   });
 }
@@ -90,8 +121,12 @@ export async function uploadEvidence(
   form.append("photo", file);
   if (caption) form.append("caption", caption);
 
+  // Client: path relatif via rewrite (hindari CORS). Server: URL penuh.
+  const isClient = typeof window !== "undefined";
+  const base = isClient ? "" : (process.env.API_BASE_URL ?? "http://localhost:8000");
+
   const res = await fetch(
-    `${process.env.API_BASE_URL ?? "http://localhost:8000"}/api/v1/staff/aspirations/reports/${encodeURIComponent(code)}/evidence`,
+    `${base}/api/v1/staff/aspirations/reports/${encodeURIComponent(code)}/evidence`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
@@ -103,4 +138,31 @@ export async function uploadEvidence(
     const text = await res.text().catch(() => "");
     throw new Error(text || `Unggah gagal (${res.status})`);
   }
+}
+
+export type KeycloakUser = {
+  id: string;
+  username: string;
+  name: string;
+  nip: string;
+  email: string;
+  enabled: boolean;
+};
+
+// Pencarian pegawai untuk pemilihan Kabid — lewat route handler internal
+// agar token tidak bocor ke browser.
+export async function fetchKeycloakUsers(search: string): Promise<KeycloakUser[]> {
+  if (!search || search.trim().length < 2) return [];
+
+  const res = await fetch(
+    `/api/keycloak-users?search=${encodeURIComponent(search.trim())}`,
+  );
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || `Pencarian gagal (${res.status})`);
+  }
+
+  const json = await res.json();
+  return json.data ?? [];
 }

@@ -1,71 +1,54 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { ReportDetail, STATUS_LABEL } from "../types";
-import { startReport, uploadEvidence, submitReport } from "../api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
-import { Play, Upload, Send, MapPin, User, Calendar, AlertCircle } from "lucide-react";
-import { ReportPhotos } from "./report-photos";
-import { ReportTimeline } from "./report-timeline";
-import { ReportMap } from "./report-map";
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ReportDetail, STATUS_LABEL } from '../types';
+import { startReport, uploadEvidence, submitReport, approveReport, rejectReport } from '../api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
+import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCircle2, Undo2 } from 'lucide-react';
+import { ReportPhotos } from './report-photos';
+import { ReportTimeline } from './report-timeline';
+import { ReportMap } from './report-map';
+import { KabidSearch } from './kabid-search';
 
 type ReportDetailViewProps = {
   report: ReportDetail;
   token: string;
+  viewerEmail: string | null;
+  canVerify: boolean;
 };
 
-export function ReportDetailView({ report, token }: ReportDetailViewProps) {
+export function ReportDetailView({ report, token, viewerEmail, canVerify }: ReportDetailViewProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   // Form states
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
-  const [evidenceCaption, setEvidenceCaption] = useState("");
-  const [submitNote, setSubmitNote] = useState("");
-  const [kabidEmail, setKabidEmail] = useState("");
+  const [evidenceCaption, setEvidenceCaption] = useState('');
+  const [submitNote, setSubmitNote] = useState('');
+  const [kabidId, setKabidId] = useState('');
+  const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
 
   const statusLabel = STATUS_LABEL[report.status] ?? report.status;
   const requiresEvidence = report.category?.requires_evidence ?? false;
+  const hasTimeline = (report.timeline?.length ?? 0) > 0;
+  const showPicPhotos = report.status === 'awaiting_verification' || report.status === 'resolved';
 
   const handleStart = async () => {
     try {
       setLoading(true);
       await startReport(token, report.code);
-      toast.success("Penanganan laporan dimulai");
+      toast.success('Penanganan laporan dimulai');
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal memulai penanganan");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUploadEvidence = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (requiresEvidence && !evidenceFile) {
-      toast.error("Kategori ini wajib menyertakan foto bukti penanganan.");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      if (evidenceFile) {
-        await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
-        toast.success("Foto bukti berhasil diunggah");
-        setEvidenceFile(null);
-        setEvidenceCaption("");
-      } else {
-        toast.info("Tidak ada file yang dipilih untuk diunggah");
-      }
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal mengunggah foto bukti");
+      toast.error(error instanceof Error ? error.message : 'Gagal memulai penanganan');
     } finally {
       setLoading(false);
     }
@@ -73,192 +56,332 @@ export function ReportDetailView({ report, token }: ReportDetailViewProps) {
 
   const handleSubmitToKabid = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!submitNote.trim() || !kabidEmail.trim()) {
-      toast.error("Catatan tanggapan dan email Kabid wajib diisi.");
+    if (requiresEvidence && !evidenceFile) {
+      toast.error('Kategori ini wajib menyertakan foto bukti penanganan.');
+      return;
+    }
+    if (!submitNote.trim() || !kabidId.trim()) {
+      toast.error('Catatan tanggapan dan verifikator wajib diisi.');
       return;
     }
 
     try {
       setLoading(true);
+      if (evidenceFile) {
+        await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
+      }
       await submitReport(token, report.code, {
-        note: submitNote,
-        kabid_email: kabidEmail,
+        verifier_id: '12',
       });
-      toast.success("Laporan berhasil diserahkan ke Kabid");
-      setSubmitNote("");
-      setKabidEmail("");
+      toast.success('Laporan berhasil diserahkan ke Kabid');
+      setSubmitNote('');
+      setKabidId('');
+      setEvidenceFile(null);
+      setEvidenceCaption('');
+      setSubmitDialogOpen(false);
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal menyerahkan laporan ke Kabid");
+      toast.error(error instanceof Error ? error.message : 'Gagal menyerahkan laporan ke Kabid');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Kartu Informasi Utama */}
-      <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-sm font-semibold text-primary">{report.code}</span>
-              <Badge variant="secondary" className="font-medium">
-                {statusLabel}
-              </Badge>
-              {report.category?.name && (
-                <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-secondary/10 text-secondary-foreground">
-                  {report.category.name}
-                </span>
+    <div className={`${hasTimeline ? 'max-w-7xl' : 'max-w-5xl'} mx-auto pb-12`}>
+      <div className={hasTimeline ? 'grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6' : 'space-y-6'}>
+        {/* Kolom kiri — urutan tampil 1 sampai 8 */}
+        <div className="space-y-6">
+          {/* 1. Kartu Informasi Utama */}
+          <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-sm font-semibold text-primary">{report.code}</span>
+                  <Badge
+                    variant={['dispatched', 'in_progress', 'awaiting_verification'].includes(report.status) ? 'outline' : 'secondary'}
+                    className={`font-medium ${
+                      report.status === 'dispatched'
+                        ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950/50 dark:text-red-300'
+                        : report.status === 'in_progress'
+                          ? 'border-yellow-300 bg-yellow-50 text-yellow-700 dark:border-yellow-700 dark:bg-yellow-950/50 dark:text-yellow-300'
+                          : report.status === 'awaiting_verification'
+                            ? 'border-amber-700 bg-amber-100 text-amber-800 dark:border-amber-600 dark:bg-amber-950/60 dark:text-amber-300'
+                            : ''
+                    }`}
+                  >
+                    {statusLabel}
+                  </Badge>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{report.title}</h1>
+                {report.category?.name && (
+                  <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800">{report.category.name}</span>
+                )}
+              </div>
+
+              {/* Tombol Aksi Cepat */}
+              {report.status === 'dispatched' && (
+                <Button onClick={handleStart} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
+                  <Play className="size-4 fill-current" aria-hidden="true" />
+                  Mulai Tangani
+                </Button>
+              )}
+              {report.status === 'in_progress' && (
+                <Button onClick={() => setSubmitDialogOpen(true)} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
+                  <Send className="size-4" aria-hidden="true" />
+                  Serahkan ke Kabid
+                </Button>
               )}
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {report.title}
-            </h1>
-          </div>
 
-          {/* Tombol Aksi Cepat (Mulai Tangani) */}
-          {report.status === "submitted" || report.status === "dispatched" ? (
-            <Button onClick={handleStart} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm">
-              <Play className="size-4 fill-current" />
-              Mulai Tangani
-            </Button>
-          ) : null}
-        </div>
+            {/* Grid Meta Info */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+              <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
+                <User className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">Pelapor</p>
+                  <p className="font-semibold text-foreground mt-0.5">{report.reporter_name ?? 'Warga Anonim'}</p>
+                  {report.reporter_phone && <p className="text-xs text-muted-foreground">{report.reporter_phone}</p>}
+                </div>
+              </div>
 
-        {/* Grid Meta Info */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-          <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
-            <User className="size-5 text-primary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Pelapor</p>
-              <p className="font-semibold text-foreground mt-0.5">{report.reporter_name ?? "Warga Anonim"}</p>
-              {report.reporter_phone && (
-                <p className="text-xs text-muted-foreground">{report.reporter_phone}</p>
-              )}
+              <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
+                <MapPin className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">Lokasi Kejadian</p>
+                  <p className="font-semibold text-foreground mt-0.5">{report.location?.address ?? 'Kabupaten Ponorogo'}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
+                <Calendar className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">Batas Waktu (SLA)</p>
+                  <p className="font-semibold text-foreground mt-0.5">
+                    {report.sla?.due_at
+                      ? new Date(report.sla.due_at).toLocaleDateString('id-ID', {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                        })
+                      : 'Tidak ada batas'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Banner: Menunggu Verifikasi */}
+            {/* {report.status === 'awaiting_verification' && (
+              <div className="rounded-2xl border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/40 p-5 flex items-start gap-3">
+                <Clock className="size-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold text-blue-800 dark:text-blue-300">Menunggu Verifikasi Kabid</p>
+                  <p className="text-sm text-blue-700 dark:text-blue-400 mt-1">Laporan sudah diserahkan dan sedang menunggu pemeriksaan dari Kepala Bidang.</p>
+                </div>
+              </div>
+            )} */}
+
+            {/* 3. Isi Laporan */}
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Isi Laporan</h3>
+              <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap bg-muted/30 p-4 rounded-xl border">{report.description}</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
-            <MapPin className="size-5 text-primary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Lokasi Kejadian</p>
-              <p className="font-semibold text-foreground mt-0.5">
-                {report.location?.address ?? "Kabupaten Ponorogo"}
-              </p>
-            </div>
-          </div>
+          {/* 4. Pemeriksaan Kabid — hanya saat menunggu verifikasi */}
+          {report.status === 'awaiting_verification' && canVerify && <VerificationSection report={report} token={token} viewerEmail={viewerEmail} />}
 
-          <div className="flex items-start gap-3 rounded-xl bg-muted/40 p-4 border">
-            <Calendar className="size-5 text-primary shrink-0 mt-0.5" />
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Batas Waktu (SLA)</p>
-              <p className="font-semibold text-foreground mt-0.5">
-                {report.sla?.due_at ? new Date(report.sla.due_at).toLocaleDateString("id-ID", { dateStyle: "long" }) : "Tidak ada batas"}
-              </p>
-            </div>
+          {/* 5 & 6. Foto Laporan Warga + Foto Bukti Penanganan */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <ReportPhotos photos={report.photos} kind="warga" title="Foto Laporan Warga" />
+            {showPicPhotos && <ReportPhotos photos={report.photos} kind="evidence" title="Foto Bukti Penanganan" />}
           </div>
         </div>
 
-        {/* Isi Laporan */}
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Isi Laporan</h3>
-          <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap bg-muted/30 p-4 rounded-xl border">
-            {report.description}
-          </p>
-        </div>
+        {/* Kolom kanan — Linimasa + Peta */}
+        {hasTimeline && (
+          <div className="space-y-6">
+            <div className="lg:sticky lg:top-6 lg:self-start">
+              <ReportTimeline timeline={report.timeline} />
+            </div>
+            {report.location && <ReportMap latitude={report.location.latitude} longitude={report.location.longitude} address={report.location.address} />}
+          </div>
+        )}
       </div>
 
-      {/* Foto Laporan Warga */}
-      <ReportPhotos photos={report.photos} />
-
-      {/* Peta Lokasi Kejadian */}
-      {report.location && (
-        <ReportMap
-          latitude={report.location.latitude}
-          longitude={report.location.longitude}
-          address={report.location.address}
-        />
-      )}
-
-      {/* Formulir Tindak Lanjut (Hanya tampil saat status in_progress) */}
-      {report.status === "in_progress" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Unggah Bukti */}
-          <form onSubmit={handleUploadEvidence} className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-semibold flex items-center gap-2">
-              <Upload className="size-5 text-primary" />
-              Unggah Foto Bukti Penanganan
-            </h3>
+      {/* Modal: Serahkan ke Kabid untuk Verifikasi */}
+      <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Serahkan ke Kabid untuk Verifikasi</DialogTitle>
+            <DialogDescription>Unggah foto bukti penanganan, pilih Kabid verifikator, dan tuliskan catatan.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitToKabid} className="space-y-4">
             {requiresEvidence && (
               <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 p-3 rounded-xl border border-amber-200">
-                <AlertCircle className="size-4 shrink-0" />
-                <span>Kategori laporan ini bersifat fisik dan <strong>wajib</strong> menyertakan foto bukti.</span>
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Kategori laporan ini bersifat fisik dan <strong>wajib</strong> menyertakan foto bukti.
+                </span>
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="photo">Berkas Foto</Label>
-              <Input
-                id="photo"
-                type="file"
-                accept="image/*"
-                onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)}
-                className="rounded-xl cursor-pointer"
-              />
+              <Label htmlFor="modal-photo">Foto Bukti Penanganan</Label>
+              <Input id="modal-photo" type="file" accept="image/*" onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)} className="rounded-xl cursor-pointer" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="caption">Keterangan Foto (Opsional)</Label>
-              <Input
-                id="caption"
-                placeholder="Contoh: Perbaikan jalan berlubang selesai..."
-                value={evidenceCaption}
-                onChange={(e) => setEvidenceCaption(e.target.value)}
-                className="rounded-xl"
-              />
+              <Label htmlFor="modal-caption">Keterangan Foto (Opsional)</Label>
+              <Input id="modal-caption" placeholder="Contoh: Perbaikan jalan berlubang selesai..." value={evidenceCaption} onChange={(e) => setEvidenceCaption(e.target.value)} className="rounded-xl" />
             </div>
-            <Button type="submit" disabled={loading} variant="secondary" className="w-full rounded-xl h-10">
-              Unggah Foto Bukti
-            </Button>
+            <div className="space-y-2">
+              <Label>Kepala Bidang (Kabid) Verifikator</Label>
+              <KabidSearch onChange={(_email, user) => setKabidId(user?.id ?? '')} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="modal-note">Catatan Penanganan / Tanggapan</Label>
+              <Textarea id="modal-note" placeholder="Tuliskan laporan hasil tindak lanjut lapangan..." value={submitNote} onChange={(e) => setSubmitNote(e.target.value)} className="rounded-xl min-h-[100px]" />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={loading} onClick={() => setSubmitDialogOpen(false)} className="rounded-xl">
+                Batal
+              </Button>
+              <Button type="submit" disabled={loading} className="rounded-xl">
+                {loading ? 'Mengirim...' : 'Serahkan ke Kabid'}
+              </Button>
+            </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
-          {/* Serahkan ke Kabid */}
-          <form onSubmit={handleSubmitToKabid} className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
-            <h3 className="text-base font-semibold flex items-center gap-2">
-              <Send className="size-5 text-primary" />
-              Serahkan ke Kepala Bidang (Kabid)
-            </h3>
-            <div className="space-y-2">
-              <Label htmlFor="kabid_email">Email Kepala Bidang</Label>
-              <Input
-                id="kabid_email"
-                type="email"
-                placeholder="kabid@ponorogo.go.id"
-                value={kabidEmail}
-                onChange={(e) => setKabidEmail(e.target.value)}
-                required
-                className="rounded-xl"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="note">Catatan Penanganan / Tanggapan</Label>
-              <Textarea
-                id="note"
-                placeholder="Tuliskan laporan hasil tindak lanjut lapangan..."
-                value={submitNote}
-                onChange={(e) => setSubmitNote(e.target.value)}
-                required
-                className="rounded-xl min-h-[100px]"
-              />
-            </div>
-            <Button type="submit" disabled={loading} className="w-full rounded-xl h-10">
-              Serahkan ke Kabid untuk Verifikasi
-            </Button>
-          </form>
+type VerificationSectionProps = {
+  report: ReportDetail;
+  token: string;
+  viewerEmail: string | null;
+};
+
+function VerificationSection({ report, token, viewerEmail }: VerificationSectionProps) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [approveNote, setApproveNote] = useState('');
+  const [rejectReason, setRejectReason] = useState('');
+
+  // Satu orang tidak boleh menutup laporannya sendiri — tombolnya
+  // disembunyikan, bukan ditampilkan lalu ditolak server.
+  const isOwnWork = Boolean(report.responded_by) && Boolean(viewerEmail) && (report.responded_by ?? '').toLowerCase() === (viewerEmail ?? '').toLowerCase();
+
+  // Catatan tanggapan petugas diambil dari entri linimasa terakhir saat
+  // laporan diserahkan untuk verifikasi.
+  const submission = [...(report.timeline ?? [])].reverse().find((entry) => entry.status === 'awaiting_verification');
+
+  const handleApprove = async () => {
+    try {
+      setBusy('approve');
+      await approveReport(token, report.code, approveNote.trim() || undefined);
+      toast.success('Laporan disetujui dan dinyatakan selesai');
+      setApproveNote('');
+      setApproveOpen(false);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal menyetujui laporan');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!rejectReason.trim()) return;
+    try {
+      setBusy('reject');
+      await rejectReport(token, report.code, rejectReason.trim());
+      toast.success('Laporan dikembalikan ke petugas');
+      setRejectReason('');
+      setRejectOpen(false);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Gagal mengembalikan laporan');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section aria-label="Pemeriksaan Kabid" className="rounded-2xl border border-primary/30 bg-card p-6 shadow-xs space-y-4">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="size-5 text-primary" aria-hidden="true" />
+        <h3 className="text-base font-semibold">Pemeriksaan Kabid</h3>
+      </div>
+      <p className="-mt-2 text-xs text-muted-foreground">Periksa hasil lapangan dan foto bukti di bawah sebelum memutuskan.</p>
+
+      {submission?.body && (
+        <div className="rounded-xl border bg-muted/40 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Catatan Petugas Penanganan</p>
+          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">{submission.body}</p>
+          {submission.by && <p className="mt-2 text-xs text-muted-foreground">— {submission.by}</p>}
         </div>
       )}
 
-      {/* Linimasa */}
-      <ReportTimeline timeline={report.timeline} />
-    </div>
+      {isOwnWork ? (
+        <div className="flex items-start gap-2 text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-900">
+          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>Laporan ini Anda tangani sendiri — Anda tidak dapat memverifikasinya. Minta Kabid lain yang memeriksa.</span>
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row gap-3">
+          {/* Kembalikan dulu (sekunder), Setujui sebagai keputusan akhir */}
+          <AlertDialog open={rejectOpen} onOpenChange={setRejectOpen}>
+            <Button asChild variant="outline" disabled={busy !== null} className="sm:order-2 h-11 rounded-xl flex-1 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+              <AlertDialogTrigger>
+                <Undo2 className="size-4 mr-2" aria-hidden="true" />
+                Kembalikan ke Petugas
+              </AlertDialogTrigger>
+            </Button>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Kembalikan laporan ini?</AlertDialogTitle>
+                <AlertDialogDescription>Laporan kembali ke petugas dengan status belum dapat diproses beserta alasan Anda. Alasan wajib diisi.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <Textarea aria-label="Alasan pengembalian" placeholder="Tuliskan alasan pengembalian..." value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} className="min-h-[100px]" />
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy !== null} className="h-11">
+                  Batal
+                </AlertDialogCancel>
+                <Button onClick={handleReject} disabled={busy !== null || !rejectReason.trim()} variant="destructive" className="h-11">
+                  {busy === 'reject' ? 'Mengembalikan...' : 'Kembalikan'}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          <AlertDialog open={approveOpen} onOpenChange={setApproveOpen}>
+            <Button asChild disabled={busy !== null} className="sm:order-1 h-11 rounded-xl flex-1">
+              <AlertDialogTrigger>
+                <CheckCircle2 className="size-4 mr-2" aria-hidden="true" />
+                Setujui &amp; Selesaikan
+              </AlertDialogTrigger>
+            </Button>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Setujui laporan ini?</AlertDialogTitle>
+                <AlertDialogDescription>Laporan akan dinyatakan selesai dan hasilnya dapat dilihat oleh warga pelapor.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <Textarea aria-label="Catatan verifikasi (opsional)" placeholder="Catatan verifikasi (opsional)" value={approveNote} onChange={(e) => setApproveNote(e.target.value)} />
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy !== null} className="h-11">
+                  Batal
+                </AlertDialogCancel>
+                <Button onClick={handleApprove} disabled={busy !== null} className="h-11">
+                  {busy === 'approve' ? 'Menyetujui...' : 'Setujui'}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      )}
+    </section>
   );
 }

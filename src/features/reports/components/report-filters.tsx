@@ -13,13 +13,19 @@ import {
 } from "@/components/ui/select";
 import { Search, X } from "lucide-react";
 import { STATUS_LABEL } from "../types";
+import type { ReportCategory } from "../types";
 
-export function ReportFilters() {
+type ReportFiltersProps = {
+  categories: ReportCategory[];
+};
+
+export function ReportFilters({ categories }: ReportFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const status = searchParams.get("status") ?? "all";
+  const category = searchParams.get("category") ?? "all";
 
   const createQueryString = useCallback(
     (name: string, value: string) => {
@@ -46,12 +52,20 @@ export function ReportFilters() {
     router.push(`/?${query}`);
   };
 
+  const handleCategoryChange = (value: string) => {
+    const query = createQueryString("category", value);
+    router.push(`/?${query}`);
+  };
+
   const handleReset = () => {
     setSearch("");
     router.push("/");
   };
 
-  const hasFilters = search || (searchParams.get("status") && searchParams.get("status") !== "all");
+  const hasFilters =
+    Boolean(search) ||
+    (searchParams.get("status") && searchParams.get("status") !== "all") ||
+    (searchParams.get("category") && searchParams.get("category") !== "all");
 
   return (
     <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between mb-6">
@@ -65,14 +79,14 @@ export function ReportFilters() {
             className="pl-9 h-10 rounded-xl"
           />
         </div>
-        <Button type="submit" variant="secondary" className="h-10 rounded-xl px-4">
+        <Button type="submit" variant="secondary" className="h-11 rounded-xl px-4">
           Cari
         </Button>
       </form>
 
       <div className="flex items-center gap-2">
         <Select value={status} onValueChange={handleStatusChange}>
-          <SelectTrigger className="h-10 w-[180px] rounded-xl">
+          <SelectTrigger className="h-11 w-[180px] rounded-xl" aria-label="Filter status">
             <SelectValue placeholder="Semua Status" />
           </SelectTrigger>
           <SelectContent className="rounded-xl">
@@ -85,12 +99,32 @@ export function ReportFilters() {
           </SelectContent>
         </Select>
 
+        {categories.length > 0 && (
+          <Select value={category} onValueChange={handleCategoryChange}>
+            <SelectTrigger className="h-11 w-[180px] rounded-xl" aria-label="Filter kategori">
+              <SelectValue placeholder="Semua Kategori" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+              <SelectItem value="all">Semua Kategori</SelectItem>
+              {/* Nilai terpilih tetap tampil walau tak ada di halaman pertama */}
+              {categories.some((c) => c.code === category) || category === "all" ? null : (
+                <SelectItem value={category}>{category}</SelectItem>
+              )}
+              {categories.map((item) => (
+                <SelectItem key={item.code} value={item.code}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
         {hasFilters && (
           <Button
             variant="ghost"
             size="sm"
             onClick={handleReset}
-            className="h-10 px-3 text-muted-foreground hover:text-foreground"
+            className="h-11 px-3 text-muted-foreground hover:text-foreground"
             title="Reset Filter"
           >
             <X className="size-4 mr-1" />
