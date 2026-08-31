@@ -71,7 +71,8 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
         await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
       }
       await submitReport(token, report.code, {
-        verifier_id: '12',
+        verifier_id: kabidId,
+        // verifier_id: '12',
       });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');

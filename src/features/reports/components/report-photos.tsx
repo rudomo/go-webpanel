@@ -55,13 +55,15 @@ export function ReportPhotos({ photos, kind, title }: ReportPhotosProps) {
         ))}
       </div>
 
-      <PhotoLightbox
-        src={selectedPhoto?.url ?? ''}
-        alt={selectedPhoto?.caption ?? 'Foto'}
-        caption={selectedPhoto?.caption}
-        open={selectedIndex !== null}
-        onOpenChange={(open) => { if (!open) setSelectedIndex(null); }}
-      />
+      {selectedPhoto && (
+        <PhotoLightbox
+          src={selectedPhoto.url!}
+          alt={selectedPhoto.caption ?? 'Foto'}
+          caption={selectedPhoto.caption}
+          open={selectedIndex !== null}
+          onOpenChange={(open) => { if (!open) setSelectedIndex(null); }}
+        />
+      )}
     </div>
   );
 }

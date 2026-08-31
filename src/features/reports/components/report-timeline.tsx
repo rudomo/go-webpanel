@@ -1,11 +1,12 @@
-import { ReportTimelineEntry, STATUS_LABEL } from "../types";
-import { History, CheckCircle2 } from "lucide-react";
+import { ReportTimelineEntry, STATUS_LABEL } from '../types';
+import { History, CheckCircle2 } from 'lucide-react';
 
 type ReportTimelineProps = {
   timeline: ReportTimelineEntry[];
+  opdName?: string | null;
 };
 
-export function ReportTimeline({ timeline }: ReportTimelineProps) {
+export function ReportTimeline({ timeline, opdName }: ReportTimelineProps) {
   if (!timeline || timeline.length === 0) return null;
 
   return (
@@ -19,26 +20,30 @@ export function ReportTimeline({ timeline }: ReportTimelineProps) {
           const statusLabel = STATUS_LABEL[item.status] ?? item.status;
           return (
             <div key={i} className="relative space-y-1">
-              <span className="absolute -left-6 top-1.5 flex size-5 items-center justify-center rounded-full bg-primary/20 text-primary">
+              <span className="absolute -left-6  flex size-5 items-center justify-center rounded-full bg-primary/20 text-primary">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
               </span>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h4 className="text-sm font-semibold text-foreground">{statusLabel}</h4>
                 <span className="text-xs text-muted-foreground">
-                  {item.at ? new Date(item.at).toLocaleString("id-ID", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }) : ""}
+                  {item.at
+                    ? new Date(item.at).toLocaleString('id-ID', {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })
+                    : ''}
                 </span>
               </div>
-              {item.body && (
-                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-xl border">
-                  {item.body}
-                </p>
-              )}
+              {item.status === 'in_progress' ? (
+                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-xl border">Laporan Dalam Penanganan</p>
+              ) : item.status === 'awaiting_verification' ? (
+                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-xl border">Laporan Selesai Menunggu Verifikasi</p>
+              ) : item.body ? (
+                <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded-xl border"></p>
+              ) : null}
               {item.by && (
                 <p className="text-xs text-muted-foreground">
-                  Oleh: <span className="font-medium text-foreground">{item.by}</span>
+                  Oleh: <span className="font-medium text-foreground">{item.status === 'in_progress' && opdName ? `Tim ${opdName}` : item.by}</span>
                 </p>
               )}
             </div>
