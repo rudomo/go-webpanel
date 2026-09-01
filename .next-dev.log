@@ -1,0 +1,71 @@
+
+> webpanel@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.1 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.5.32:3000
+- Environments: .env.local
+✓ Ready in 11.8s
+✓ Running next.config.ts took 673ms
+
+ GET /login 200 in 3.8s (next.js: 1882ms, proxy.ts: 1383ms, application-code: 513ms)
+ GET /login 200 in 159ms (next.js: 49ms, proxy.ts: 11ms, application-code: 98ms)
+ GET /login 200 in 118ms (next.js: 13ms, proxy.ts: 10ms, application-code: 94ms)
+ GET /login 200 in 302ms (next.js: 39ms, proxy.ts: 16ms, application-code: 246ms)
+ GET /api/auth/session 200 in 2.4s (next.js: 2.3s, application-code: 101ms)
+ GET /api/auth/session 200 in 81ms (next.js: 62ms, application-code: 20ms)
+ GET /api/auth/session 200 in 25ms (next.js: 8ms, application-code: 17ms)
+ GET /api/auth/session 200 in 25ms (next.js: 9ms, application-code: 16ms)
+ GET /api/auth/providers 200 in 39ms (next.js: 23ms, application-code: 16ms)
+ GET /api/auth/csrf 200 in 40ms (next.js: 7ms, application-code: 33ms)
+ POST /api/auth/signin/keycloak? 200 in 393ms (next.js: 42ms, application-code: 351ms)
+🔑 [DEV] Keycloak JWT Token (Terminal): eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTazFsWDJFRWMxMFJ6VDhZNktwUmFkeFZ5QjF2QWFkeExFTWpnUjFqTFpZIn0.eyJleHAiOjE3ODgxNDA3NDUsImlhdCI6MTc4ODE0MDQ0NSwiYXV0aF90aW1lIjoxNzg4MTQwNDQ1LCJqdGkiOiJvbnJ0YWM6OTVmNTY4MGQtY2ZiZS04Y2Q3LTQ5NTUtNjc3NThjNDMyMjM0IiwiaXNzIjoiaHR0cHM6Ly9raXNhcmEucG9ub3JvZ28uZ28uaWQvcmVhbG1zL2Fzbi1wcm9kdWN0aW9ucyIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiI0MzUyMDU5Yy1lZmQ3LTQxMjktOTM1MS1lZjZjNjUxZGQ4OWYiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJzdXBlcmFwcC1wYW5lbC1kZXYiLCJzaWQiOiJ3REYyTlFMSUNxeEd5bmhWT0Y3MFhqUGIiLCJhY3IiOiIxIiwiYWxsb3dlZC1vcmlnaW5zIjpbImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMCJdLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsib2ZmbGluZV9hY2Nlc3MiLCJ1bWFfYXV0aG9yaXphdGlvbiIsImRlZmF1bHQtcm9sZXMtcHJvZHVjdGlvbi1hc24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiV0FSSVNUIEFNUlUgS0hPSVJVRERJTiBTLlNULiIsInByZWZlcnJlZF91c2VybmFtZSI6IjE5ODYwNDA4MjAyMDEyMTAwMyIsImdpdmVuX25hbWUiOiJXQVJJU1QiLCJmYW1pbHlfbmFtZSI6IkFNUlUgS0hPSVJVRERJTiBTLlNULiIsImVtYWlsIjoidzRyeXN0QGdtYWlsLmNvbSJ9.XILkR40EOYS_CU4ofn40MomZ1ji0Ky1Y8PkLy0IuGzJ-J591RmDtAAr4D8QfxIcDsoOXbiW199ZnrZs-9RgoMTcXn-OVzPnCH9zheqVkhVypHirAYg_jEDd6irvJ8I0WS-m4X4P7W8TeRNtVO-3YwRVIroqtaSS71cpM1flZhbpvw7Uzo_wpltELT-EBEgF2Gm6f6icNN7lCpMAwlQvIJRtvue_3i4utTeMPtoAIKf0Iy6aB8Mfc1Gub58k7h8S7sF32_1_3vojm4n3Cjnp4U33URUFU-6IUs4M8ovxLY8Qmg00GMrds7gjibcf2dkgMPO5nN9xacpGLLkvfu6xOQA
+ GET /api/auth/callback/keycloak?session_state=wDF2NQLICqxGynhVOF70XjPb&iss=https%3A%2F%2Fkisara.ponorogo.go.id%2Frealms%2Fasn-productions&code=2c6c8fac-3845-8234-8075-ac53585d7eb2.wDF2NQLICqxGynhVOF70XjPb.9b78d3b9-08af-43b0-8307-9aeede67237f 302 in 398ms (next.js: 33ms, application-code: 365ms)
+ GET /api/auth/session 200 in 69ms (next.js: 14ms, application-code: 55ms)
+ GET /api/auth/session 200 in 90ms (next.js: 14ms, application-code: 76ms)
+ GET /api/auth/session 200 in 56ms (next.js: 13ms, application-code: 42ms)
+ GET /api/auth/session 200 in 491ms (next.js: 14ms, application-code: 477ms)
+ GET / 200 in 2.5s (next.js: 199ms, proxy.ts: 51ms, application-code: 2.3s)
+ GET /reports/LB-2026-08-0009 200 in 2.3s (next.js: 1820ms, proxy.ts: 26ms, application-code: 427ms)
+ GET /dashboard 200 in 713ms (next.js: 111ms, proxy.ts: 36ms, application-code: 566ms)
+ GET /?search=wifi 200 in 922ms (next.js: 16ms, proxy.ts: 29ms, application-code: 878ms)
+ GET /api/auth/session 200 in 309ms (next.js: 28ms, application-code: 281ms)
+ GET /api/auth/session 200 in 98ms (next.js: 47ms, application-code: 51ms)
+ GET /api/auth/session 200 in 34ms (next.js: 6ms, application-code: 28ms)
+ GET /api/auth/session 200 in 72ms (next.js: 7ms, application-code: 65ms)
+ GET /api/auth/session 200 in 54ms (next.js: 22ms, application-code: 32ms)
+ GET /?search=zzzz 200 in 878ms (next.js: 25ms, proxy.ts: 22ms, application-code: 831ms)
+ GET /api/auth/session 200 in 244ms (next.js: 18ms, application-code: 226ms)
+ GET /api/auth/session 200 in 61ms (next.js: 26ms, application-code: 34ms)
+ GET /api/auth/session 200 in 35ms (next.js: 7ms, application-code: 28ms)
+ GET /?search=wifi 200 in 565ms (next.js: 15ms, proxy.ts: 22ms, application-code: 528ms)
+🔑 [DEV] Refreshed Keycloak JWT Token (Terminal): eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTazFsWDJFRWMxMFJ6VDhZNktwUmFkeFZ5QjF2QWFkeExFTWpnUjFqTFpZIn0.eyJleHAiOjE3ODgxNDEwNzYsImlhdCI6MTc4ODE0MDc3NiwiYXV0aF90aW1lIjoxNzg4MTQwNDQ1LCJqdGkiOiJvbnJ0cnQ6MzM3NmVkY2QtMDAwYy0zOGZlLTExNDctZjBjNzMxNGVhMjJmIiwiaXNzIjoiaHR0cHM6Ly9raXNhcmEucG9ub3JvZ28uZ28uaWQvcmVhbG1zL2Fzbi1wcm9kdWN0aW9ucyIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiI0MzUyMDU5Yy1lZmQ3LTQxMjktOTM1MS1lZjZjNjUxZGQ4OWYiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJzdXBlcmFwcC1wYW5lbC1kZXYiLCJzaWQiOiJ3REYyTlFMSUNxeEd5bmhWT0Y3MFhqUGIiLCJhY3IiOiIxIiwiYWxsb3dlZC1vcmlnaW5zIjpbImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMCJdLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsib2ZmbGluZV9hY2Nlc3MiLCJ1bWFfYXV0aG9yaXphdGlvbiIsImRlZmF1bHQtcm9sZXMtcHJvZHVjdGlvbi1hc24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiV0FSSVNUIEFNUlUgS0hPSVJVRERJTiBTLlNULiIsInByZWZlcnJlZF91c2VybmFtZSI6IjE5ODYwNDA4MjAyMDEyMTAwMyIsImdpdmVuX25hbWUiOiJXQVJJU1QiLCJmYW1pbHlfbmFtZSI6IkFNUlUgS0hPSVJVRERJTiBTLlNULiIsImVtYWlsIjoidzRyeXN0QGdtYWlsLmNvbSJ9.S1EigPH__wpqd2IC9yzVB2nTD4mWpfjdRt6yDKjWK4dyurbBAMrIuydJceR8ZmbFuaNyK73KP-gxxXHcxLmXcc-JQYMGLqJbBktVDrLFF9ZW4pFYZDIVDNz8GFH1udoUXtVZNK7e4dHNaufvjG0mXVxItjZ8y6mkqDFaOPao1FCgq_VZ9gMTdP0Rzu0q1IENaa4s_WcvPnFrm0JP7eVMWonbnZI2j3NiV45qgERexshNVbUgxnQpUfwQZGXptwYxP77CZgEKEen43PaH2FkAggsQ64PSmDE3luq2DcYE5XiGG98f4x1kS7zMUzkCUQmriTsh0g1Su7i7hdvW6YFWgg
+🔑 [DEV] Refreshed Keycloak JWT Token (Terminal): eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTazFsWDJFRWMxMFJ6VDhZNktwUmFkeFZ5QjF2QWFkeExFTWpnUjFqTFpZIn0.eyJleHAiOjE3ODgxNDEwNzcsImlhdCI6MTc4ODE0MDc3NywiYXV0aF90aW1lIjoxNzg4MTQwNDQ1LCJqdGkiOiJvbnJ0cnQ6OGVjM2QwODQtNTgyZi1jZmRjLTI1NmMtNzU3MjAzNmVjM2UzIiwiaXNzIjoiaHR0cHM6Ly9raXNhcmEucG9ub3JvZ28uZ28uaWQvcmVhbG1zL2Fzbi1wcm9kdWN0aW9ucyIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiI0MzUyMDU5Yy1lZmQ3LTQxMjktOTM1MS1lZjZjNjUxZGQ4OWYiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJzdXBlcmFwcC1wYW5lbC1kZXYiLCJzaWQiOiJ3REYyTlFMSUNxeEd5bmhWT0Y3MFhqUGIiLCJhY3IiOiIxIiwiYWxsb3dlZC1vcmlnaW5zIjpbImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMCJdLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsib2ZmbGluZV9hY2Nlc3MiLCJ1bWFfYXV0aG9yaXphdGlvbiIsImRlZmF1bHQtcm9sZXMtcHJvZHVjdGlvbi1hc24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiV0FSSVNUIEFNUlUgS0hPSVJVRERJTiBTLlNULiIsInByZWZlcnJlZF91c2VybmFtZSI6IjE5ODYwNDA4MjAyMDEyMTAwMyIsImdpdmVuX25hbWUiOiJXQVJJU1QiLCJmYW1pbHlfbmFtZSI6IkFNUlUgS0hPSVJVRERJTiBTLlNULiIsImVtYWlsIjoidzRyeXN0QGdtYWlsLmNvbSJ9.ewubUlPce0VbpJCouH7hCQhIE9HmzFeq2Ip7akSlnZneGJFvy1T5DXyjPRV0JgL2VagR-SKpvjhgDOadfjNt5p7jzO5sMs5_fT_SFjqHa6w4XyXaLJ7zPxTJ8OMHMA6YQBpg6YRsjxXNDy3jEpHZz9DmItNBnYC5aFU2RZwsoFuvxtRvayRTRjKmMYHLmcKFefGh2L7U-86dsg5mLCzWKmzaXgjKpuZB4b4ro_xbeuDq2Slo3stoBmZSvZkLqDPwGjYnI3sp-JK2aDwIN-tN1wZkCZVJNJ_D5rOCq_AOOr_d3kVE1CunEMD4Cynftxy6VvxiXcgQsh2Z-u8gsbxj2Q
+🔑 [DEV] Refreshed Keycloak JWT Token (Terminal): eyJhbGciOiJSUzI1NiIsInR5cCIgOiAiSldUIiwia2lkIiA6ICJTazFsWDJFRWMxMFJ6VDhZNktwUmFkeFZ5QjF2QWFkeExFTWpnUjFqTFpZIn0.eyJleHAiOjE3ODgxNDEwNzcsImlhdCI6MTc4ODE0MDc3NywiYXV0aF90aW1lIjoxNzg4MTQwNDQ1LCJqdGkiOiJvbnJ0cnQ6ZjRkNDAwZGYtYTY2Yi1iMzc2LTM5ZTgtZWI5ZWZkN2Y2YTYxIiwiaXNzIjoiaHR0cHM6Ly9raXNhcmEucG9ub3JvZ28uZ28uaWQvcmVhbG1zL2Fzbi1wcm9kdWN0aW9ucyIsImF1ZCI6ImFjY291bnQiLCJzdWIiOiI0MzUyMDU5Yy1lZmQ3LTQxMjktOTM1MS1lZjZjNjUxZGQ4OWYiLCJ0eXAiOiJCZWFyZXIiLCJhenAiOiJzdXBlcmFwcC1wYW5lbC1kZXYiLCJzaWQiOiJ3REYyTlFMSUNxeEd5bmhWT0Y3MFhqUGIiLCJhY3IiOiIxIiwiYWxsb3dlZC1vcmlnaW5zIjpbImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMCJdLCJyZWFsbV9hY2Nlc3MiOnsicm9sZXMiOlsib2ZmbGluZV9hY2Nlc3MiLCJ1bWFfYXV0aG9yaXphdGlvbiIsImRlZmF1bHQtcm9sZXMtcHJvZHVjdGlvbi1hc24iXX0sInJlc291cmNlX2FjY2VzcyI6eyJhY2NvdW50Ijp7InJvbGVzIjpbIm1hbmFnZS1hY2NvdW50IiwibWFuYWdlLWFjY291bnQtbGlua3MiLCJ2aWV3LXByb2ZpbGUiXX19LCJzY29wZSI6Im9wZW5pZCBwcm9maWxlIGVtYWlsIiwiZW1haWxfdmVyaWZpZWQiOmZhbHNlLCJuYW1lIjoiV0FSSVNUIEFNUlUgS0hPSVJVRERJTiBTLlNULiIsInByZWZlcnJlZF91c2VybmFtZSI6IjE5ODYwNDA4MjAyMDEyMTAwMyIsImdpdmVuX25hbWUiOiJXQVJJU1QiLCJmYW1pbHlfbmFtZSI6IkFNUlUgS0hPSVJVRERJTiBTLlNULiIsImVtYWlsIjoidzRyeXN0QGdtYWlsLmNvbSJ9.MIET47eggfT5op1cKGc-6sO7eWHyION2b073TzW_LpedMxZfSzm4uTnDgM3gnogZ49kD7TAOg2fzC_tlan61P6ZF2hjRajUmGySVzf6Ltd_DCTecPMWxBGIGNZiYh5QoXeFQdIcVxNQk_jkQpbQpjZ_4iwXnJHBg6Wi3h9N8BrgAid8laQj-aQVmcbuYFMBmI5rZ1xgF_R5AGtkOPavFm6Ssz0YUTduIwrGT9XL-orSJgiMdqARzVnaXdTWu5Q6t48C_m_jT8K41CrwPndOcg7y5gqMJik0aqYvUIp43BRHqTte1_CIgyg2_3GZ-4-1Yk6kzWRKAjJ5891ZF7dtL4w
+ GET /?search=wifi 200 in 1282ms (next.js: 34ms, proxy.ts: 325ms, application-code: 923ms)
+ GET / 200 in 62ms (next.js: 18ms, proxy.ts: 19ms, application-code: 25ms)
+ GET / 200 in 648ms (next.js: 19ms, proxy.ts: 16ms, application-code: 613ms)
+ GET /?search=jalan 200 in 757ms (next.js: 16ms, proxy.ts: 19ms, application-code: 722ms)
+ GET /?search=jalan 200 in 769ms (next.js: 13ms, proxy.ts: 46ms, application-code: 710ms)
+ GET /?search=zzzz 200 in 810ms (next.js: 20ms, proxy.ts: 25ms, application-code: 765ms)
+ GET /api/auth/session 200 in 65ms (next.js: 33ms, application-code: 33ms)
+ GET /api/auth/session 200 in 31ms (next.js: 6ms, application-code: 25ms)
+ GET /api/auth/session 200 in 29ms (next.js: 6ms, application-code: 23ms)
+ GET /api/auth/session 200 in 55ms (next.js: 10ms, application-code: 44ms)
+ GET /?search=wifi 200 in 574ms (next.js: 40ms, proxy.ts: 16ms, application-code: 518ms)
+ GET /?search=wifi 200 in 677ms (next.js: 26ms, proxy.ts: 22ms, application-code: 629ms)
+ GET /api/auth/session 200 in 104ms (next.js: 72ms, application-code: 32ms)
+ GET /api/auth/session 200 in 74ms (next.js: 13ms, application-code: 61ms)
+ GET /api/auth/session 200 in 48ms (next.js: 7ms, application-code: 41ms)
+ GET /api/auth/session 200 in 43ms (next.js: 5ms, application-code: 38ms)
+ GET / 200 in 55ms (next.js: 14ms, proxy.ts: 20ms, application-code: 20ms)
+ GET / 200 in 596ms (next.js: 41ms, proxy.ts: 20ms, application-code: 535ms)
+ GET / 200 in 1010ms (next.js: 13ms, proxy.ts: 28ms, application-code: 969ms)
+ GET /api/auth/session 200 in 113ms (next.js: 31ms, application-code: 82ms)
+ GET /api/auth/session 200 in 60ms (next.js: 11ms, application-code: 50ms)
+ GET /api/auth/session 200 in 47ms (next.js: 7ms, application-code: 39ms)
+ GET /api/auth/session 200 in 42ms (next.js: 10ms, application-code: 32ms)
+ GET /dashboard 200 in 551ms (next.js: 75ms, proxy.ts: 29ms, application-code: 447ms)
+ GET /reports/LB-2026-08-0009 200 in 429ms (next.js: 40ms, proxy.ts: 18ms, application-code: 371ms)
+ GET /dashboard 200 in 312ms (next.js: 17ms, proxy.ts: 21ms, application-code: 274ms)

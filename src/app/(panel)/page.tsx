@@ -44,7 +44,7 @@ async function ReportListContent({ searchParams }: PageProps) {
       per_page: 10,
       status,
       category,
-      search,
+      q: search,
     });
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : "Gagal memuat daftar laporan dari server.";

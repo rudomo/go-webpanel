@@ -1,0 +1,105 @@
+- generic [active] [ref=f8e1]:
+  - generic [ref=f8e3]:
+    - banner [ref=f8e4]:
+      - generic [ref=f8e5]:
+        - button "Toggle Sidebar" [ref=f8e6]
+        - generic [ref=f8e7]:
+          - heading "Laporan Masuk" [level=1] [ref=f8e8]
+          - paragraph [ref=f8e9]: Daftar laporan masyarakat yang diteruskan ke OPD Anda
+        - button "Notifikasi" [ref=f8e10]
+    - generic [ref=f8e12]:
+      - generic [ref=f8e15]:
+        - list [ref=f8e17]:
+          - listitem [ref=f8e18]:
+            - link "LB Lapor Bunda Panel OPD Ponorogo" [ref=f8e19] [cursor=pointer]:
+              - /url: /
+              - generic [ref=f8e20]: LB
+              - generic [ref=f8e21]:
+                - generic [ref=f8e22]: Lapor Bunda
+                - generic [ref=f8e23]: Panel OPD Ponorogo
+        - generic [ref=f8e25]:
+          - generic [ref=f8e26]: Menu Utama
+          - list [ref=f8e27]:
+            - listitem [ref=f8e28]:
+              - link "Laporan Masuk" [ref=f8e29] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=f8e34]:
+              - link "Dashboard" [ref=f8e35] [cursor=pointer]:
+                - /url: /dashboard
+        - list [ref=f8e43]:
+          - listitem [ref=f8e44]:
+            - button "OP WARIST AMRU KHOIRUDDIN S.ST. w4ryst@gmail.com" [ref=f8e45]:
+              - generic [ref=f8e46]: OP
+              - generic [ref=f8e48]:
+                - generic [ref=f8e49]: WARIST AMRU KHOIRUDDIN S.ST.
+                - generic [ref=f8e50]: w4ryst@gmail.com
+      - main [ref=f8e54]:
+        - main [ref=f8e55]:
+          - generic [ref=f8e57]:
+            - generic [ref=f8e58]:
+              - generic [ref=f8e59]:
+                - textbox "Cari kode (LB-...) atau judul..." [ref=f8e64]: wifi
+                - button "Cari" [ref=f8e65]
+              - generic [ref=f8e66]:
+                - combobox "Filter status" [ref=f8e67]:
+                  - generic: Semua Status
+                - combobox "Filter kategori" [ref=f8e68]:
+                  - generic: Semua Kategori
+                - button "Reset" [ref=f8e69]
+            - table [ref=f8e72]:
+              - rowgroup [ref=f8e73]:
+                - row [ref=f8e74]:
+                  - columnheader "Kode" [ref=f8e75]
+                  - columnheader "Laporan & Kategori" [ref=f8e76]
+                  - columnheader "Lokasi" [ref=f8e77]
+                  - columnheader "Status" [ref=f8e78]
+                  - columnheader "Batas Waktu" [ref=f8e79]
+              - rowgroup [ref=f8e80]:
+                - row [ref=f8e81]:
+                  - cell [ref=f8e82]:
+                    - link "LB-2026-08-0009" [ref=f8e83] [cursor=pointer]:
+                      - /url: /reports/LB-2026-08-0009
+                  - cell "Jalan lubang di batoro katong ya Air & Drainase • 24 Agustus 2026" [ref=f8e84]:
+                    - generic [ref=f8e85]:
+                      - link "Jalan lubang di batoro katong ya" [ref=f8e86] [cursor=pointer]:
+                        - /url: /reports/LB-2026-08-0009
+                      - generic [ref=f8e87]:
+                        - generic [ref=f8e88]: Air & Drainase
+                        - generic [ref=f8e89]: •
+                        - generic [ref=f8e90]: 24 Agustus 2026
+                  - cell "Wilayah Kabupaten" [ref=f8e91]
+                  - cell "Menunggu Pemeriksaan" [ref=f8e97]
+                  - cell [ref=f8e99]:
+                    - generic [ref=f8e100]:
+                      - generic [ref=f8e103]:
+                        - paragraph [ref=f8e104]: Batas verifikasi
+                        - paragraph [ref=f8e105]: 29 Agustus 2026 · telat
+                      - img "Lewat batas waktu" [ref=f8e106]
+                - row [ref=f8e108]:
+                  - cell [ref=f8e109]:
+                    - link "LB-2026-08-0010" [ref=f8e110] [cursor=pointer]:
+                      - /url: /reports/LB-2026-08-0010
+                  - cell "Wifi error gaes Layanan Digital • 24 Agustus 2026" [ref=f8e111]:
+                    - generic [ref=f8e112]:
+                      - link "Wifi error gaes" [ref=f8e113] [cursor=pointer]:
+                        - /url: /reports/LB-2026-08-0010
+                      - generic [ref=f8e114]:
+                        - generic [ref=f8e115]: Layanan Digital
+                        - generic [ref=f8e116]: •
+                        - generic [ref=f8e117]: 24 Agustus 2026
+                  - cell "Wilayah Kabupaten" [ref=f8e118]
+                  - cell "Menunggu Pemeriksaan" [ref=f8e124]
+                  - cell [ref=f8e126]:
+                    - generic [ref=f8e127]:
+                      - generic [ref=f8e130]:
+                        - paragraph [ref=f8e131]: Batas verifikasi
+                        - paragraph [ref=f8e132]: 29 Agustus 2026 · telat
+                      - img "Lewat batas waktu" [ref=f8e133]
+            - generic [ref=f8e135]:
+              - paragraph [ref=f8e136]: Menampilkan halaman 1 dari 1 (Total 2 laporan)
+              - generic [ref=f8e137]:
+                - button "Sebelumnya" [disabled]
+                - button "Berikutnya" [disabled]
+  - region "Notifications alt+T"
+  - button "Open Next.js Dev Tools" [ref=f8e143] [cursor=pointer]
+  - alert [ref=f8e147]

@@ -25,13 +25,25 @@ kabupaten untuk pengawas yang tidak punya akun Nawasara.
 
 ---
 
+## Development Workflow
+
+For every feature request, follow this workflow:
+
+### 1. Understand
+
+Read the relevant requirements from:
+
+- docs/PRD.md
+- docs/ARCHITECTURE.md
+- docs/PLAN.md
+
 ## 1. Bahasa
 
-| Hal | Bahasa |
-|---|---|
+| Hal                                     | Bahasa      |
+| --------------------------------------- | ----------- |
 | Nama variabel, fungsi, komponen, berkas | **Inggris** |
-| Komentar | Indonesia |
-| Teks yang dilihat petugas | Indonesia |
+| Komentar                                | Indonesia   |
+| Teks yang dilihat petugas               | Indonesia   |
 
 Sama dengan konvensi paket Nawasara dan aplikasi mobile.
 
@@ -53,18 +65,18 @@ export function DaftarLaporan({ laporan }: { laporan: Laporan[] }) {}
 npx shadcn@latest add button table dialog badge select
 ```
 
-| Kebutuhan | Komponen |
-|---|---|
-| Tombol | `Button` |
-| Tabel data | `Table` |
-| Modal / dialog | `Dialog`, `AlertDialog` untuk konfirmasi |
-| Dropdown | `Select`, `DropdownMenu` |
-| Formulir | `Form` + `Input` + `Textarea` + `Label` |
-| Lencana status | `Badge` |
-| Notifikasi | `Sonner` (toast) |
-| Panel samping | `Sheet` |
-| Kerangka memuat | `Skeleton` |
-| Tab | `Tabs` |
+| Kebutuhan       | Komponen                                 |
+| --------------- | ---------------------------------------- |
+| Tombol          | `Button`                                 |
+| Tabel data      | `Table`                                  |
+| Modal / dialog  | `Dialog`, `AlertDialog` untuk konfirmasi |
+| Dropdown        | `Select`, `DropdownMenu`                 |
+| Formulir        | `Form` + `Input` + `Textarea` + `Label`  |
+| Lencana status  | `Badge`                                  |
+| Notifikasi      | `Sonner` (toast)                         |
+| Panel samping   | `Sheet`                                  |
+| Kerangka memuat | `Skeleton`                               |
+| Tab             | `Tabs`                                   |
 
 shadcn menyalin kodenya ke `src/components/ui/` — **boleh diubah**, tapi
 seperlunya saja. Perubahan di situ tidak ikut saat komponen diperbarui.
@@ -78,21 +90,27 @@ Komponen buatan sendiri masuk `src/components/`, bukan `components/ui/`.
 ```
 src/
 ├─ app/                    rute (App Router)
-│  ├─ (auth)/              halaman masuk
-│  └─ (panel)/             halaman setelah masuk
+│  ├─ (auth)/              halaman masuk (/login)
+│  ├─ (panel)/             setelah masuk: /, /reports/{code}, /verifikasi, /dashboard
+│  └─ api/                 route handler: auth/[...nextauth], auth/backchannel-logout, keycloak-users
 ├─ components/             komponen milik aplikasi
 │  └─ ui/                  shadcn — jangan taruh komponen sendiri di sini
 ├─ features/               satu folder per urusan
-│  └─ reports/
-│     ├─ api.ts            pemanggilan endpoint
-│     ├─ types.ts          bentuk data dari server
-│     └─ components/       komponen khusus fitur ini
+│  ├─ reports/             api.ts, types.ts, components/
+│  └─ dashboard/           api.ts, types.ts, components/
 ├─ lib/                    utilitas lintas fitur
-│  ├─ api.ts               klien HTTP tunggal
-│  ├─ auth.ts              NextAuth + Keycloak
+│  ├─ api.ts               klien HTTP tunggal (server: URL penuh; client: path relatif via rewrite)
+│  ├─ auth.ts              NextAuth + Keycloak, refresh token, blokir back-channel logout
+│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  └─ logout-blocklist.ts  daftar blokir session back-channel logout
-└─ hooks/
+├─ proxy.ts                gerbang auth — di Next 16 ini pengganti middleware.ts
+└─ types/
+   └─ next-auth.d.ts       perluasan tipe Session/JWT (accessToken, roles, sid, dsb.)
 ```
+
+> ℹ️ **`src/proxy.ts` adalah `middleware.ts` versi Next 16.** Jangan membuat
+> `middleware.ts` baru. Matcher-nya mengecualikan `/api`, supaya route handler
+> seperti `backchannel-logout` tetap terbuka tanpa auth.
 
 **Nama folder fitur memakai istilah umum, bukan nama produk.** Fitur pelaporan
 bernama `reports` — sama dengan mobile dan paket servernya — meski labelnya di
@@ -111,7 +129,7 @@ dalamnya membuat seluruh isi halaman ikut dikirim ke peramban.
 // ✅ ambil data di server, kirim HTML jadi
 export default async function ReportsPage() {
   const reports = await fetchReports();
-  return <ReportTable reports={reports} />;   // tabelnya boleh client
+  return <ReportTable reports={reports} />; // tabelnya boleh client
 }
 ```
 
@@ -129,9 +147,9 @@ export type Report = {
   code: string;
   status: ReportStatus;
   title: string;
-  opd_name: string | null;      // null bila belum didisposisi
+  opd_name: string | null; // null bila belum didisposisi
   due_at: string | null;
-  village: string | null;       // null bila geocoding gagal
+  village: string | null; // null bila geocoding gagal
 };
 ```
 
@@ -140,12 +158,11 @@ status; panel lama harus tetap menampilkan sesuatu:
 
 ```ts
 const STATUS_LABEL: Record<string, string> = {
-  submitted: "Terkirim",
-  dispatched: "Diteruskan ke OPD",
-  in_progress: "Sedang Ditangani",
-  awaiting_verification: "Menunggu Pemeriksaan",
-  resolved: "Selesai",
-  rejected: "Belum Dapat Diproses",
+  dispatched: 'Diteruskan ke OPD',
+  in_progress: 'Sedang Ditangani',
+  awaiting_verification: 'Menunggu Pemeriksaan',
+  resolved: 'Selesai',
+  rejected: 'Belum Dapat Diproses',
 };
 
 // Nilai tak dikenal ditampilkan apa adanya, bukan melempar.
@@ -155,6 +172,10 @@ const label = STATUS_LABEL[status] ?? status;
 Cari lewat `code` (`LB-2026-08-0001`), **bukan `id`** — server tidak pernah
 mengirimkannya.
 
+Tipe data di `src/features/reports/types.ts` disalin dari tangkapan respons
+server sungguhan di `respon-report.json` (akar repo). Status yang ada di sana
+bahkan belum semua masuk `STATUS_LABEL` — bukti betapa cepat skema berubah.
+
 ---
 
 ## 6. Jaringan
@@ -162,8 +183,10 @@ mengirimkannya.
 Semua pemanggilan lewat satu klien di `src/lib/api.ts`. Jangan `fetch()`
 langsung di komponen.
 
-Klien itu yang menangani token, penyegaran saat 401, batas waktu, dan
-penerjemahan galat.
+Klien itu yang menyelipkan `Authorization` header (token diteruskan sebagai
+argumen), menetapkan batas waktu 30 detik, dan menerjemahkan galat. Ia **tidak
+menyegarkan token** — penyegaran dilakukan callbacks di `src/lib/auth.ts`
+saat `expiresAt` hampir habis; 401 yang sesungguhnya ditampilkan apa adanya.
 
 **Pesan galat dari server ditampilkan apa adanya.** Server sudah menuliskannya
 untuk dibaca manusia ("Laporan ini sudah diverifikasi Kabid lain."); menggantinya
@@ -183,6 +206,7 @@ yang memuat `sid`. SID yang sudah logout dimasukkan ke daftar blokir in-memory
 terblokir, sesi dianggap null dan user dipaksa login ulang.
 
 > ⚠️ **Konfigurasi di Keycloak admin wajib:**
+>
 > - Backchannel Logout URL: `https://<domain>/api/auth/backchannel-logout`
 > - Backchannel Logout Session Required: aktif
 
@@ -196,11 +220,12 @@ terblokir, sesi dianggap null dan user dipaksa login ulang.
 Panel **bukan** penjaga aturan — server selalu memvalidasi ulang. Tetapi panel
 harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
 
-| Aturan | Yang panel lakukan |
-|---|---|
-| Foto bukti wajib untuk kategori fisik | Tandai wajib di formulir, cegah kirim tanpa foto |
-| Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri |
-| Laporan hanya terlihat OPD-nya | Jangan tampilkan penyaring OPD untuk operator |
+| Aturan                                            | Yang panel lakukan                                                                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Foto bukti wajib untuk kategori fisik             | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                |
+| Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                           |
+| Verifikasi hanya untuk peran Kabid                | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `NEXT_PUBLIC_KABID_ROLES` (bawaan `kabid`) |
+| Laporan hanya terlihat OPD-nya                    | Jangan tampilkan penyaring OPD untuk operator                                                                                                   |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak
 menampilkannya — petugas sudah mengetik tanggapan lalu pekerjaannya dibuang.
@@ -250,23 +275,38 @@ Lalu periksa dengan mata:
 
 Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie diperiksa di controller (`can()`), bukan di rute.
 
-| Metode | Path | Deskripsi / Otorisasi |
-|---|---|---|
-| `GET` | `/api/v1/staff/aspirations/reports` | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `GET` | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `GET` | `/api/v1/staff/aspirations/reports/{code}` | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve` | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence` | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject` | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/start` | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit` | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| Metode | Path                                                   | Deskripsi / Otorisasi                                                                                         |
+| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
+| `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
+| `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve`     | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence`    | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.          |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
+
+> ℹ️ **_Belum ada_ endpoint statistik.** Data dashboard kabupaten diagregasi di
+> panel dengan mengambil seluruh halaman `GET /reports` (`src/features/dashboard/api.ts`,
+> maks 30 halaman × 100). Jangan meniru pola ini; ganti dengan endpoint agregasi
+> bila server menyediakannya.
+>
+> ℹ️ Trail akun di server tidak terkait dengan `id` di mobil/panel. Pencarian
+> pegawai untuk pemilihan Kabid memakai route handler `/api/keycloak-users`
+> dengan token `KABID_API_TOKEN` yang dipegang server — jangan pindahkan ke client.
 
 ---
 
 ## 13. Yang sengaja BELUM ada
 
-| Hal | Keadaan |
-|---|---|
-| **Server MinIO** | Belum berdiri. Foto tidak akan tampil sampai ada |
-| **Data laporan nyata** | Produksi masih 0 laporan; pakai data contoh |
-| **Angka SLA final** | Masih sementara, menunggu rapat OPD |
+| Hal                    | Keadaan                                          |
+| ---------------------- | ------------------------------------------------ |
+| **Server MinIO**       | Belum berdiri. Foto tidak akan tampil sampai ada |
+| **Data laporan nyata** | Produksi masih 0 laporan; pakai data contoh      |
+| **Angka SLA final**    | Masih sementara, menunggu rapat OPD              |
+
+## 14. Setiap perubahan harus:
+
+1. diperiksa
+2. dites
+3. tidak merusak fitur existing

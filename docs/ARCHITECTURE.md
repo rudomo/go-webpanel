@@ -1,0 +1,319 @@
+# Arsitektur — GO Web Panel
+
+Dokumen arsitektur **GO Web Panel**: bagaimana panel staf Lapor Bunda
+disusun, dikaitkan dengan API Nawasara, dan alasan keputusan teknisnya.
+
+- Konvensi kode: `AGENTS.md`
+- Rencana kerja: `docs/PLAN.md`
+- Kebutuhan produk: `docs/PRD.md`
+
+---
+
+## 1. Gambaran
+
+GO Web Panel adalah **thin client**: Next.js 16 (App Router) + React 19 +
+TypeScript, dengan NextAuth v5 untuk masuk dan shadcn/ui (style `radix-nova`)
+untuk antarmuka. Panel **tidak menyentuh basis data** — seluruh data lewat API
+Nawasara, sehingga aturan bisnis (isolasi per-OPD, kewajiban bukti, larangan
+verifikasi-mandiri) tetap satu tempat di server.
+
+```
+Petugas OPD ─┐
+             ├─► go-webpanel ──► API Nawasara (api/staff) ──► basis data
+Warga (app) ─┘      (Next.js)        (Laravel + Spatie)
+```
+
+Komponen yang dipakai:
+
+| Lapisan | Teknologi |
+|---|---|
+| Kerangka | Next.js 16 (App Router), React 19, TypeScript strict |
+| Masuk | NextAuth v5, provider Keycloak |
+| Tampilan | Tailwind CSS 4, shadcn/ui (radix-nova), ikon Lucide, font Plus_Jakarta_Sans |
+| Grafik | recharts |
+| Notifikasi | sonner |
+| Tema | next-themes (mode gelap, token CSS) |
+
+---
+
+## 2. Topologi jaringan & data
+
+### 2.1 Satu klien, dua mode
+
+Semua pemanggilan lewat satu klien di `src/lib/api.ts`. Pemilihan alamat
+dilakukan saat runtime:
+
+```
+Server-side:  BASE_URL = API_BASE_URL            (URL penuh ke backend — bebas CORS)
+Client-side:  BASE_URL = ""                      (path relatif → rewrite Next.js)
+Prefiks:      /api/v1/staff/aspirations
+```
+
+Karena browser hanya boleh berbicara ke origin panel, panggilan dari komponen
+client memakai **path relatif** yang diteruskan `next.config.ts`:
+
+```ts
+rewrites() → "/api/v1/staff/aspirations/:path*" → `${API_BASE_URL}/api/v1/...`
+```
+
+Hasilnya: tidak ada CORS, dan token tidak perlu dikonfigurasi di sisi server
+untuk panggilan client.
+
+Yang dilakukan klien ini: menyelipkan `Authorization: Bearer <token>`, batas
+waktu **30 detik** (AbortController), dan menerjemahkan galat menjadi pesan
+dari server. Ia **tidak menyegarkan token** — penyegaran milik callbacks auth
+(bagian 3); 401 yang sungguhan ditampilkan apa adanya.
+
+### 2.2 Pengecualian: unggah foto bukti
+
+`uploadEvidence` (`src/features/reports/api.ts`) memakai `fetch` mentah, bukan
+klien `api` — karena perlu `FormData`. Pola alamatnya sama: path relatif pada
+client (via rewrite), URL penuh pada server.
+
+### 2.3 Peta file inti
+
+```
+src/
+├─ lib/
+│  ├─ api.ts               klien HTTP (mode ganda, 30s, terjemahan galat)
+│  ├─ auth.ts              NextAuth + Keycloak, refresh token, back-channel logout
+│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
+│  └─ logout-blocklist.ts  daftar blokir sid (in-memory)
+├─ proxy.ts                gerbang auth — pengganti middleware.ts di Next 16
+└─ features/
+   ├─ reports/             api.ts, types.ts, components/
+   └─ dashboard/           api.ts, types.ts, components/
+```
+
+---
+
+## 3. Alur autentikasi
+
+Menjadi **Keycloak realm ASN** (`asn-productions`), client `superapp-panel-dev`
+— akun yang sama dengan aplikasi Pemkab lain. Konfigurasi lewat env
+(`AUTH_SECRET`, `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET`,
+`AUTH_KEYCLOAK_ISSUER`).
+
+```
+User           NextAuth(jwt cb)      Keycloak            API Nawasara
+ │  login            │                    │                     │
+ │── signIn() ──────►│── authorize ──────►│                     │
+ │                   │◄── id/access token─│                     │
+ │                   │ decode roles+sub+sid                     │
+ │                   │ resolusi token di memori cookie          │
+petugas buka halaman │                    │                     │
+ │── request ───────►│ token.expiresAt ?  │                     │
+ │                   │── refresh (OIDC) ─►│                     │
+ │                   │◄── token baru ─────│                     │
+ │◄─ HTML render ────│                    │                     │
+ │   (fetch ber-token di SERVER)          │── reports?search ──►│
+ │                                        │◄── data laporan ────│
+```
+
+- **Sesi**: strategi JWT, disimpan cookie terenkripsi sisi server (bukan
+  `localStorage`).
+- **Callback `jwt`**: saat login, simpan `accessToken`, `refreshToken`,
+  `expiresAt`; decode peran dari `realm_access.roles` **dan**
+  `resource_access.<client>.roles`, `sub` sebagai `kcUserId`, dan `sid` dari
+  id token (untuk back-channel logout).
+- **Penyegaran**: `refreshAccessToken()` memanggil token endpoint OIDC saat
+  token hampir habis; gagal → `error = "RefreshAccessTokenError"` → user
+  dipaksa login ulang.
+- **Callback `session`**: mengekspos `accessToken`, `user.id` (kcUserId),
+  `user.roles`.
+
+**Gerbang rute** (`src/proxy.ts`):
+
+- Di Next 16, `proxy.ts` adalah pengganti `middleware.ts` — jangan membuat
+  `middleware.ts`.
+- Matcher mengecualikan `/api`, `_next/*`, `favicon.ico` — route handler
+  seperti `backchannel-logout` tetap terbuka tanpa auth.
+- Belum masuk → diarahkan ke `/login`; sudah masuk di `/login` → ke `/`;
+  `RefreshAccessTokenError` → paksa ke `/login`.
+
+---
+
+## 4. Back-channel logout
+
+Satu logout dari aplikasi Pemkab lain mempengaruhi panel ini.
+
+```
+Keycloak ──POST logout_token (form-data)──► /api/auth/backchannel-logout
+                                               │ decode payload (tanpa verifikasi JWKS — TODO)
+                                               │ validasi iss, aud, exp, events
+                                               │ addToBlocklist(sid, ttl)
+                                               │ 204
+```
+
+- `src/lib/logout-blocklist.ts` menyimpan `sid` yang sudah logout (Map +
+  TTL), disapu berkala tiap jam.
+- Callback `jwt` mengecek `isBlocked(sid)` — bila terblokir, sesi dianggap
+  null dan user dipaksa masuk ulang.
+- **Konfigurasi Keycloak admin wajib**: Backchannel Logout URL →
+  `https://<domain-panel>/api/auth/backchannel-logout`, dan *Backchannel
+  Logout Session Required* aktif.
+- ⚠️ Blocklist & penyapuan **in-memory** — cukup untuk satu instance. Untuk
+  clustered, ganti dengan Redis/database bersama.
+
+---
+
+## 5. Model render & keamanan token
+
+**Server Component dulu.** Halaman adalah async Server Component yang memanggil
+`auth()` → mengambil `accessToken` → memanggil `features/*/api.ts` → merender
+HTML jadi. Komponen client hanya bila ada interaksi (filter, tombol aksi,
+grafik).
+
+```tsx
+// server: ambil data + token, kirim HTML jadi
+const session = await auth();
+const res = await fetchReports(session.accessToken, params);
+return <ReportTable reports={res.data} />; // tabelnya boleh client
+```
+
+**Keamanan token:**
+
+- Panggilan ber-token dilakukan **di server**; token tidak dikirim ke peramban
+  lebih dari yang perlu.
+- Dua pengecualian yang disengaja:
+  - `report-detail-view` (client) menerima `token` lewat prop untuk unggah foto
+    bukti — token singgah di memori browser, tidak dipersisten.
+  - `session-provider` (client) meng-expose sesi ke `useSession`; di mode
+    development ia menulis `accessToken` ke console untuk debugging.
+
+---
+
+## 6. Struktur & modul fitur
+
+### 6.1 Rute
+
+```
+src/app/
+├─ (auth)/
+│  └─ login/                  halaman masuk (pages.signIn = /login)
+├─ (panel)/                   grup ber-gerbang (proxy.ts)
+│  ├─ layout.tsx              shell: SiteHeader + AppSidebar + badge antrean
+│  ├─ page.tsx                kotak masuk (/)
+│  ├─ reports/[code]/         detail & tindak lanjut
+│  ├─ verifikasi/             antrean verifikasi Kabid
+│  └─ dashboard/              dashboard kabupaten
+└─ api/
+   ├─ auth/[...nextauth]/     handler NextAuth
+   ├─ auth/backchannel-logout/  penerima logout Keycloak
+   └─ keycloak-users/         pencarian pegawai (server-side)
+```
+
+Layout `(panel)` sekalian menghitung **jumlah antrean verifikasi** (`per_page=1`)
+untuk badge bilah sisi — hanya untuk peran yang dapat memverifikasi; kegagalan
+hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
+
+### 6.2 Modul `features/reports`
+
+- **`api.ts`** — pembangun query, `fetchReports`, `fetchCategoryOptions`
+  (opsi kategori diturunkan dari laporan yang ada, scan maks. 3 halaman pertama
+  sampai server menyediakan endpoint kategori), `fetchReportDetail`,
+  `fetchVerificationQueue`, `startReport`, `submitReport` (membawa
+  `verifier_id`), `approveReport`, `rejectReport`, `uploadEvidence`,
+  `fetchKeycloakUsers`.
+- **`types.ts`** — bentuk data **disalin dari tangkapan respons server
+  sungguhan** (`respon-report.json` di akar repo), bukan ditebak. Skema bisa
+  bertambah/bernilai null — jangan mengandalkan kolom yang tidak pernah
+  dijamin.
+- **`components/`** — tabel, filter, paginasi, detail view, linimasa, foto,
+  lightbox, peta, pencari Kabid, tabel antrean.
+
+### 6.3 Modul `features/dashboard`
+
+- **`api.ts`** — karena **belum ada endpoint statistik**, data dashboard
+  diagregasi di panel dengan `fetchAllReports`: mengambil seluruh halaman
+  `GET /reports` (maks **30 halaman × 100**), lalu `buildSummary`,
+  `buildTopIssues`, `buildDailyTrend`, `buildAttentionList`, `buildMapPoints`,
+  `filterByPeriod`, dan perbandingan dengan periode sebelumnya.
+  ⚠️ Pola ini tidak akan skala untuk ratusan ribu laporan — ganti dengan
+  endpoint agregasi bila server menyediakannya.
+- **`period.ts`** — `isInPeriod` / `previousPeriod`.
+- **`components/`** — kartu ringkasan, tren harian, peta sebaran, filter
+  periode, isu terbanyak, daftar perhatian.
+
+### 6.4 Route handler internal
+
+- **`/api/auth/[...nextauth]`** — handler NextAuth.
+- **`/api/auth/backchannel-logout`** — bagian 4.
+- **`/api/keycloak-users`** — pencarian pegawai untuk pemilihan Kabid. Memakai
+  `KABID_API_TOKEN` (env, **dipegang server**) ke backend Nawasara
+  `/api/v1/keycloak/users`, paging paralel batch-10, cache in-memory 5 menit,
+  filter nama/NIP/email; minimal 2 karakter input.
+
+---
+
+## 7. Otorisasi di UI
+
+`src/lib/roles.ts`:
+
+- `canVerifyReports(roles)` benar jika salah satu peran ada di
+  `NEXT_PUBLIC_KABID_ROLES` (dipisah koma, bawaan `kabid`).
+- Dipakai untuk gerbang: menu **Verifikasi** di bilah sisi, badge jumlah
+  antrean (`layout (panel)`), dan aksi verifikasi di detail.
+- Peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
+  Keycloak dapat berbeda antar realm.
+
+Aturan "yang server tegakkan, panel ikuti" (mis. sembunyikan tombol verifikasi
+bila laporan ditangani sendiri) dirinci di `AGENTS.md` §8 dan `PRD.md` §5 —
+panel tidak menampilkan tombol yang pasti ditolak server.
+
+---
+
+## 8. Lapisan presentasi & tema
+
+- Komponen shadcn tinggal di `src/components/ui/` (boleh diubah seperlunya);
+  komponen aplikasi di `src/components/`.
+- Komponen keadaan bersama: `LoadingState`, `EmptyState`, `ErrorState`
+  (wajib disertai `RetryButton`), `SessionProvider`, `ThemeProvider`.
+- Tema: token CSS di `src/app/globals.css` (palet marun + emas), mode gelap
+  `next-themes`, font Plus_Jakarta_Sans.
+- Shell: `SiteHeader` + `AppSidebar` (grup navigasi, item verifikasi
+  ber-badge antrean) + `SidebarInset`.
+
+---
+
+## 9. Penanganan galat
+
+Setiap halaman penarik data wajib menangani **empat keadaan**: memuat
+(`Skeleton` via `Suspense`), kosong (`EmptyState`), gagal (`ErrorState` +
+`RetryButton`), berhasil. Pola baku pada halaman:
+
+```tsx
+try {
+  res = await fetchReports(token, params);
+} catch (error) {
+  errorMessage = ...;            // pesan server disimpan apa adanya
+}
+if (errorMessage) return <><ErrorState message={errorMessage} /><RetryButton /></>;
+```
+
+---
+
+## 10. Utang teknis & batasan
+
+| Hal | Keadaan | Arah |
+|---|---|---|
+| Endpoint statistik | Belum ada → dashboard mengambil seluruh halaman `GET /reports` (30×100) | Ganti dengan endpoint agregasi |
+| Opsi kategori | Diturunkan dari scan 3 halaman pertama list | Ganti dengan endpoint kategori bila tersedia |
+| Server MinIO | Belum berdiri | Foto bukti tidak tampil; unggah gagal sampai ada (kredensial via Vault) |
+| Blocklist logout | In-memory, satu instance | Redis/database untuk clustered |
+| Cache pegawai (keycloak-users) | In-memory, 5 menit | Redis bila multi-instance |
+| Verifikasi token logout | Payload JWT **belum** diverifikasi signature (hanya iss/aud/exp/events) | TODO: verifikasi JWKS untuk produksi |
+| Base URL `keycloak-users` | Dikeraskan `https://nawasara.ponorogo.go.id` di route | Pindahkan ke env |
+| Token ke browser | Hanya untuk unggah bukti (`report-detail-view`) | Pertimbangkan upload via server action |
+
+---
+
+## 11. Operasional
+
+- **Verifikasi perubahan**: `npm run lint` → `npx tsc --noEmit` → `npm run build`.
+- **Single-instance**: blocklist & cache keduanya in-memory — cluster butuh
+  store bersama.
+- **Back-channel logout hanya efektif di production** — localhost tidak bisa
+  dijangkau Keycloak remote.
+- Konfigurasi Keycloak admin: Backchannel Logout URL + Session Required
+  (lihat `AGENTS.md` §7).

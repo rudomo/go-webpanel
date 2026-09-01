@@ -1,0 +1,85 @@
+- generic [active] [ref=f11e1]:
+  - generic [ref=f11e3]:
+    - banner [ref=f11e4]:
+      - generic [ref=f11e5]:
+        - button "Toggle Sidebar" [ref=f11e6]
+        - generic [ref=f11e7]:
+          - heading "Laporan Masuk" [level=1] [ref=f11e8]
+          - paragraph [ref=f11e9]: Daftar laporan masyarakat yang diteruskan ke OPD Anda
+        - button "Notifikasi" [ref=f11e10]
+    - generic [ref=f11e12]:
+      - generic [ref=f11e15]:
+        - list [ref=f11e17]:
+          - listitem [ref=f11e18]:
+            - link "LB Lapor Bunda Panel OPD Ponorogo" [ref=f11e19] [cursor=pointer]:
+              - /url: /
+              - generic [ref=f11e20]: LB
+              - generic [ref=f11e21]:
+                - generic [ref=f11e22]: Lapor Bunda
+                - generic [ref=f11e23]: Panel OPD Ponorogo
+        - generic [ref=f11e25]:
+          - generic [ref=f11e26]: Menu Utama
+          - list [ref=f11e27]:
+            - listitem [ref=f11e28]:
+              - link "Laporan Masuk" [ref=f11e29] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=f11e34]:
+              - link "Dashboard" [ref=f11e35] [cursor=pointer]:
+                - /url: /dashboard
+        - list [ref=f11e43]:
+          - listitem [ref=f11e44]:
+            - button "OP Operator OPD petugas@ponorogo.go.id" [ref=f11e45]:
+              - generic [ref=f11e46]: OP
+              - generic [ref=f11e48]:
+                - generic [ref=f11e49]: Operator OPD
+                - generic [ref=f11e50]: petugas@ponorogo.go.id
+      - main [ref=f11e54]:
+        - main [ref=f11e55]:
+          - generic [ref=f11e57]:
+            - generic [ref=f11e58]:
+              - generic [ref=f11e59]:
+                - textbox "Cari kode (LB-...) atau judul..." [ref=f11e64]: wifi
+                - button "Cari" [ref=f11e65]
+              - generic [ref=f11e66]:
+                - combobox "Filter status" [ref=f11e67]
+                - combobox [ref=f11e68]
+                - combobox "Filter kategori" [ref=f11e69]
+                - combobox [ref=f11e70]
+                - button "Reset" [ref=f11e71]
+            - table [ref=f11e74]:
+              - rowgroup [ref=f11e75]:
+                - row [ref=f11e76]:
+                  - columnheader "Kode" [ref=f11e77]
+                  - columnheader "Laporan & Kategori" [ref=f11e78]
+                  - columnheader "Lokasi" [ref=f11e79]
+                  - columnheader "Status" [ref=f11e80]
+                  - columnheader "Batas Waktu" [ref=f11e81]
+              - rowgroup [ref=f11e82]:
+                - row [ref=f11e83]:
+                  - cell [ref=f11e84]:
+                    - link "LB-2026-08-0010" [ref=f11e85] [cursor=pointer]:
+                      - /url: /reports/LB-2026-08-0010
+                  - cell "Wifi error gaes Layanan Digital • 24 Agustus 2026" [ref=f11e86]:
+                    - generic [ref=f11e87]:
+                      - link "Wifi error gaes" [ref=f11e88] [cursor=pointer]:
+                        - /url: /reports/LB-2026-08-0010
+                      - generic [ref=f11e89]:
+                        - generic [ref=f11e90]: Layanan Digital
+                        - generic [ref=f11e91]: •
+                        - generic [ref=f11e92]: 24 Agustus 2026
+                  - cell "Wilayah Kabupaten" [ref=f11e93]
+                  - cell "Menunggu Pemeriksaan" [ref=f11e99]
+                  - cell [ref=f11e101]:
+                    - generic [ref=f11e102]:
+                      - generic [ref=f11e105]:
+                        - paragraph [ref=f11e106]: Batas verifikasi
+                        - paragraph [ref=f11e107]: 29 Agustus 2026 · telat
+                      - img "Lewat batas waktu" [ref=f11e108]
+            - generic [ref=f11e110]:
+              - paragraph [ref=f11e111]: Menampilkan halaman 1 dari 1 (Total 1 laporan)
+              - generic [ref=f11e112]:
+                - button "Sebelumnya" [disabled]
+                - button "Berikutnya" [disabled]
+  - region "Notifications alt+T"
+  - button "Open Next.js Dev Tools" [ref=f11e118] [cursor=pointer]
+  - alert [ref=f11e122]

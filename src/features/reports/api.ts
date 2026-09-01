@@ -12,7 +12,9 @@ export type ReportListParams = {
   per_page?: number;
   status?: string;
   category?: string;
-  search?: string;
+  // Backend memakai `q`, bukan `search` — terverifikasi langsung ke
+  // api.staff (`?q=wifi` menyaring, `?search=wifi` diabaikan).
+  q?: string;
 };
 
 function toQuery(params: Record<string, string | number | undefined>): string {
