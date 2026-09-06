@@ -4,12 +4,26 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, User, Loader2, X } from "lucide-react";
 import { fetchKeycloakUsers, type KeycloakUser } from "../api";
 
-type KabidSearchProps = {
+/**
+ * Pencarian pegawai untuk memilih siapa yang akan memverifikasi laporan.
+ *
+ * Namanya "validator", bukan "kabid": yang dicari di sini adalah PERANNYA
+ * dalam alur — orang yang memeriksa hasil penanganan — dan peran itu tidak
+ * selalu dipegang Kepala Bidang di setiap OPD.
+ *
+ * ⚠️ Nilai peran di Keycloak tetap `kabid` (lihat `lib/roles.ts`). Itu bukan
+ * pilihan penamaan kita, melainkan nama yang sudah terpasang di realm — dan
+ * mengubahnya di sini membuat panel berhenti mengenali verifikator.
+ *
+ * Label yang dibaca petugas tetap menyebut "Kabid", karena itu istilah yang
+ * dipakai di kantor.
+ */
+type ValidatorSearchProps = {
   value?: string;
   onChange: (email: string, user?: KeycloakUser) => void;
 };
 
-export function KabidSearch({ onChange }: KabidSearchProps) {
+export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<KeycloakUser[]>([]);
   const [loading, setLoading] = useState(false);

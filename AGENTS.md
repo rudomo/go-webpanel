@@ -69,11 +69,21 @@ Yang dilihat petugas adalah **labelnya**, dan label tetap Bahasa Indonesia.
 Mengubah rute setelah dipakai berarti menyalin ulang setiap tautan, penanda
 halaman, dan rujukan di dokumen — jadi benar sejak awal lebih murah.
 
-⚠️ **Istilah jabatan dan lembaga TIDAK diterjemahkan.** `kabid`, `opd`, `sla`,
-`nik` dipakai apa adanya, sebagai istilah domain — bukan kata Indonesia yang
-belum sempat diinggriskan. Menerjemahkan `kabid-search.tsx` menjadi
-`division-head-search.tsx` justru menjauhkannya dari istilah yang dipakai di
-kantor, dan tidak ada yang mencarinya dengan nama itu.
+⚠️ **Istilah lembaga dan singkatan resmi TIDAK diterjemahkan.** `opd`, `sla`,
+`nik` dipakai apa adanya — itu kosakata domain, bukan kata Indonesia yang belum
+sempat diinggriskan.
+
+**Nama jabatan berbeda halnya: pakai PERANNYA dalam alur.** Komponen pemilih
+verifikator bernama `ValidatorSearch`, bukan `KabidSearch` — yang penting di
+situ adalah siapa yang memeriksa hasil penanganan, dan peran itu tidak selalu
+dipegang Kepala Bidang di setiap OPD. Labelnya tetap menyebut "Kabid", karena
+itu istilah yang dipakai di kantor.
+
+⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nilai peran Keycloak
+`"kabid"` (`lib/roles.ts`) dan `KABID_API_TOKEN` bukan pilihan penamaan panel
+ini — keduanya sudah terpasang di realm dan di berkas env. Menginggriskannya
+demi keseragaman membuat `canVerifyReports` mengembalikan false untuk semua
+orang, dan verifikator kehilangan menunya tanpa satu pun pesan galat.
 
 ---
 

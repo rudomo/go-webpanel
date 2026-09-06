@@ -151,7 +151,7 @@ export type KeycloakUser = {
   enabled: boolean;
 };
 
-// Pencarian pegawai untuk pemilihan Kabid — lewat route handler internal
+// Pencarian pegawai untuk memilih verifikator — lewat route handler internal
 // agar token tidak bocor ke browser.
 export async function fetchKeycloakUsers(search: string): Promise<KeycloakUser[]> {
   if (!search || search.trim().length < 2) return [];

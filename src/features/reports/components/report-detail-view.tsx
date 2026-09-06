@@ -16,7 +16,7 @@ import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCirc
 import { ReportPhotos } from './report-photos';
 import { ReportTimeline } from './report-timeline';
 import { ReportMap } from './report-map';
-import { KabidSearch } from './kabid-search';
+import { ValidatorSearch } from './validator-search';
 
 type ReportDetailViewProps = {
   report: ReportDetail;
@@ -33,7 +33,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceCaption, setEvidenceCaption] = useState('');
   const [submitNote, setSubmitNote] = useState('');
-  const [kabidId, setKabidId] = useState('');
+  const [validatorId, setValidatorId] = useState('');
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
 
   const statusLabel = STATUS_LABEL[report.status] ?? report.status;
@@ -54,13 +54,13 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
     }
   };
 
-  const handleSubmitToKabid = async (e: React.FormEvent) => {
+  const handleSubmitToValidator = async (e: React.FormEvent) => {
     e.preventDefault();
     if (requiresEvidence && !evidenceFile) {
       toast.error('Kategori ini wajib menyertakan foto bukti penanganan.');
       return;
     }
-    if (!submitNote.trim() || !kabidId.trim()) {
+    if (!submitNote.trim() || !validatorId.trim()) {
       toast.error('Catatan tanggapan dan verifikator wajib diisi.');
       return;
     }
@@ -71,12 +71,12 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
         await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
       }
       await submitReport(token, report.code, {
-        verifier_id: kabidId,
+        verifier_id: validatorId,
         // verifier_id: '12',
       });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');
-      setKabidId('');
+      setValidatorId('');
       setEvidenceFile(null);
       setEvidenceCaption('');
       setSubmitDialogOpen(false);
@@ -217,7 +217,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
             <DialogTitle>Serahkan ke Kabid untuk Verifikasi</DialogTitle>
             <DialogDescription>Unggah foto bukti penanganan, pilih Kabid verifikator, dan tuliskan catatan.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitToKabid} className="space-y-4">
+          <form onSubmit={handleSubmitToValidator} className="space-y-4">
             {requiresEvidence && (
               <div className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 p-3 rounded-xl border border-amber-200">
                 <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -236,7 +236,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
             </div>
             <div className="space-y-2">
               <Label>Kepala Bidang (Kabid) Verifikator</Label>
-              <KabidSearch onChange={(_email, user) => setKabidId(user?.id ?? '')} />
+              <ValidatorSearch onChange={(_email, user) => setValidatorId(user?.id ?? '')} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="modal-note">Catatan Penanganan / Tanggapan</Label>
