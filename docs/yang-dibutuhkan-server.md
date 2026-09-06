@@ -7,6 +7,78 @@ hasil pemanggilan endpointnya hari ini.
 
 ---
 
+> ## ✅ SELURUHNYA SUDAH DIKERJAKAN — 6 September 2026
+>
+> `nawasara/aspirations` **v0.8.0**, sudah live di produksi.
+>
+> Keempat permintaan selesai, **plus penghambat yang kalian catat di bagian
+> terakhir** — akun verifikator pertama sudah ditetapkan, dan dua laporan
+> pertama sudah benar-benar selesai diperiksa.
+>
+> ### Endpoint baru
+>
+> ```http
+> GET    /api/v1/staff/aspirations/dashboard/summary?period=2026-09
+> GET    /api/v1/staff/aspirations/verifiers?search=budi
+> GET    /api/v1/staff/aspirations/opd/members
+> POST   /api/v1/staff/aspirations/opd/members/{id}/verifier
+> DELETE /api/v1/staff/aspirations/opd/members/{id}/verifier
+> ```
+>
+> Bentuk jawabannya **persis seperti yang kalian gambarkan** di dokumen ini.
+> `fetchAllReports()` beserta seluruh agregasinya dapat dibuang tanpa mengubah
+> satu pun komponen, dan **`KABID_API_TOKEN` dapat dihapus dari `.env`.**
+>
+> ### Enam catatan yang mengubah sesuatu bagi kalian
+>
+> **1. `verifiers` juga menyaring izin memeriksa — yang sebelumnya tidak
+> dilakukan siapa pun.** Logika di panel Livewire yang jadi rujukan ternyata
+> hanya menyaring OPD dan diri sendiri, tanpa memeriksa `report.verify`. Jadi
+> panel Livewire pun selama ini menampilkan nama yang tidak berhak. Kini
+> keduanya membaca satu sumber yang sama.
+>
+> **2. ⚠️ Tim Aptika muncul di daftar pemeriksa SETIAP OPD — dan itu
+> disengaja.** Peran `aptika` memang memiliki `aspirations.report.verify`
+> karena mereka pengelola sistemnya. Delapan nama akan selalu muncul meski
+> tidak seorang pun ditetapkan sebagai pemeriksa OPD itu. Bukan bug, dan
+> penyaringnya bekerja benar.
+>
+> **3. `report=` diterima tetapi tidak mengubah hasil.** Aturan pemeriksa
+> bergantung pada petugas dan OPD-nya, bukan pada laporan tertentu. Parameter
+> itu tetap diterima supaya kalian tidak perlu menghapusnya.
+>
+> **4. `meta.reason` hanya muncul saat daftarnya kosong** — bernilai `no_match`
+> atau `no_verifier_in_opd`, seperti yang kalian minta.
+>
+> **5. `resolved_at` bukan sekadar salinan `verified_at`.** Untuk laporan
+> `rejected` ia memakai waktu penutupan, jadi laporan yang ditolak akhirnya
+> masuk hitungan "selesai bulan ini" — persis alasan yang kalian tulis.
+>
+> **6. Pemeriksa terakhir sebuah OPD tidak dapat dicabut** (`422`). Penjagaan
+> ini tidak kalian minta, tetapi tanpanya seorang admin dapat mencabut perannya
+> sendiri dan OPD-nya langsung kehilangan kemampuan memeriksa — memulihkannya
+> justru menuntut tim Nawasara lagi, persis yang hendak dihindari nomor 4.
+>
+> ### Penghambat yang sudah hilang
+>
+> **DISKOMINFO sudah punya verifikator dan operator.** Alur verifikasi sudah
+> dijalankan sungguhan: dua laporan `awaiting_verification` kini `resolved`.
+> Aturan "tidak boleh memeriksa pekerjaan sendiri" ikut diuji dan memang
+> menolak.
+>
+> ⚠️ **OPD lain belum punya satu pun.** Panduan penetapannya ada di
+> `docs/panduan/peran-lapor-bunda.md` (repo Nawasara) — dan sejak nomor 4
+> rilis, tiap OPD dapat menetapkannya sendiri tanpa tim Nawasara.
+>
+> ### Yang masih milik pihak lain
+>
+> | Penghambat | Milik | Keadaan |
+> |---|---|---|
+> | Kredensial MinIO | Diskominfo | belum |
+> | Angka SLA final | Rapat OPD | belum |
+>
+> ---
+
 ## Ringkasnya
 
 Delapan endpoint yang dipakai panel **semuanya sudah hidup** — dipastikan
