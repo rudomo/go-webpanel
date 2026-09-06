@@ -89,4 +89,8 @@ export const api = {
   post<T>(path: string, body?: unknown, opts?: Omit<FetchOptions, 'method'>) {
     return request<T>(path, { ...opts, method: 'POST', body });
   },
+
+  delete<T>(path: string, opts?: Omit<FetchOptions, 'method' | 'body'>) {
+    return request<T>(path, { ...opts, method: 'DELETE' });
+  },
 };

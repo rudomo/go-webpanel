@@ -2,82 +2,45 @@
 
 **Untuk:** tim Nawasara (paket `nawasara-aspirations`)
 **Dari:** panel web OPD (Next.js), 6 September 2026
-**Diperiksa langsung ke produksi**, bukan dari dokumen — status di bawah adalah
-hasil pemanggilan endpointnya hari ini.
-
----
 
 > ## ✅ SELURUHNYA SUDAH DIKERJAKAN — 6 September 2026
 >
-> `nawasara/aspirations` **v0.8.0**, sudah live di produksi.
+> Diperiksa langsung ke produksi: `dashboard/summary`, `verifiers`, dan
+> `opd/members` ketiganya menjawab `401` (bukan `404`). Bentuk jawabannya
+> dibaca dari sumber server, bukan ditebak.
 >
-> Keempat permintaan selesai, **plus penghambat yang kalian catat di bagian
-> terakhir** — akun verifikator pertama sudah ditetapkan, dan dua laporan
-> pertama sudah benar-benar selesai diperiksa.
+> **Panel sudah memakainya:**
 >
-> ### Endpoint baru
+> | Permintaan | Yang berubah di panel |
+> |---|---|
+> | 1 — ringkasan dashboard | 212 baris agregasi klien dihapus; 30 permintaan beruntun jadi satu |
+> | 2, 2b, 2c — daftar pemeriksa | `/api/keycloak-users` **dihapus**, `KABID_API_TOKEN` dibuang dari `.env` |
+> | 4 — admin OPD | halaman baru `/team` |
 >
-> ```http
-> GET    /api/v1/staff/aspirations/dashboard/summary?period=2026-09
-> GET    /api/v1/staff/aspirations/verifiers?search=budi
-> GET    /api/v1/staff/aspirations/opd/members
-> POST   /api/v1/staff/aspirations/opd/members/{id}/verifier
-> DELETE /api/v1/staff/aspirations/opd/members/{id}/verifier
-> ```
+> ### Yang berbeda dari yang diminta, dan itu lebih baik
 >
-> Bentuk jawabannya **persis seperti yang kalian gambarkan** di dokumen ini.
-> `fetchAllReports()` beserta seluruh agregasinya dapat dibuang tanpa mengubah
-> satu pun komponen, dan **`KABID_API_TOKEN` dapat dihapus dari `.env`.**
+> - **`map_points` agregat per kecamatan**, bukan titik laporan satu per satu.
+>   Panel semula menggambar tiap laporan pada koordinatnya — itu titik kejadian
+>   warga, dan tidak seharusnya disebar di panel. Peta sekarang lingkaran per
+>   kecamatan, berukuran menurut jumlah.
+> - **`attention` memakai `overdue_days`**, bukan tingkat "high/medium". Angka
+>   harinya lebih berguna bagi petugas yang harus memilih mana dulu.
+> - **`daily_trend` tanpa deret `overdue`.** Benar demikian: status telat
+>   berubah seiring waktu, jadi menggambarnya sebagai tren harian akan
+>   menampilkan masa lalu yang berbeda tiap kali halaman dibuka.
+> - **Server menolak mencabut pemeriksa terakhir** — penjagaan yang tidak
+>   diminta, dan memang seharusnya ada.
 >
-> ### Enam catatan yang mengubah sesuatu bagi kalian
+> ### Yang masih menunggu
 >
-> **1. `verifiers` juga menyaring izin memeriksa — yang sebelumnya tidak
-> dilakukan siapa pun.** Logika di panel Livewire yang jadi rujukan ternyata
-> hanya menyaring OPD dan diri sendiri, tanpa memeriksa `report.verify`. Jadi
-> panel Livewire pun selama ini menampilkan nama yang tidak berhak. Kini
-> keduanya membaca satu sumber yang sama.
->
-> **2. ⚠️ Tim Aptika muncul di daftar pemeriksa SETIAP OPD — dan itu
-> disengaja.** Peran `aptika` memang memiliki `aspirations.report.verify`
-> karena mereka pengelola sistemnya. Delapan nama akan selalu muncul meski
-> tidak seorang pun ditetapkan sebagai pemeriksa OPD itu. Bukan bug, dan
-> penyaringnya bekerja benar.
->
-> **3. `report=` diterima tetapi tidak mengubah hasil.** Aturan pemeriksa
-> bergantung pada petugas dan OPD-nya, bukan pada laporan tertentu. Parameter
-> itu tetap diterima supaya kalian tidak perlu menghapusnya.
->
-> **4. `meta.reason` hanya muncul saat daftarnya kosong** — bernilai `no_match`
-> atau `no_verifier_in_opd`, seperti yang kalian minta.
->
-> **5. `resolved_at` bukan sekadar salinan `verified_at`.** Untuk laporan
-> `rejected` ia memakai waktu penutupan, jadi laporan yang ditolak akhirnya
-> masuk hitungan "selesai bulan ini" — persis alasan yang kalian tulis.
->
-> **6. Pemeriksa terakhir sebuah OPD tidak dapat dicabut** (`422`). Penjagaan
-> ini tidak kalian minta, tetapi tanpanya seorang admin dapat mencabut perannya
-> sendiri dan OPD-nya langsung kehilangan kemampuan memeriksa — memulihkannya
-> justru menuntut tim Nawasara lagi, persis yang hendak dihindari nomor 4.
->
-> ### Penghambat yang sudah hilang
->
-> **DISKOMINFO sudah punya verifikator dan operator.** Alur verifikasi sudah
-> dijalankan sungguhan: dua laporan `awaiting_verification` kini `resolved`.
-> Aturan "tidak boleh memeriksa pekerjaan sendiri" ikut diuji dan memang
-> menolak.
->
-> ⚠️ **OPD lain belum punya satu pun.** Panduan penetapannya ada di
-> `docs/panduan/peran-lapor-bunda.md` (repo Nawasara) — dan sejak nomor 4
-> rilis, tiap OPD dapat menetapkannya sendiri tanpa tim Nawasara.
->
-> ### Yang masih milik pihak lain
->
-> | Penghambat | Milik | Keadaan |
-> |---|---|---|
-> | Kredensial MinIO | Diskominfo | belum |
-> | Angka SLA final | Rapat OPD | belum |
->
-> ---
+> - **`resolved_at`** (nomor 3) — belum ada, dan tidak menghambat.
+> - **Satu akun verifikator pertama.** Panel sudah lengkap tetapi alur
+>   verifikasi **belum pernah dijalankan sekali pun**, karena belum ada akun
+>   yang diberi peran. Sekarang hal itu dapat dilakukan sendiri lewat `/team`,
+>   **asalkan** ada satu akun yang lebih dulu diberi izin
+>   `aspirations.verifier.manage`.
+
+---
 
 ## Ringkasnya
 

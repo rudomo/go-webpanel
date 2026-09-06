@@ -219,13 +219,13 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 | Penghambat | Milik | Dampak |
 |---|---|---|
 | ~~**Client Keycloak panel belum ada**~~ | Diskominfo | ✅ Sudah dibuat |
-| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role (role-nya sendiri sudah ada) |
+| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role. Sejak 6 Sep 2026 admin OPD dapat menetapkannya sendiri lewat `/team` — tetapi akun PERTAMA tetap perlu diberi `aspirations.verifier.manage` dari luar |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
 | ~~**Data laporan nyata**~~ | — | ✅ Produksi punya 14 laporan (6 Sep 2026), 2 kecamatan |
 | **Angka SLA final** | Rapat OPD | Batas waktu yang ditampilkan masih sementara |
-| **Ringkasan dashboard** | Tim Nawasara | Panel menarik 30 halaman beruntun; lihat `docs/yang-dibutuhkan-server.md` |
-| **Pencarian verifikator** | Tim Nawasara | Panel memakai token statis di `.env`; lihat dokumen yang sama |
+| ~~**Ringkasan dashboard**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — panel memakai `dashboard/summary` |
+| ~~**Pencarian verifikator**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — token statis dihapus |
 
 ---
 

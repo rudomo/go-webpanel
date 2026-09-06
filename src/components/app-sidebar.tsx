@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
-import { Inbox, ClipboardCheck, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { Inbox, ClipboardCheck, LayoutDashboard, LogOut, ShieldCheck, Users } from 'lucide-react';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -34,6 +34,22 @@ const navItems: NavItem[] = [
     title: 'Dashboard',
     url: '/dashboard',
     icon: LayoutDashboard,
+  },
+  {
+    // ⚠️ TIDAK disembunyikan menurut izin, berbeda dari menu Verifikasi.
+    //
+    // Izin `aspirations.verifier.manage` ditegakkan Spatie di server, dan
+    // token Keycloak hanya membawa PERAN — panel tidak dapat mengetahuinya
+    // tanpa bertanya. Menebaknya dari nama peran berarti dua salinan aturan
+    // yang lambat laun berbeda.
+    //
+    // Jadi menunya tetap tampil, dan halamannya sendiri yang menjelaskan
+    // dengan sopan bila server menjawab 403. Satu ketukan yang berakhir pada
+    // penjelasan lebih baik daripada menu yang hilang tanpa sebab bagi orang
+    // yang sebenarnya berhak.
+    title: 'Kelola Pemeriksa',
+    url: '/team',
+    icon: Users,
   },
 ];
 

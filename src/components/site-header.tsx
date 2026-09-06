@@ -10,6 +10,7 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Laporan Masuk', subtitle: 'Daftar laporan masyarakat yang diteruskan ke OPD Anda' },
   '/verification': { title: 'Verifikasi Kabid', subtitle: 'Antrean laporan yang menunggu pemeriksaan Kepala Bidang' },
   '/dashboard': { title: 'Dashboard Kabupaten', subtitle: 'Pantauan kinerja penanganan laporan dan statistik' },
+  '/team': { title: 'Kelola Pemeriksa', subtitle: 'Tetapkan siapa yang boleh memverifikasi laporan di perangkat daerah Anda' },
 };
 
 export function SiteHeader() {
