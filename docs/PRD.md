@@ -253,7 +253,7 @@ Membuat ulang hal di atas berarti dua tempat yang harus tetap benar selamanya.
 | Hal | Keadaan | Dampak |
 |---|---|---|
 | **Server MinIO** | Belum berdiri; kredensial via Vault → Credentials → MinIO | Foto bukti tidak tampil; unggah gagal sampai ada |
-| **Data laporan nyata** | Produksi masih 0 laporan | Pakai data contoh (`respon-report.json`) |
+| **Data laporan nyata** | Produksi masih 0 laporan | Pakai data contoh (`docs/contoh/respon-report.json`) |
 | **Angka SLA final** | Masih sementara, menunggu rapat OPD | Tenggat yang ditampilkan belum final |
 | **Deploy** | Belum dilakukan | Back-channel logout hanya efektif di production (localhost tak bisa dijangkau Keycloak remote) |
 | **Mockup Tahap 2–4** | Belum ada; hanya dashboard yang punya rujukan visual | Tata letak layar kerja disepakati dari implementasi |

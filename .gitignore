@@ -42,3 +42,23 @@ yarn-error.log*
 next-env.d.ts
 
 example-page*
+
+# Keluaran alat bantu pengembangan.
+#
+# Playwright MCP menulis snapshot halaman dan log konsol tiap kali dijalankan,
+# dan .next-dev.log tumbuh selama `next dev` hidup. Lima belas berkasnya sempat
+# ikut ter-commit; isinya tidak memuat kredensial, tetapi bertambah tiap kali
+# alatnya dipakai dan tidak berarti apa-apa bagi orang lain.
+.playwright-mcp/
+.next-dev.log
+
+# Cache build. `tsconfig.tsbuildinfo` sudah tercakup `*.tsbuildinfo` di atas,
+# tetapi .next/ sempat menyimpan validator rute dari struktur lama dan membuat
+# `tsc --noEmit` melaporkan galat yang tidak ada di kode.
+
+# Tangkapan layar di akar repo.
+#
+# `fitur-kotak-masuk.png` sempat ter-commit dan menampilkan email pribadi
+# pemakainya di bilah samping. Tangkapan layar yang memang perlu disimpan
+# taruh di `docs/` dan sensor dulu bagian identitasnya.
+/*.png

@@ -1,9 +1,0 @@
-- generic [active] [ref=e1]:
-  - generic [ref=e3]:
-    - generic [ref=e4]:
-      - generic [ref=e5]: LB
-      - heading "Lapor Bunda" [level=1] [ref=e6]
-      - paragraph [ref=e7]: Panel Penanganan Laporan OPD
-    - button "Masuk dengan Keycloak" [ref=e8]
-    - paragraph [ref=e9]: Gunakan akun pegawai Pemkab Ponorogo
-  - region "Notifications alt+T"

@@ -173,7 +173,7 @@ Cari lewat `code` (`LB-2026-08-0001`), **bukan `id`** — server tidak pernah
 mengirimkannya.
 
 Tipe data di `src/features/reports/types.ts` disalin dari tangkapan respons
-server sungguhan di `respon-report.json` (akar repo). Status yang ada di sana
+server sungguhan di `docs/contoh/respon-report.json`. Status yang ada di sana
 bahkan belum semua masuk `STATUS_LABEL` — bukti betapa cepat skema berubah.
 
 ---
