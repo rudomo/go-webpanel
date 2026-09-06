@@ -14,14 +14,22 @@ menjawab `401` (bukan `404`) di `https://nawasara.ponorogo.go.id`. Alur kerja
 utamanya lengkap: daftar, detail, mulai tangani, unggah bukti, serahkan,
 antrean verifikasi, setujui, tolak.
 
-Yang diminta di dokumen ini **tiga hal**, dan hanya nomor 1 yang menahan
-pekerjaan:
+Yang diminta di dokumen ini:
 
 | # | Permintaan | Mendesak? |
 |---|---|---|
 | 1 | Endpoint ringkasan dashboard | **Ya** — sekarang 30 permintaan beruntun |
 | 2 | Pencarian pegawai di bawah token petugas | **Ya** — soal keamanan |
+| 2b | Daftar itu menerapkan aturan verifikator | **Ya** — sekalian dengan 2 |
+| 2c | Penanda keanggotaan OPD pada tiap baris | Sedang |
 | 3 | `resolved_at` pada laporan | Tidak — menyusul |
+
+⚠️ **Nomor 2, 2b, dan 2c satu endpoint yang sama.** Dipisah di sini hanya
+supaya alasannya masing-masing jelas, bukan supaya dikerjakan tiga kali.
+
+⚠️ **Tidak ada permintaan auto-insert ke registry**, dan itu disengaja — lihat
+nomor 2c. Menautkan pegawai ke OPD secara otomatis berarti menebak, dan tebakan
+yang meleset memberi orang akses ke laporan OPD lain.
 
 ---
 
@@ -164,6 +172,141 @@ di sebagian OPD bukan Kepala Bidang yang memegangnya.
 
 ---
 
+## 2b. Aturan siapa yang boleh jadi verifikator — panel belum tahu
+
+Ini menyusul nomor 2, dan sebaiknya dikerjakan bersamanya.
+
+### Masalahnya
+
+Server sudah menegakkan **empat** aturan saat laporan diserahkan
+(`ReportWorkflow::assertVerifierUsable`):
+
+| # | Aturan | Bila dilanggar |
+|---|---|---|
+| 24 | Verifikator wajib dipilih | "Kabid tujuan verifikasi wajib dipilih." |
+| 16 | **Tidak boleh diri sendiri** — mutlak | "Anda tidak dapat menunjuk diri sendiri sebagai pemeriksa." |
+| 26 | Hanya pengguna aktif | "Pengguna yang dipilih sudah tidak aktif." |
+| 25 | **Se-OPD**, bila keduanya punya keanggotaan | "Pemeriksa harus berasal dari perangkat daerah yang sama." |
+
+Panel hanya menyaring `enabled`. Tiga aturan lainnya tidak diketahuinya, karena
+daftar pilihannya datang dari `GET /keycloak/users` — **seluruh akun Keycloak**,
+tanpa kaitan ke registry sama sekali.
+
+Akibatnya petugas dapat memilih nama yang **pasti ditolak**: dirinya sendiri,
+atau orang dari OPD lain. Ia baru tahu setelah menekan "Serahkan", setelah
+mengunggah foto bukti dan menulis catatan.
+
+Komentar di `assertVerifierUsable` sendiri sudah menyebut niatnya:
+
+> Dipisah menjadi metode publik supaya **panel dapat menyaring daftar pilihan
+> memakai aturan yang sama persis** dengan yang ditegakkan saat menyimpan —
+> bukan dua salinan aturan yang lambat laun berbeda.
+
+Metode itu sudah ada. Yang belum ada hanyalah endpoint yang memakainya untuk
+menyaring daftar.
+
+### Yang diminta
+
+`GET /staff/aspirations/verifiers` (nomor 2) **menerapkan keempat aturan itu**,
+dan menerima kode laporan sebagai konteks:
+
+```http
+GET /api/v1/staff/aspirations/verifiers?search=budi&report=LB-2026-09-0007
+```
+
+Daftar yang kembali sudah: bukan diri sendiri, aktif, se-OPD bila keduanya
+punya keanggotaan, dan berhak memverifikasi. Panel tidak menyalin satu pun
+aturan itu — ia hanya menggambar apa yang dikirim.
+
+---
+
+## 2c. Pegawai yang belum tertaut OPD
+
+Pertanyaan yang wajar muncul dari 2b: **bagaimana bila penggunanya belum
+terdaftar di registry?**
+
+### Jawabannya hari ini
+
+**Tidak ada auto-insert, dan itu disengaja.** `MembershipResolver` menyebutnya
+*fail-closed*:
+
+> member — punya keanggotaan aktif → dibatasi ke `opd_id` itu
+> privileged — tanpa keanggotaan tetapi berperan istimewa → melihat semua OPD
+> restricted — tanpa keanggotaan dan tidak istimewa → **tidak melihat apa pun**
+>
+> Keadaan "restricted" itulah yang membuatnya fail-closed: operator yang diberi
+> peran tetapi tidak pernah ditautkan ke OPD melihat nol baris, bukan
+> segalanya. Mengandalkan "ingat untuk menautkannya" (fail-open) adalah
+> kebocoran data yang tinggal menunggu waktu.
+
+Kami **tidak meminta itu diubah.** Menautkan pegawai ke OPD secara otomatis
+berarti menebak, dan tebakan yang meleset memberi orang akses ke laporan OPD
+lain — jauh lebih buruk daripada akses yang tertunda.
+
+Keanggotaan dibuat lewat layar admin Registry (`Livewire/Membership/Index`),
+manual, dan memang seharusnya begitu.
+
+### Yang dibutuhkan panel: BUKAN auto-insert, melainkan penjelasan
+
+Rencana registry mencatat **44% pengguna belum tertaut OPD mana pun** — itu
+sebabnya aturan #25 sengaja dilonggarkan (hanya berlaku bila keduanya punya
+keanggotaan). Aturan itu mengetat sendiri seiring data membaik.
+
+Tetapi bagi petugas yang memakai panel, keadaan itu **tidak terlihat sama
+sekali**. Ia hanya melihat daftar nama, dan tidak tahu mengapa rekannya tidak
+muncul — atau mengapa muncul padahal beda dinas.
+
+Cukup satu penanda pada tiap baris:
+
+```json
+{
+  "data": [
+    {
+      "id": "uuid",
+      "name": "Budi Santoso",
+      "nip": "1980…",
+      "opd_name": "Dinas Pekerjaan Umum",
+      "membership": "member"
+    },
+    {
+      "id": "uuid",
+      "name": "Siti Aminah",
+      "nip": "1985…",
+      "opd_name": null,
+      "membership": "unlinked"
+    }
+  ]
+}
+```
+
+Dengan itu panel dapat menuliskan apa adanya: *"Belum tertaut OPD — hubungi
+admin Registry."* Warga negara aturannya tetap milik server; panel hanya
+berhenti menyembunyikan alasannya.
+
+⚠️ **`opd_name` juga menjawab pertanyaan lain**: bila dua pegawai bernama mirip,
+petugas tidak punya cara membedakannya. NIP membantu, nama OPD lebih membantu.
+
+### Bila sebuah OPD belum punya verifikator sama sekali
+
+Keadaan yang paling mungkin terjadi di awal: laporan sudah selesai ditangani,
+tetapi **tidak ada seorang pun** di OPD itu yang dapat dipilih sebagai
+pemeriksa — entah karena belum ada yang diberi peran, atau belum ada yang
+tertaut.
+
+Sekarang panel menampilkan daftar kosong tanpa penjelasan. Yang dibutuhkan:
+daftar kosong itu **dapat dibedakan** dari "tidak ada yang cocok dengan
+pencarianmu" — cukup lewat `meta`:
+
+```json
+{ "data": [], "meta": { "reason": "no_verifier_in_opd" } }
+```
+
+Supaya panel dapat mengatakan: *"Belum ada pemeriksa di perangkat daerah Anda.
+Hubungi admin untuk menetapkannya."* — bukan membiarkan petugas mengira
+pencariannya yang salah.
+
+---
+
 ## 3. `resolved_at` pada laporan
 
 Kecil, dan dapat menyusul.
@@ -222,8 +365,9 @@ karena belum ada akun yang diberi peran verifikator.
 
 1. **Ringkasan dashboard** — yang paling menentukan bagaimana panel menua.
    Sekarang belum terasa dengan 14 laporan; pada 3.000 ia berhenti bekerja.
-2. **Pencarian verifikator** — soal keamanan, dan menghapus satu token statis
-   dari berkas env.
+2. **Pencarian verifikator beserta aturannya** (2 + 2b + 2c) — satu endpoint.
+   Soal keamanan, menghapus satu token statis dari berkas env, dan sekaligus
+   menghentikan petugas memilih nama yang pasti ditolak.
 3. **`resolved_at`** — menyusul kapan saja.
 
 Beri tahu setelah nomor 1 dirilis; panel tinggal membuang agregasinya sendiri
