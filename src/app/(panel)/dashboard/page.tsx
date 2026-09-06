@@ -5,7 +5,7 @@ import { ErrorState } from '@/components/error-state';
 import { EmptyState } from '@/components/empty-state';
 import { RetryButton } from '@/components/retry-button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { buildAttentionList, buildDailyTrend, buildMapPoints, buildOpdName, buildSummary, buildTopIssues, fetchAllReports, filterByPeriod } from '@/features/dashboard/api';
+import { fetchDashboard } from '@/features/dashboard/api';
 import { parsePeriod, periodLabel } from '@/features/dashboard/period';
 import { AttentionList } from '@/features/dashboard/components/attention-list';
 import { DailyTrendChart } from '@/features/dashboard/components/daily-trend-chart';
@@ -54,11 +54,9 @@ async function DashboardContent({ searchParams }: PageProps) {
   const params = await searchParams;
   const period = parsePeriod(params.period);
 
-  let reports;
+  let data;
   try {
-    // Satu kali ambil semua, lalu dipotong periode dan diagregasi di sini —
-    // server belum menyediakan endpoint statistik.
-    reports = await fetchAllReports(token);
+    data = await fetchDashboard(token, period);
   } catch (error) {
     return (
       <div className="text-center">
@@ -68,13 +66,10 @@ async function DashboardContent({ searchParams }: PageProps) {
     );
   }
 
-  const periodReports = filterByPeriod(reports, period);
-  const opdName = buildOpdName(reports);
-
-  if (periodReports.length === 0) {
+  if (data.total === 0) {
     return (
       <>
-        <PeriodToolbar period={period} opdName={opdName} />
+        <PeriodToolbar period={period} />
         <EmptyState icon={Inbox} title="Tidak ada laporan pada periode ini" description={`Belum ada laporan masuk pada ${periodLabel(period)}. Coba pilih periode lain.`} />
       </>
     );
@@ -82,41 +77,36 @@ async function DashboardContent({ searchParams }: PageProps) {
 
   return (
     <>
-      <PeriodToolbar period={period} opdName={opdName} />
+      <PeriodToolbar period={period} />
 
       <div className="space-y-4">
-        <SummaryCards summary={buildSummary(periodReports, reports, period)} />
+        <SummaryCards summary={data} />
 
         {/* Peta menentukan tinggi baris; dua kotak kanan masing-masing setengahnya,
             isi yang melebihi kotak menggulir secara vertikal. */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:grid-rows-[repeat(2,minmax(0,1fr))]">
           <div className="xl:col-span-3 xl:row-span-2 xl:min-h-0">
-            <DistributionMapSection points={buildMapPoints(periodReports)} />
+            <DistributionMapSection points={data.map_points} />
           </div>
           <div className="xl:col-span-2 xl:min-h-0">
-            <TopIssues issues={buildTopIssues(periodReports)} />
+            <TopIssues issues={data.top_categories} />
           </div>
           <div className="xl:col-span-2 xl:min-h-0">
-            <AttentionList items={buildAttentionList(periodReports)} />
+            <AttentionList items={data.attention} />
           </div>
         </div>
 
-        <DailyTrendChart items={buildDailyTrend(periodReports, period)} />
+        <DailyTrendChart items={data.daily_trend} />
       </div>
     </>
   );
 }
 
 // Penyaring periode terpisah agar bisa memakai useSearchParams dalam Suspense.
-function PeriodToolbar({ period, opdName }: { period: string; opdName: string | null }) {
+function PeriodToolbar({ period }: { period: string }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        {opdName && (
-          <p className="text-md font-semibold text-muted-foreground">
-            <span className="text-foreground">{opdName}</span>
-          </p>
-        )}
         <p className="text-sm text-muted-foreground">
           Periode: <span className="font-semibold text-foreground">{periodLabel(period)}</span>
         </p>

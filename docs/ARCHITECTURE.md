@@ -200,7 +200,6 @@ src/app/
 └─ api/
    ├─ auth/[...nextauth]/     handler NextAuth
    ├─ auth/backchannel-logout/  penerima logout Keycloak
-   └─ keycloak-users/         pencarian pegawai (server-side)
 ```
 
 Layout `(panel)` sekalian menghitung **jumlah antrean verifikasi** (`per_page=1`)
@@ -239,8 +238,9 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 
 - **`/api/auth/[...nextauth]`** — handler NextAuth.
 - **`/api/auth/backchannel-logout`** — bagian 4.
-- **`/api/keycloak-users`** — pencarian pegawai untuk pemilihan Kabid. Memakai
-  `KABID_API_TOKEN` (env, **dipegang server**) ke backend Nawasara
+- ~~`/api/keycloak-users`~~ — **dihapus 6 September 2026.** Digantikan
+  `GET /staff/aspirations/verifiers`, yang memakai token petugas dan disaring
+  server menurut OPD-nya. Token statis `KABID_API_TOKEN` ikut dibuang
   `/api/v1/keycloak/users`, paging paralel batch-10, cache in-memory 5 menit,
   filter nama/NIP/email; minimal 2 karakter input.
 
@@ -301,9 +301,7 @@ if (errorMessage) return <><ErrorState message={errorMessage} /><RetryButton /><
 | Opsi kategori | Diturunkan dari scan 3 halaman pertama list | Ganti dengan endpoint kategori bila tersedia |
 | Server MinIO | Belum berdiri | Foto bukti tidak tampil; unggah gagal sampai ada (kredensial via Vault) |
 | Blocklist logout | In-memory, satu instance | Redis/database untuk clustered |
-| Cache pegawai (keycloak-users) | In-memory, 5 menit | Redis bila multi-instance |
 | Verifikasi token logout | Payload JWT **belum** diverifikasi signature (hanya iss/aud/exp/events) | TODO: verifikasi JWKS untuk produksi |
-| Base URL `keycloak-users` | Dikeraskan `https://nawasara.ponorogo.go.id` di route | Pindahkan ke env |
 | Token ke browser | Hanya untuk unggah bukti (`report-detail-view`) | Pertimbangkan upload via server action |
 
 ---

@@ -236,7 +236,11 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
             </div>
             <div className="space-y-2">
               <Label>Kepala Bidang (Kabid) Verifikator</Label>
-              <ValidatorSearch onChange={(_email, user) => setValidatorId(user?.id ?? '')} />
+              <ValidatorSearch
+                token={token}
+                reportCode={report.code}
+                onChange={(_email, user) => setValidatorId(user?.id ?? '')}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="modal-note">Catatan Penanganan / Tanggapan</Label>

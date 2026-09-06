@@ -142,29 +142,65 @@ export async function uploadEvidence(
   }
 }
 
-export type KeycloakUser = {
+export type Verifier = {
   id: string;
-  username: string;
   name: string;
-  nip: string;
   email: string;
-  enabled: boolean;
+  nip?: string | null;
+
+  /** Nama OPD-nya. Null bila pegawai itu belum tertaut ke OPD mana pun. */
+  opd_name: string | null;
+
+  /** `member` bila sudah tertaut OPD, `unlinked` bila belum. */
+  membership: "member" | "unlinked";
 };
 
-// Pencarian pegawai untuk memilih verifikator — lewat route handler internal
-// agar token tidak bocor ke browser.
-export async function fetchKeycloakUsers(search: string): Promise<KeycloakUser[]> {
-  if (!search || search.trim().length < 2) return [];
+export type VerifierResult = {
+  data: Verifier[];
 
-  const res = await fetch(
-    `/api/keycloak-users?search=${encodeURIComponent(search.trim())}`,
+  /**
+   * Alasan daftarnya kosong — dikirim server hanya saat memang kosong.
+   *
+   * ⚠️ Membedakan dua keadaan yang tampak sama di layar: `no_match` berarti
+   * pencariannya tidak menemukan apa pun, `no_verifier_in_opd` berarti belum
+   * ada seorang pun di OPD ini yang berperan pemeriksa. Yang kedua bukan salah
+   * ketik warga, dan tidak akan membaik betapa pun ia mengubah kata kuncinya.
+   */
+  reason?: "no_match" | "no_verifier_in_opd" | "not_linked_to_opd";
+};
+
+/**
+ * Calon pemeriksa untuk sebuah laporan.
+ *
+ * ⚠️ **Server yang menyaring, bukan panel.** Aturannya empat — wajib dipilih,
+ * bukan diri sendiri, harus aktif, dan se-OPD bila keduanya punya keanggotaan —
+ * dan seluruhnya ditegakkan ulang saat menyimpan
+ * (`ReportWorkflow::assertVerifierUsable`). Menyalin aturan itu ke panel berarti
+ * dua salinan yang lambat laun berbeda; petugas lalu memilih nama yang pasti
+ * ditolak, dan baru tahu setelah mengunggah bukti dan menulis catatan.
+ *
+ * ⚠️ **Memakai token petugas.** Versi sebelumnya memanggil `/keycloak/users`
+ * lewat route handler internal dengan token statis di `.env`, yang berarti
+ * siapa pun yang dapat membuka panel dapat menelusuri seluruh direktori pegawai
+ * se-kabupaten.
+ */
+export async function fetchVerifiers(
+  token: string,
+  search: string,
+  reportCode?: string,
+): Promise<VerifierResult> {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("search", search.trim());
+  if (reportCode) params.set("report", reportCode);
+
+  const query = params.toString();
+  const res = await api.get<VerifierResult & { meta?: { reason?: string } }>(
+    `/verifiers${query ? `?${query}` : ""}`,
+    { token },
   );
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || `Pencarian gagal (${res.status})`);
-  }
-
-  const json = await res.json();
-  return json.data ?? [];
+  return {
+    data: res.data ?? [],
+    reason: res.meta?.reason as VerifierResult["reason"],
+  };
 }

@@ -78,7 +78,9 @@ export function SummaryCards({ summary }: { summary: DashboardSummary }) {
         icon={CheckCircle2}
         value={summary.resolved.toLocaleString("id-ID")}
         label="Selesai"
-        sub={`${resolvedPct}% dari total`}
+        // Yang sedang berjalan disebut di sini, bukan sebagai kartu kelima:
+        // ia hanya berarti bila disandingkan dengan yang sudah selesai.
+        sub={`${resolvedPct}% dari total · ${summary.in_progress.toLocaleString("id-ID")} ditangani`}
       />
       <SummaryCard
         icon={Clock}

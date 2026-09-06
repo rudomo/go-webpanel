@@ -140,7 +140,7 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | D3 | **Kembalikan** → memanggil `/reject` dengan alasan wajib; laporan kembali ke petugas. |
 | D4 | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain. |
 | D5 | Menu, badge, dan semua tindakan verifikasi hanya muncul untuk peran Kabid (`canVerifyReports()`, peran dari `NEXT_PUBLIC_KABID_ROLES`). |
-| D6 | Pencarian Kabid memakai rute `/api/keycloak-users` — token `KABID_API_TOKEN` dipegang server, tidak bocor ke browser. |
+| D6 | Pencarian pemeriksa memakai `GET /staff/aspirations/verifiers` dengan token petugas — server yang menyaring menurut OPD, dan tidak ada token statis di panel. |
 
 ### 4.5 Dashboard kabupaten (`/dashboard`)
 
@@ -228,7 +228,7 @@ Rute internal panel:
 | Metode | Path | Kegunaan |
 |---|---|---|
 | `POST` | `/api/auth/backchannel-logout` | Notifikasi logout dari Keycloak |
-| `GET` | `/api/keycloak-users?search=…` | Pencarian pegawai untuk pemilihan Kabid (server-side) |
+| `GET` | `/staff/aspirations/verifiers?search=…&report=…` | Calon pemeriksa, disaring server menurut OPD petugas |
 
 > Trail akun di server tidak berkaitan dengan `id` di aplikasi mobile/panel.
 

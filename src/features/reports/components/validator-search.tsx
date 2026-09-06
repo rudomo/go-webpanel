@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, User, Loader2, X } from "lucide-react";
-import { fetchKeycloakUsers, type KeycloakUser } from "../api";
+import { fetchVerifiers, type Verifier, type VerifierResult } from "../api";
 
 /**
  * Pencarian pegawai untuk memilih siapa yang akan memverifikasi laporan.
@@ -20,15 +20,20 @@ import { fetchKeycloakUsers, type KeycloakUser } from "../api";
  */
 type ValidatorSearchProps = {
   value?: string;
-  onChange: (email: string, user?: KeycloakUser) => void;
+  onChange: (email: string, user?: Verifier) => void;
+  /** Token petugas — daftar calon disaring server menurut OPD-nya. */
+  token: string;
+  /** Kode laporan, supaya server dapat mengecualikan penangannya sendiri. */
+  reportCode?: string;
 };
 
-export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
+export function ValidatorSearch({ onChange, token, reportCode }: ValidatorSearchProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<KeycloakUser[]>([]);
+  const [results, setResults] = useState<Verifier[]>([]);
+  const [reason, setReason] = useState<VerifierResult["reason"]>();
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<KeycloakUser | null>(null);
+  const [selectedUser, setSelectedUser] = useState<Verifier | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -52,15 +57,17 @@ export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
 
     try {
       setLoading(true);
-      const users = await fetchKeycloakUsers(q);
-      setResults(users.slice(0, 10));
+      const res = await fetchVerifiers(token, q, reportCode);
+      setResults(res.data.slice(0, 10));
+      setReason(res.reason);
       setOpen(true);
     } catch {
       setResults([]);
+      setReason(undefined);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token, reportCode]);
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
@@ -74,7 +81,7 @@ export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
     debounceRef.current = setTimeout(() => search(val), 300);
   };
 
-  const handleSelect = (user: KeycloakUser) => {
+  const handleSelect = (user: Verifier) => {
     setSelectedUser(user);
     setQuery(user.name);
     setOpen(false);
@@ -122,10 +129,22 @@ export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
           <User className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="font-medium">{selectedUser.name}</span>
           <span className="text-muted-foreground">·</span>
-          <span className="text-xs text-muted-foreground">{selectedUser.nip}</span>
-          <span className="text-muted-foreground">·</span>
           <span className="text-xs text-muted-foreground">{selectedUser.email}</span>
+          <span className="text-muted-foreground">·</span>
+          <span className="text-xs text-muted-foreground">
+            {selectedUser.opd_name ?? "Belum tertaut OPD"}
+          </span>
         </div>
+      )}
+
+      {open && results.length === 0 && !loading && reason && (
+        <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+          {reason === "no_verifier_in_opd"
+            ? "Belum ada pemeriksa di perangkat daerah Anda. Hubungi admin untuk menetapkannya."
+            : reason === "not_linked_to_opd"
+              ? "Akun Anda belum tertaut ke perangkat daerah mana pun. Hubungi admin Registry."
+              : "Tidak ada pegawai yang cocok. Periksa ejaannya."}
+        </p>
       )}
 
       {open && results.length > 0 && (
@@ -141,9 +160,21 @@ export function ValidatorSearch({ onChange }: ValidatorSearchProps) {
               <User className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{user.name}</p>
+                {/* ⚠️ Nama OPD disebut, bukan hanya NIP. Dua pegawai bernama
+                    mirip tidak dapat dibedakan dari namanya saja, dan OPD
+                    adalah yang paling menentukan siapa yang tepat memeriksa. */}
                 <p className="truncate text-xs text-muted-foreground">
-                  NIP: {user.nip} · {user.email}
+                  {user.email}
+                  {user.opd_name ? ` · ${user.opd_name}` : ""}
                 </p>
+                {user.membership === "unlinked" && (
+                  // Keadaan ini nyata: rencana registry mencatat 44% pengguna
+                  // belum tertaut OPD mana pun. Warga panel berhak tahu
+                  // sebabnya, bukan menyimpulkan daftarnya rusak.
+                  <p className="truncate text-[11px] text-amber-600 dark:text-amber-500">
+                    Belum tertaut OPD — hubungi admin Registry
+                  </p>
+                )}
               </div>
             </li>
           ))}

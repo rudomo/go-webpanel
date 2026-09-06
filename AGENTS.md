@@ -80,8 +80,8 @@ dipegang Kepala Bidang di setiap OPD. Labelnya tetap menyebut "Kabid", karena
 itu istilah yang dipakai di kantor.
 
 ⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nilai peran Keycloak
-`"kabid"` (`lib/roles.ts`) dan `KABID_API_TOKEN` bukan pilihan penamaan panel
-ini — keduanya sudah terpasang di realm dan di berkas env. Menginggriskannya
+`"kabid"` (`lib/roles.ts`) bukan pilihan penamaan panel ini — ia sudah
+terpasang di realm Keycloak. Menginggriskannya
 demi keseragaman membuat `canVerifyReports` mengembalikan false untuk semua
 orang, dan verifikator kehilangan menunya tanpa satu pun pesan galat.
 

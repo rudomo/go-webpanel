@@ -27,8 +27,11 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
             {items.map((item) => (
               <li
                 key={item.code}
+                // Tiga hari ke atas dianggap mendesak. Ambang itu milik
+                // tampilan, bukan aturan SLA — server sudah menyaring yang
+                // lewat batas, ini hanya membedakan yang paling lama.
                 className={`flex items-start gap-2.5 rounded-lg p-2.5 ring-1 ${
-                  item.level === "high"
+                  item.overdue_days >= 3
                     ? "bg-destructive/10 ring-destructive/20"
                     : "bg-chart-4/10 ring-border"
                 }`}
@@ -36,7 +39,7 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
                 {/* Titik warna saja tidak cukup — tingkat urgensi juga tertulis */}
                 <span
                   className={`mt-1 size-2 shrink-0 rounded-full ${
-                    item.level === "high" ? "bg-destructive" : "bg-chart-4"
+                    item.overdue_days >= 3 ? "bg-destructive" : "bg-chart-4"
                   }`}
                   aria-hidden="true"
                 />
@@ -44,11 +47,12 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
                   <p className="line-clamp-2 text-xs font-semibold leading-snug">
                     {item.title}
                   </p>
+                  {/* Angka harinya disebut, bukan hanya "mendesak" — petugas
+                      yang harus memilih mana dulu perlu tahu selisihnya. */}
                   <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                    {item.opd_name ?? "Belum didisposisi"} ·{" "}
-                    {item.level === "high"
-                      ? "belum ditangani, lewat batas respons"
-                      : "lewat batas penyelesaian"}
+                    {item.overdue_days === 0
+                      ? "Lewat batas waktu hari ini"
+                      : `Lewat batas waktu ${item.overdue_days} hari`}
                   </p>
                 </div>
                 <Link

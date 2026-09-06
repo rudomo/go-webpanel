@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { DashboardMapPoint } from '../types';
+import { fetchDistrictCoords, type DistrictCoord } from '../districts';
 
 // Tipe minimal Leaflet via CDN — sama polanya dengan report-map.
 interface LeafletMap {
@@ -32,9 +33,21 @@ interface LeafletGlobal {
 const DEFAULT_CENTER: [number, number] = [-7.87, 111.467];
 const DEFAULT_ZOOM = 11;
 
-function popupHtml(point: DashboardMapPoint): string {
-  const address = point.address ? `<div style="color:#64748B;margin-top:2px">${point.address}</div>` : '';
-  return `<div style="font-weight:600">${point.title}</div>${address}<div style="margin-top:4px"><a href="/reports/${encodeURIComponent(point.code)}" style="color:#0F766E;font-weight:600">Lihat detail</a></div>`;
+function popupHtml(name: string, total: number): string {
+  return `<div style="font-weight:600">Kec. ${name}</div><div style="color:#64748B;margin-top:2px">${total} laporan</div>`;
+}
+
+/**
+ * Jari-jari lingkaran menurut jumlah laporan.
+ *
+ * ⚠️ Memakai akar, bukan kelipatan lurus: mata membaca LUAS lingkaran, bukan
+ * jari-jarinya. Menggandakan jari-jari membuat lingkaran tampak empat kali
+ * lebih besar, sehingga kecamatan dengan 20 laporan terlihat jauh lebih parah
+ * daripada yang 10 — padahal hanya dua kali.
+ */
+function radiusFor(total: number, max: number): number {
+  if (max <= 0) return 8;
+  return 8 + Math.sqrt(total / max) * 16;
 }
 
 export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
@@ -42,7 +55,28 @@ export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
   const mapInstanceRef = useRef<LeafletMap | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
+  // Koordinat kecamatan dimuat terpisah dari peta: server mengirim sebaran
+  // sebagai jumlah per kode wilayah, tanpa titiknya.
+  const [coords, setCoords] = useState<Map<string, DistrictCoord> | null>(null);
+
   useEffect(() => {
+    let cancelled = false;
+    fetchDistrictCoords()
+      .then((c) => {
+        if (!cancelled) setCoords(c);
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    // Menunggu koordinatnya tiba — tanpa itu tidak ada yang dapat digambar.
+    if (!coords) return;
+
     let cancelled = false;
 
     const cssId = 'leaflet-cdn-css';
@@ -73,23 +107,35 @@ export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
           maxZoom: 19,
         }).addTo(map);
 
+        const max = Math.max(...points.map((p) => p.total), 0);
+        const drawn: [number, number][] = [];
+
         for (const point of points) {
-          L.circleMarker([point.latitude, point.longitude], {
-            radius: 7,
+          const wilayah = coords.get(point.district_code);
+          // Kecamatan yang tidak dikenali master wilayah dilewati diam-diam:
+          // menggambarnya di titik bawaan akan menaruh laporan di tempat yang
+          // salah, dan itu lebih buruk daripada tidak menggambarnya.
+          if (!wilayah) continue;
+
+          const latlng: [number, number] = [wilayah.latitude, wilayah.longitude];
+          drawn.push(latlng);
+
+          L.circleMarker(latlng, {
+            radius: radiusFor(point.total, max),
             color: '#0F766E',
             weight: 2,
             fillColor: '#14B8A6',
             fillOpacity: 0.55,
           })
             .addTo(map)
-            .bindPopup(popupHtml(point), { maxWidth: 260 });
+            .bindPopup(
+              popupHtml(point.district_name ?? wilayah.name, point.total),
+              { maxWidth: 260 },
+            );
         }
 
-        if (points.length > 0) {
-          map.fitBounds(
-            points.map((p) => [p.latitude, p.longitude] as [number, number]),
-            { padding: [32, 32], maxZoom: 14 },
-          );
+        if (drawn.length > 0) {
+          map.fitBounds(drawn, { padding: [32, 32], maxZoom: 12 });
         }
 
         requestAnimationFrame(() => {
@@ -128,7 +174,7 @@ export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
       mapInstanceRef.current?.remove();
       mapInstanceRef.current = null;
     };
-  }, [points]);
+  }, [points, coords]);
 
   // Peta butuh internet untuk tile — saat gagal, daftar teks tetap informatif.
   if (status === 'error') {

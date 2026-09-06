@@ -19,9 +19,9 @@ export function TopIssues({ issues }: { issues: CategoryIssue[] }) {
         ) : (
           <ul className="space-y-3 pr-1">
             {issues.map((issue) => (
-              <li key={issue.name}>
+              <li key={issue.category}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-xs font-semibold">{issue.name}</span>
+                  <span className="truncate text-xs font-semibold">{issue.category}</span>
                   <span className="shrink-0 text-xs font-bold">{issue.count.toLocaleString('id-ID')}</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted">

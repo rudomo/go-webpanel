@@ -12,18 +12,21 @@ import {
 import type { DailyTrendPoint } from "../types";
 import { MONTH_NAMES } from "../period";
 
+// ⚠️ Dua garis, bukan tiga. Garis "Lewat Batas Waktu" dihapus saat tren
+// harian pindah ke server: `daily_trend` mengirim `incoming` dan `resolved`
+// saja. Laporan yang lewat batas tetap terlihat — sebagai angka di kartu
+// ringkasan dan sebagai daftar di panel Perlu Perhatian, keduanya berdasarkan
+// keadaan HARI INI. Menggambarnya sebagai tren harian justru menyesatkan:
+// status telat berubah seiring waktu, jadi grafiknya akan berbeda tiap kali
+// dibuka untuk hari yang sama.
 const chartConfig = {
   incoming: {
     label: "Masuk",
     color: "var(--chart-1)",
   },
-  completed: {
-    label: "Selesai Dikerjakan",
+  resolved: {
+    label: "Selesai",
     color: "var(--chart-2)",
-  },
-  overdue: {
-    label: "Lewat Batas Waktu",
-    color: "var(--chart-4)",
   },
 } satisfies ChartConfig;
 
@@ -41,7 +44,7 @@ function fullDate(label: unknown): string {
 
 export function DailyTrendChart({ items }: { items: DailyTrendPoint[] }) {
   const hasActivity = items.some(
-    (point) => point.incoming > 0 || point.completed > 0 || point.overdue > 0,
+    (point) => point.incoming > 0 || point.resolved > 0,
   );
 
   const first = items[0]?.date;
@@ -91,16 +94,9 @@ export function DailyTrendChart({ items }: { items: DailyTrendPoint[] }) {
               dot={false}
             />
             <Line
-              dataKey="completed"
+              dataKey="resolved"
               type="monotone"
-              stroke="var(--color-completed)"
-              strokeWidth={2}
-              dot={false}
-            />
-            <Line
-              dataKey="overdue"
-              type="monotone"
-              stroke="var(--color-overdue)"
+              stroke="var(--color-resolved)"
               strokeWidth={2}
               dot={false}
             />
