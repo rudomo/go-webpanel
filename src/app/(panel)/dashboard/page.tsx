@@ -15,7 +15,7 @@ import { SummaryCards } from '@/features/dashboard/components/summary-cards';
 import { TopIssues } from '@/features/dashboard/components/top-issues';
 
 type PageProps = {
-  searchParams: Promise<{ periode?: string }>;
+  searchParams: Promise<{ period?: string }>;
 };
 
 function DashboardSkeleton() {
@@ -52,7 +52,7 @@ async function DashboardContent({ searchParams }: PageProps) {
   }
 
   const params = await searchParams;
-  const period = parsePeriod(params.periode);
+  const period = parsePeriod(params.period);
 
   let reports;
   try {

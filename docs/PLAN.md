@@ -159,7 +159,7 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
 ## Tahap 4 — Verifikasi Kabid
 
-- [x] Antrean verifikasi (`/reports/verification-queue`) — halaman `/verifikasi`
+- [x] Antrean verifikasi (`/reports/verification-queue`) — halaman `/verification`
 - [x] Setujui (`/approve`) — laporan selesai
 - [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
 - [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**

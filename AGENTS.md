@@ -39,11 +39,12 @@ Read the relevant requirements from:
 
 ## 1. Bahasa
 
-| Hal                                     | Bahasa      |
-| --------------------------------------- | ----------- |
-| Nama variabel, fungsi, komponen, berkas | **Inggris** |
-| Komentar                                | Indonesia   |
-| Teks yang dilihat petugas               | Indonesia   |
+| Hal                                              | Bahasa      |
+| ------------------------------------------------ | ----------- |
+| Nama variabel, fungsi, komponen                  | **Inggris** |
+| **Nama berkas, folder, dan rute**                | **Inggris** |
+| Komentar                                         | Indonesia   |
+| Teks yang dilihat petugas                        | Indonesia   |
 
 Sama dengan konvensi paket Nawasara dan aplikasi mobile.
 
@@ -54,6 +55,25 @@ export function ReportList({ reports }: { reports: Report[] }) {}
 // ❌
 export function DaftarLaporan({ laporan }: { laporan: Laporan[] }) {}
 ```
+
+**Rute ikut aturan ini**, dan itu yang paling mudah terlewat karena rute
+terlihat seperti teks yang dilihat petugas — padahal ia jalur, bukan label.
+`/verifikasi` sempat lolos di antara `/login`, `/dashboard`, dan `/reports`.
+
+```
+✅  /verification   dengan label sidebar "Verifikasi"
+❌  /verifikasi     label dan jalur sama-sama Indonesia
+```
+
+Yang dilihat petugas adalah **labelnya**, dan label tetap Bahasa Indonesia.
+Mengubah rute setelah dipakai berarti menyalin ulang setiap tautan, penanda
+halaman, dan rujukan di dokumen — jadi benar sejak awal lebih murah.
+
+⚠️ **Istilah jabatan dan lembaga TIDAK diterjemahkan.** `kabid`, `opd`, `sla`,
+`nik` dipakai apa adanya, sebagai istilah domain — bukan kata Indonesia yang
+belum sempat diinggriskan. Menerjemahkan `kabid-search.tsx` menjadi
+`division-head-search.tsx` justru menjauhkannya dari istilah yang dipakai di
+kantor, dan tidak ada yang mencarinya dengan nama itu.
 
 ---
 
@@ -91,7 +111,7 @@ Komponen buatan sendiri masuk `src/components/`, bukan `components/ui/`.
 src/
 ├─ app/                    rute (App Router)
 │  ├─ (auth)/              halaman masuk (/login)
-│  ├─ (panel)/             setelah masuk: /, /reports/{code}, /verifikasi, /dashboard
+│  ├─ (panel)/             setelah masuk: /, /reports/{code}, /verification, /dashboard
 │  └─ api/                 route handler: auth/[...nextauth], auth/backchannel-logout, keycloak-users
 ├─ components/             komponen milik aplikasi
 │  └─ ui/                  shadcn — jangan taruh komponen sendiri di sini
@@ -173,7 +193,7 @@ Cari lewat `code` (`LB-2026-08-0001`), **bukan `id`** — server tidak pernah
 mengirimkannya.
 
 Tipe data di `src/features/reports/types.ts` disalin dari tangkapan respons
-server sungguhan di `docs/contoh/respon-report.json`. Status yang ada di sana
+server sungguhan di `docs/fixtures/reports-response.json`. Status yang ada di sana
 bahkan belum semua masuk `STATUS_LABEL` — bukti betapa cepat skema berubah.
 
 ---

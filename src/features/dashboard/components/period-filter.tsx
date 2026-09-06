@@ -14,15 +14,15 @@ import { currentPeriod, periodOptions } from "../period";
 export function PeriodFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const value = searchParams.get("periode");
+  const value = searchParams.get("period");
 
   const handleChange = (next: string) => {
     const params = new URLSearchParams(searchParams.toString());
     // Periode berjalan tidak perlu mengotori URL — itu bawaan halaman.
     if (next === currentPeriod()) {
-      params.delete("periode");
+      params.delete("period");
     } else {
-      params.set("periode", next);
+      params.set("period", next);
     }
     router.push(`/dashboard?${params.toString()}`);
   };

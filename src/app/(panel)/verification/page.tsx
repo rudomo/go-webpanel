@@ -64,7 +64,7 @@ async function VerificationQueueContent({ searchParams }: PageProps) {
         currentPage={res.meta.current_page}
         totalPages={res.meta.last_page}
         total={res.meta.total}
-        basePath="/verifikasi"
+        basePath="/verification"
       />
     </>
   );

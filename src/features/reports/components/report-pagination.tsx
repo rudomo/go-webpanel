@@ -8,7 +8,7 @@ type ReportPaginationProps = {
   currentPage: number;
   totalPages: number;
   total: number;
-  // Halaman lain (mis. /verifikasi) memakai paginasi yang sama.
+  // Halaman lain (mis. /verification) memakai paginasi yang sama.
   basePath?: string;
 };
 

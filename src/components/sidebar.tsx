@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   },
   {
     label: 'Verifikasi',
-    href: '/verifikasi',
+    href: '/verification',
     icon: ClipboardCheck,
   },
   {

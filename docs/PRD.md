@@ -131,7 +131,7 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | C5 | Tombol **Serahkan ke Kabid** → memanggil `/submit` dengan pemilihan Kabid (verifier) dan catatan tanggapan. |
 | C6 | Batas waktu ditampilkan mencolok, dengan informasi SLA dan tanggal batas. |
 
-### 4.4 Verifikasi Kabid (`/verifikasi`)
+### 4.4 Verifikasi Kabid (`/verification`)
 
 | ID | Kebutuhan |
 |---|---|
@@ -253,7 +253,7 @@ Membuat ulang hal di atas berarti dua tempat yang harus tetap benar selamanya.
 | Hal | Keadaan | Dampak |
 |---|---|---|
 | **Server MinIO** | Belum berdiri; kredensial via Vault → Credentials → MinIO | Foto bukti tidak tampil; unggah gagal sampai ada |
-| **Data laporan nyata** | Produksi masih 0 laporan | Pakai data contoh (`docs/contoh/respon-report.json`) |
+| **Data laporan nyata** | Produksi masih 0 laporan | Pakai data contoh (`docs/fixtures/reports-response.json`) |
 | **Angka SLA final** | Masih sementara, menunggu rapat OPD | Tenggat yang ditampilkan belum final |
 | **Deploy** | Belum dilakukan | Back-channel logout hanya efektif di production (localhost tak bisa dijangkau Keycloak remote) |
 | **Mockup Tahap 2–4** | Belum ada; hanya dashboard yang punya rujukan visual | Tata letak layar kerja disepakati dari implementasi |

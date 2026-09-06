@@ -8,7 +8,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Laporan Masuk', subtitle: 'Daftar laporan masyarakat yang diteruskan ke OPD Anda' },
-  '/verifikasi': { title: 'Verifikasi Kabid', subtitle: 'Antrean laporan yang menunggu pemeriksaan Kepala Bidang' },
+  '/verification': { title: 'Verifikasi Kabid', subtitle: 'Antrean laporan yang menunggu pemeriksaan Kepala Bidang' },
   '/dashboard': { title: 'Dashboard Kabupaten', subtitle: 'Pantauan kinerja penanganan laporan dan statistik' },
 };
 

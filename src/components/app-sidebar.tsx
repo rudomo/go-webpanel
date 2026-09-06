@@ -26,7 +26,7 @@ const navItems: NavItem[] = [
   },
   {
     title: 'Verifikasi',
-    url: '/verifikasi',
+    url: '/verification',
     icon: ClipboardCheck,
     verifierOnly: true,
   },

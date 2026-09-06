@@ -216,7 +216,7 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
   `verifier_id`), `approveReport`, `rejectReport`, `uploadEvidence`,
   `fetchKeycloakUsers`.
 - **`types.ts`** — bentuk data **disalin dari tangkapan respons server
-  sungguhan** (`docs/contoh/respon-report.json`), bukan ditebak. Skema bisa
+  sungguhan** (`docs/fixtures/reports-response.json`), bukan ditebak. Skema bisa
   bertambah/bernilai null — jangan mengandalkan kolom yang tidak pernah
   dijamin.
 - **`components/`** — tabel, filter, paginasi, detail view, linimasa, foto,
