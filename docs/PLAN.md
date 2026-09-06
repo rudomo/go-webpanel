@@ -40,6 +40,49 @@ Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/staff/aspirations`:
 **Cari lewat `code`** (`LB-2026-08-0001`), bukan `id` — server tidak pernah
 mengirim `id`.
 
+### Hak akses: permission Spatie, BUKAN scope API
+
+Nawasara punya dua sistem otorisasi, dan panel ini memakai yang kedua:
+
+| | Token `nws_` | JWT staf |
+|---|---|---|
+| Middleware | `api.auth` | **`api.staff`** |
+| Hak akses | **scope** (`cctv.camera.read`) | **permission Spatie** |
+| Dipakai | integrasi antar-sistem | panel ini |
+
+`AuthenticateStaffJwt` memetakan token ke baris `users` lalu memanggil
+`Auth::setUser()`. Sesudah itu `can()` dan `ScopedToOpd` bekerja persis seperti
+di panel Livewire — **scope tidak diperiksa sama sekali di jalur ini**, jadi
+tidak ada yang perlu didaftarkan ke registry scope `nawasara/api`.
+
+Yang diperiksa `StaffReportController`:
+
+```php
+aspirations.report.view      // daftar & detail
+aspirations.report.respond   // tangani, tanggapi, unggah bukti
+aspirations.report.verify    // antrean & keputusan Kabid
+```
+
+✅ **Role sudah ada di produksi** (18 Agustus 2026), di-seed
+`Nawasara\Aspirations\Database\Seeders\PermissionSeeder`:
+
+| Role | Izin |
+|---|---|
+| `lapor-opd-operator` | `report.view`, `report.respond` |
+| `lapor-opd-kabid` | `report.view`, `report.respond`, `report.verify` |
+
+Operator **tidak** diberi `verify` dengan sengaja: `ReportWorkflow` menolak
+siapa pun yang menyetujui pekerjaannya sendiri (#16), jadi izin itu hanya akan
+menghasilkan tombol yang selalu gagal.
+
+Kabid **ikut** diberi `respond`, karena Kabid di OPD kecil sering merangkap
+menangani laporan; #16 tetap menjaga bahwa yang ia kerjakan sendiri tidak dapat
+ia setujui sendiri.
+
+> ⚠️ Role-nya ada, tetapi **belum ditempelkan ke akun siapa pun**. Sampai
+> petugas OPD sungguhan diberi role ini lewat panel Nawasara, panel menjawab
+> 403 untuk semua orang kecuali `developer`.
+
 ---
 
 ## Tahap 0 — Fondasi
@@ -176,6 +219,7 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 | Penghambat | Milik | Dampak |
 |---|---|---|
 | ~~**Client Keycloak panel belum ada**~~ | Diskominfo | ✅ Sudah dibuat |
+| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role (role-nya sendiri sudah ada) |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
 | **Data laporan nyata** | — | Produksi masih 0 laporan; pakai data contoh |
