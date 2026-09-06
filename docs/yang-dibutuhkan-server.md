@@ -23,6 +23,7 @@ Yang diminta di dokumen ini:
 | 2b | Daftar itu menerapkan aturan verifikator | **Ya** — sekalian dengan 2 |
 | 2c | Penanda keanggotaan OPD pada tiap baris | Sedang |
 | 3 | `resolved_at` pada laporan | Tidak — menyusul |
+| 4 | **Admin OPD menetapkan verifikatornya sendiri** | **Ya** — menentukan apakah panel terkelola |
 
 ⚠️ **Nomor 2, 2b, dan 2c satu endpoint yang sama.** Dipisah di sini hanya
 supaya alasannya masing-masing jelas, bukan supaya dikerjakan tiga kali.
@@ -328,6 +329,116 @@ Boleh `null` selama laporannya masih berjalan.
 
 ---
 
+## 4. Admin Lapor Bunda menetapkan verifikator sendiri
+
+Ini permintaan **terbesar** di dokumen ini, dan yang paling menentukan apakah
+panel dapat dipakai tanpa tim Nawasara ikut bekerja setiap hari.
+
+### Masalahnya
+
+Hari ini, menjadikan seseorang verifikator menuntut **dua** langkah, dan
+keduanya hanya bisa dilakukan dari panel admin Nawasara:
+
+| Langkah | Di mana | Izin |
+|---|---|---|
+| Beri peran verifikator | `nawasara-core` → Livewire `User` (`syncRoles`) | kelola pengguna |
+| Tautkan ke OPD | `nawasara-registry` → Livewire `Membership` | `registry.membership.manage` |
+
+Ponorogo punya **21 kecamatan dan puluhan OPD**. Menuntut tim Nawasara
+menetapkan verifikator untuk seluruh kabupaten berarti:
+
+- Setiap mutasi, pensiun, dan rotasi jabatan menjadi tiket ke tim pusat
+- Laporan menggantung selama menunggu — SLA berjalan terus, dan warga yang
+  menagih tidak tahu penyebabnya ada di birokrasi internal
+- Tim yang paling tahu siapa Kabid di sebuah dinas (dinas itu sendiri) justru
+  yang paling tidak bisa mengubahnya
+
+⚠️ **Ini bukan soal kenyamanan, melainkan soal apakah panelnya hidup.** Fitur
+verifikasi sudah selesai dibangun dan sampai hari ini **belum pernah dijalankan
+satu kali pun**, karena belum ada akun yang diberi peran verifikator.
+
+### Kenapa izin yang ada sekarang tidak cukup
+
+Memberi admin OPD akses ke layar pengguna `nawasara-core` **bukan jawabannya**:
+layar itu **tidak disaring per OPD**. Siapa pun yang dapat membukanya melihat —
+dan dapat mengubah peran — **seluruh pengguna se-kabupaten.**
+
+Admin Dinas Pekerjaan Umum tidak boleh dapat mengubah peran pegawai Dinas
+Kesehatan. Yang dibutuhkan bukan izin yang lebih longgar, melainkan izin yang
+**dibatasi ke OPD-nya sendiri**.
+
+### Yang diminta
+
+Sebuah izin baru — usulan nama `aspirations.verifier.manage` — yang dapat
+diberikan kepada admin di tiap OPD, beserta endpoint yang **dibatasi ke OPD
+pemegangnya**:
+
+```http
+GET    /api/v1/staff/aspirations/opd/members          daftar pegawai di OPD saya
+POST   /api/v1/staff/aspirations/opd/members/{id}/verifier    jadikan verifikator
+DELETE /api/v1/staff/aspirations/opd/members/{id}/verifier    cabut
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "uuid",
+      "name": "Budi Santoso",
+      "nip": "1980…",
+      "is_verifier": true,
+      "is_active": true
+    }
+  ]
+}
+```
+
+Tiga hal yang membuatnya aman diberikan ke OPD:
+
+1. **Dibatasi ke OPD pemegang izin** — `MembershipResolver` sudah tahu OPD mana;
+   admin yang tidak punya keanggotaan (`restricted`) tidak melihat siapa pun,
+   sesuai sifat fail-closed yang sudah ada.
+2. **Hanya peran verifikator** yang dapat diberikan dan dicabut — bukan peran
+   sembarang. Admin OPD tidak boleh dapat menjadikan seseorang developer.
+3. **Tidak menyentuh keanggotaan OPD.** Menautkan pegawai ke OPD tetap milik
+   admin Registry, karena di situlah tebakan yang meleset paling berbahaya —
+   lihat nomor 2c.
+
+### Yang TIDAK diminta, dan alasannya
+
+⚠️ **Admin OPD TIDAK boleh menautkan pegawai ke OPD-nya sendiri.** Kelihatannya
+melengkapi, tetapi justru membuka pintu yang ditutup rapat oleh fail-closed:
+admin dapat menarik pegawai OPD lain ke dalam OPD-nya, dan bersama itu seluruh
+laporan yang terlihat olehnya.
+
+Penautan tetap di admin Registry. Yang dilimpahkan hanyalah **peran di dalam
+OPD yang keanggotaannya sudah benar** — keputusan yang memang paling tepat
+diambil OPD itu sendiri.
+
+### Kabar baiknya
+
+Sebagian besar bahannya sudah ada:
+
+- `MembershipResolver` sudah menjawab "OPD mana milik pengguna ini"
+- `registry.membership.manage` membuktikan izin lintas-paket sudah dipakai
+- `KeycloakUserProvisioner::fromSnapshot()` sudah menyalin pengguna Keycloak ke
+  tabel lokal saat dibutuhkan, jadi pegawai yang belum pernah masuk pun dapat
+  ditetapkan
+
+Yang belum ada: izinnya sendiri, penyaringan per-OPD pada daftar pegawai, dan
+tiga endpoint di atas.
+
+### Sementara menunggu
+
+Panel akan tetap jalan tanpa nomor 4 — asalkan **ada satu akun per OPD yang
+sudah diberi peran verifikator** oleh tim Nawasara. Itu pekerjaan sekali, bukan
+setiap hari, dan cukup untuk mulai memakai fitur verifikasi.
+
+Yang tidak dapat ditunda adalah **akun pertama itu sendiri**: tanpa satu pun,
+seluruh alur verifikasi tetap tidak dapat diuji.
+
+---
+
 ## Yang TIDAK diminta, supaya jelas
 
 Semua ini sudah ada dan sudah dipakai:
@@ -368,7 +479,16 @@ karena belum ada akun yang diberi peran verifikator.
 2. **Pencarian verifikator beserta aturannya** (2 + 2b + 2c) — satu endpoint.
    Soal keamanan, menghapus satu token statis dari berkas env, dan sekaligus
    menghentikan petugas memilih nama yang pasti ditolak.
-3. **`resolved_at`** — menyusul kapan saja.
+3. **Admin OPD menetapkan verifikator** (nomor 4) — yang terbesar, dan yang
+   menentukan apakah panel dapat dipakai tanpa tim Nawasara ikut bekerja tiap
+   hari. Dapat menyusul, **asalkan** satu akun verifikator per OPD sudah
+   ditetapkan manual lebih dulu.
+4. **`resolved_at`** — menyusul kapan saja.
+
+⚠️ **Yang tidak dapat menunggu apa pun: satu akun verifikator pertama.** Fitur
+verifikasi sudah selesai dibangun dan belum pernah dijalankan sekali pun karena
+belum ada akun yang berperan verifikator. Itu bukan pekerjaan besar — satu
+akun, satu peran — tetapi tanpanya seluruh alurnya tetap tidak teruji.
 
 Beri tahu setelah nomor 1 dirilis; panel tinggal membuang agregasinya sendiri
 tanpa mengubah satu pun komponen.
