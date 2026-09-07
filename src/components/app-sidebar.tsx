@@ -8,14 +8,11 @@ import { Inbox, ClipboardCheck, LayoutDashboard, LogOut, ShieldCheck, Users } fr
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { canVerifyReports } from '@/lib/roles';
 
 type NavItem = {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  // Hanya tampil bagi peran verifikator (Kabid).
-  verifierOnly?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -25,10 +22,13 @@ const navItems: NavItem[] = [
     icon: Inbox,
   },
   {
+    // ⚠️ Tampil untuk SEMUA petugas. Siapa pemeriksa diputuskan server saat
+    // halaman dibuka (`/verifiers`), bukan ditebak dari peran di token —
+    // halaman "Verifikasi" sendiri yang menjelaskan bila yang membuka bukan
+    // pemeriksa (Kabid).
     title: 'Verifikasi',
     url: '/verification',
     icon: ClipboardCheck,
-    verifierOnly: true,
   },
   {
     title: 'Dashboard',
@@ -53,22 +53,14 @@ const navItems: NavItem[] = [
   },
 ];
 
-type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
-  // Jumlah laporan menunggu verifikasi — hanya terisi untuk Kabid.
-  pendingCount?: number | null;
-};
+type AppSidebarProps = React.ComponentProps<typeof Sidebar>;
 
-export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
+export function AppSidebar(props: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
   const userName = session?.user?.name ?? 'Operator OPD';
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
-
-  // Menu Verifikasi hanya untuk Kabid — jangan tampilkan menu yang
-  // pasti ditolak server bila dibuka paksa.
-  const canVerify = canVerifyReports(session?.user?.roles);
-  const visibleNavItems = navItems.filter((item) => !item.verifierOnly || canVerify);
 
   return (
     <Sidebar className="top-(--header-height) h-[calc(100svh-var(--header-height))]!" {...props}>
@@ -92,7 +84,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
         <SidebarGroup>
           <SidebarGroupLabel className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider px-3 mb-2">Menu Utama</SidebarGroupLabel>
           <SidebarMenu className="space-y-1">
-            {visibleNavItems.map((item) => {
+            {navItems.map((item) => {
               const isActive = item.url === '/' ? pathname === '/' : pathname.startsWith(item.url);
 
               return (
@@ -109,14 +101,6 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
                     <Link href={item.url} className="flex items-center gap-3">
                       <item.icon className="size-4 shrink-0" />
                       <span>{item.title}</span>
-                      {item.verifierOnly && pendingCount !== null && pendingCount > 0 && (
-                        <span
-                          className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground"
-                          aria-label={`${pendingCount} laporan menunggu verifikasi`}
-                        >
-                          {pendingCount > 99 ? '99+' : pendingCount}
-                        </span>
-                      )}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { ClipboardCheck } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { fetchVerificationQueue } from "@/features/reports/api";
+import {
+  fetchVerificationQueue,
+  findSelfAsVerifier,
+} from "@/features/reports/api";
 import { VerificationQueueTable } from "@/features/reports/components/verification-queue-table";
 import { ReportPagination } from "@/features/reports/components/report-pagination";
 import { ErrorState } from "@/components/error-state";
@@ -23,6 +26,40 @@ async function VerificationQueueContent({ searchParams }: PageProps) {
         <ErrorState message="Sesi tidak valid atau telah berakhir. Silakan masuk kembali." />
         <RetryButton />
       </div>
+    );
+  }
+
+  // Menu Verifikasi tampil untuk semua petugas — bukan ditebak dari peran di
+  // token. Halaman ini yang bertanya ke server: apakah yang login tercatat
+  // sebagai pemeriksa? Bila ya, tampilkan antreannya; bila tidak, jelaskan.
+  let me;
+  try {
+    me = await findSelfAsVerifier(token, {
+      nip: session.user?.nip ?? null,
+      email: session.user?.email ?? null,
+    });
+  } catch (error) {
+    return (
+      <div className="text-center">
+        <ErrorState
+          message={
+            error instanceof Error
+              ? error.message
+              : "Gagal memeriksa status pemeriksa dari server."
+          }
+        />
+        <RetryButton />
+      </div>
+    );
+  }
+
+  if (!me) {
+    return (
+      <EmptyState
+        icon={ClipboardCheck}
+        title="Bukan tempat pemeriksaan Anda"
+        description="Akun ini tidak tercatat sebagai pemeriksa (Kabid) di perangkat daerah Anda. Bila Anda seharusnya memverifikasi laporan, hubungi admin untuk menetapkannya."
+      />
     );
   }
 

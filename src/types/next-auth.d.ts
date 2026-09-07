@@ -7,6 +7,8 @@ declare module "next-auth" {
     user: {
       id: string;
       roles: string[];
+      /** NIP dari token Keycloak — `null` bila realm tidak memetakannya. */
+      nip?: string | null;
     } & DefaultSession["user"];
   }
 }
@@ -18,6 +20,7 @@ declare module "next-auth/jwt" {
     expiresAt?: number;
     roles?: string[];
     kcUserId?: string;
+    nip?: string | null;
     sid?: string;
     error?: string;
   }

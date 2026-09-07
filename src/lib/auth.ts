@@ -2,6 +2,44 @@ import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
 
+// Klaim yang mungkin memuat NIP, dicoba berurutan. Banyak realm menaruh NIP
+// di `preferred_username`; sebagian lagi memakai atribut khusus. Nama klaimnya
+// bisa dikesampingkan lewat env NIP_CLAIM (dipisah koma).
+const NIP_CLAIM_PATHS = (process.env.NIP_CLAIM ?? "preferred_username,nip,employeeNumber")
+  .split(",")
+  .map((path) => path.trim())
+  .filter(Boolean);
+
+// NIP Indonesia terdiri atas 6–18 digit. Syarat angka saja menghindari salah
+// tangkap (mis. `preferred_username` berbentuk surel).
+const NIP_RE = /^\d{6,18}$/;
+
+function pickAt(obj: unknown, path: string): unknown {
+  return path
+    .split(".")
+    .reduce<unknown>(
+      (acc, key) =>
+        acc && typeof acc === "object"
+          ? (acc as Record<string, unknown>)[key]
+          : undefined,
+      obj,
+    );
+}
+
+// Keycloak dapat mengirim klaim nilai tunggal maupun larik — dua-duanya
+// ditangani.
+function extractNip(payload: Record<string, unknown>): string | null {
+  for (const path of NIP_CLAIM_PATHS) {
+    const raw = pickAt(payload, path);
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (NIP_RE.test(trimmed)) return trimmed;
+    }
+  }
+  return null;
+}
+
 async function refreshAccessToken(token: {
   accessToken?: string;
   refreshToken?: string;
@@ -82,6 +120,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               ?.roles ?? []),
           ];
           token.kcUserId = atPayload.sub;
+          token.nip = extractNip(atPayload);
         } catch {
           token.roles = [];
         }
@@ -120,6 +159,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = token.kcUserId ?? "";
         session.user.roles = token.roles ?? [];
+        session.user.nip = token.nip ?? null;
       }
       return session;
     },

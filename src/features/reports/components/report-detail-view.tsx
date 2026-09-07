@@ -68,20 +68,11 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
     try {
       setLoading(true);
       if (evidenceFile) {
-        // Best-effort: MinIO bisa belum tersedia, dan server tetap penjaga
-        // aturan. Unggah gagal tidak menghadang serah-terima.
-        try {
-          await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
-        } catch (uploadError) {
-          toast.warning(
-            uploadError instanceof Error
-              ? `${uploadError.message} — dilanjutkan tanpa foto.`
-              : 'Foto bukti gagal diunggah — dilanjutkan tanpa foto.',
-          );
-        }
+        await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
       }
       await submitReport(token, report.code, {
         verifier_id: validator.id,
+        body: submitNote,
       });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');
