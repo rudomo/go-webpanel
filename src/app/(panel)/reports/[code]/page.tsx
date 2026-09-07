@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
-import { fetchReportDetail, findSelfAsVerifier } from '@/features/reports/api';
+import { canVerifyReports } from '@/lib/roles';
+import { fetchReportDetail } from '@/features/reports/api';
 import { ReportDetailView } from '@/features/reports/components/report-detail-view';
 import { ErrorState } from '@/components/error-state';
 import { RetryButton } from '@/components/retry-button';
@@ -48,21 +49,7 @@ async function ReportDetailContent({ params }: PageProps) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
   }
 
-  // Pemeriksa ditentukan server (`/verifiers`), bukan ditebak dari peran token.
-  // Gagal bertanya = bukan pemeriksa: menyembunyikan tombol verifikasi lebih
-  // aman daripada menampilkan aksi yang pasti ditolak petugasnya sendiri.
-  let canVerify = false;
-  try {
-    const me = await findSelfAsVerifier(token, {
-      nip: session.user?.nip ?? null,
-      email: session.user?.email ?? null,
-    });
-    canVerify = me !== null;
-  } catch {
-    canVerify = false;
-  }
-
-  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} canVerify={canVerify} />;
+  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
 }
 
 export default async function ReportDetailPage(props: PageProps) {

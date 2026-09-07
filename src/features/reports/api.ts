@@ -87,9 +87,12 @@ export function startReport(token: string, code: string) {
 export function submitReport(
   token: string,
   code: string,
-  body: { verifier_id: string; body: string },
+  body: { verifier_id: string },
 ) {
-  return api.post(`/reports/${encodeURIComponent(code)}/submit`, body, {
+  return api.post(`/reports/${encodeURIComponent(code)}/submit`, {
+    ...body,
+    body: "awaiting_verification",
+  }, {
     token,
   });
 }
@@ -209,31 +212,4 @@ export async function fetchVerifiers(
     data: res.data ?? [],
     reason: res.meta?.reason as VerifierResult["reason"],
   };
-}
-
-/**
- * Apakah akun yang sedang login tercatat sebagai pemeriksa di OPD-nya.
- *
- * Mencari NIP sendiri (fallback surel) lewat `/verifiers` — yang mendaftar siapa
- * yang berhak memverifikasi. Server yang memutuskan; panel tidak menyalin satu
- * pun aturan verifikator.
- *
- * ⚠️ Menghasilkan `null` pula saat permintaan gagal — mengira "bukan pemeriksa"
- * lebih aman daripada menampilkan menu verifikasi kepada yang tidak berhak.
- */
-export async function findSelfAsVerifier(
-  token: string,
-  opts: { nip?: string | null; email?: string | null },
-): Promise<Verifier | null> {
-  const search = opts.nip?.trim() ?? opts.email?.trim();
-  if (!search) return null;
-
-  const res = await fetchVerifiers(token, search);
-  if (!res.data.length) return null;
-
-  return (
-    res.data.find((v) => opts.nip && v.nip === opts.nip) ??
-    res.data.find((v) => opts.email && v.email === opts.email) ??
-    null
-  );
 }
