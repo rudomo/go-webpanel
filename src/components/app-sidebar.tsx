@@ -17,7 +17,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    title: 'Laporan Masuk',
+    title: 'Laporan Masukk',
     url: '/',
     icon: Inbox,
   },
