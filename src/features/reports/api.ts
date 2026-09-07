@@ -137,8 +137,17 @@ export async function uploadEvidence(
   );
 
   if (!res.ok) {
+    // Body error sering berbentuk JSON ({"message": "..."}) — tampilkan
+    // `message`-nya, bukan teks mentah/HMTL. Setara dengan api client.
     const text = await res.text().catch(() => "");
-    throw new Error(text || `Unggah gagal (${res.status})`);
+    let message = text;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed.message === "string") message = parsed.message;
+    } catch {
+      // bukan JSON — biarkan teks mentah
+    }
+    throw new Error(message || `Unggah gagal (${res.status})`);
   }
 }
 

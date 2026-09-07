@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ReportDetail, STATUS_LABEL } from '../types';
-import { startReport, uploadEvidence, submitReport, approveReport, rejectReport } from '../api';
+import { startReport, uploadEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -33,7 +33,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceCaption, setEvidenceCaption] = useState('');
   const [submitNote, setSubmitNote] = useState('');
-  const [validatorId, setValidatorId] = useState('');
+  const [validator, setValidator] = useState<Verifier | null>(null);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
 
   const statusLabel = STATUS_LABEL[report.status] ?? report.status;
@@ -60,7 +60,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
       toast.error('Kategori ini wajib menyertakan foto bukti penanganan.');
       return;
     }
-    if (!submitNote.trim() || !validatorId.trim()) {
+    if (!submitNote.trim() || !validator) {
       toast.error('Catatan tanggapan dan verifikator wajib diisi.');
       return;
     }
@@ -68,15 +68,24 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
     try {
       setLoading(true);
       if (evidenceFile) {
-        await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
+        // Best-effort: MinIO bisa belum tersedia, dan server tetap penjaga
+        // aturan. Unggah gagal tidak menghadang serah-terima.
+        try {
+          await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
+        } catch (uploadError) {
+          toast.warning(
+            uploadError instanceof Error
+              ? `${uploadError.message} — dilanjutkan tanpa foto.`
+              : 'Foto bukti gagal diunggah — dilanjutkan tanpa foto.',
+          );
+        }
       }
       await submitReport(token, report.code, {
-        verifier_id: validatorId,
-        // verifier_id: '12',
+        verifier_id: validator.id,
       });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');
-      setValidatorId('');
+      setValidator(null);
       setEvidenceFile(null);
       setEvidenceCaption('');
       setSubmitDialogOpen(false);
@@ -211,7 +220,17 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
       </div>
 
       {/* Modal: Serahkan ke Kabid untuk Verifikasi */}
-      <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
+      <Dialog
+        open={submitDialogOpen}
+        onOpenChange={(open) => {
+          setSubmitDialogOpen(open);
+          if (!open) {
+            setValidator(null);
+            setEvidenceFile(null);
+            setEvidenceCaption('');
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Serahkan ke Kabid untuk Verifikasi</DialogTitle>
@@ -237,9 +256,10 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
             <div className="space-y-2">
               <Label>Kepala Bidang (Kabid) Verifikator</Label>
               <ValidatorSearch
+                value={validator}
                 token={token}
                 reportCode={report.code}
-                onChange={(_email, user) => setValidatorId(user?.id ?? '')}
+                onChange={setValidator}
               />
             </div>
             <div className="space-y-2">

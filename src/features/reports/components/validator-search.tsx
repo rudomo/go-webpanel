@@ -19,21 +19,23 @@ import { fetchVerifiers, type Verifier, type VerifierResult } from "../api";
  * dipakai di kantor.
  */
 type ValidatorSearchProps = {
-  value?: string;
-  onChange: (email: string, user?: Verifier) => void;
+  /** Verifikator yang sedang terpilih. Dikelola induk — jadi satu-satunya
+   *  sumber kebenaran, supaya validasi tidak bergantung pada keadaan internal
+   *  yang bisa tertinggal. */
+  value: Verifier | null;
+  onChange: (user: Verifier | null) => void;
   /** Token petugas — daftar calon disaring server menurut OPD-nya. */
   token: string;
   /** Kode laporan, supaya server dapat mengecualikan penangannya sendiri. */
   reportCode?: string;
 };
 
-export function ValidatorSearch({ onChange, token, reportCode }: ValidatorSearchProps) {
+export function ValidatorSearch({ value, onChange, token, reportCode }: ValidatorSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Verifier[]>([]);
   const [reason, setReason] = useState<VerifierResult["reason"]>();
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<Verifier | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -71,28 +73,23 @@ export function ValidatorSearch({ onChange, token, reportCode }: ValidatorSearch
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
-    // Jika user mengedit, clear pilihan sebelumnya
-    if (selectedUser) {
-      setSelectedUser(null);
-      onChange("");
-    }
+    // Jika user mengedit, lepas pilihan sebelumnya
+    if (value) onChange(null);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => search(val), 300);
   };
 
   const handleSelect = (user: Verifier) => {
-    setSelectedUser(user);
     setQuery(user.name);
     setOpen(false);
-    onChange(user.email, user);
+    onChange(user);
   };
 
   const handleClear = () => {
     setQuery("");
     setResults([]);
-    setSelectedUser(null);
-    onChange("");
+    onChange(null);
     setOpen(false);
   };
 
@@ -124,15 +121,15 @@ export function ValidatorSearch({ onChange, token, reportCode }: ValidatorSearch
         )}
       </div>
 
-      {selectedUser && (
+      {value && (
         <div className="mt-2 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm">
           <User className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="font-medium">{selectedUser.name}</span>
+          <span className="font-medium">{value.name}</span>
           <span className="text-muted-foreground">·</span>
-          <span className="text-xs text-muted-foreground">{selectedUser.email}</span>
+          <span className="text-xs text-muted-foreground">{value.email}</span>
           <span className="text-muted-foreground">·</span>
           <span className="text-xs text-muted-foreground">
-            {selectedUser.opd_name ?? "Belum tertaut OPD"}
+            {value.opd_name ?? "Belum tertaut OPD"}
           </span>
         </div>
       )}
@@ -153,7 +150,7 @@ export function ValidatorSearch({ onChange, token, reportCode }: ValidatorSearch
             <li
               key={user.id}
               role="option"
-              aria-selected={selectedUser?.id === user.id}
+              aria-selected={value?.id === user.id}
               onClick={() => handleSelect(user)}
               className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-accent hover:text-accent-foreground"
             >
