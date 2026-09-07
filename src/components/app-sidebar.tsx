@@ -8,14 +8,13 @@ import { Inbox, ClipboardCheck, LayoutDashboard, LogOut, ShieldCheck, Users } fr
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { canVerifyReports } from '@/lib/roles';
 
 type NavItem = {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  // Hanya tampil bagi peran verifikator (Kabid).
-  verifierOnly?: boolean;
+  // Hanya tampil bila ada laporan yang menunggu pemeriksaan.
+  queueOnly?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -25,10 +24,13 @@ const navItems: NavItem[] = [
     icon: Inbox,
   },
   {
+    // ⚠️ Tampil HANYA bila server mengembalikan antrean yang masih berisi
+    // (`pendingCount > 0`). Antrean hanya terbuka bagi pemeriksa, jadi menu ini
+    // lenyap sendiri bagi yang bukan — tanpa menyalin aturan peran di panel.
     title: 'Verifikasi',
     url: '/verification',
     icon: ClipboardCheck,
-    verifierOnly: true,
+    queueOnly: true,
   },
   {
     title: 'Dashboard',
@@ -65,10 +67,10 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
   const userName = session?.user?.name ?? 'Operator OPD';
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
 
-  // Menu Verifikasi hanya untuk Kabid — jangan tampilkan menu yang
-  // pasti ditolak server bila dibuka paksa.
-  const canVerify = canVerifyReports(session?.user?.roles);
-  const visibleNavItems = navItems.filter((item) => !item.verifierOnly || canVerify);
+  // Menu Verifikasi hanya muncul bila ada laporan yang menunggu pemeriksaan —
+  // bukan ditebak dari peran. Server yang memutuskan lewat antreannya.
+  const hasPendingQueue = pendingCount !== null && pendingCount > 0;
+  const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
 
   return (
     <Sidebar className="top-(--header-height) h-[calc(100svh-var(--header-height))]!" {...props}>
@@ -109,7 +111,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
                     <Link href={item.url} className="flex items-center gap-3">
                       <item.icon className="size-4 shrink-0" />
                       <span>{item.title}</span>
-                      {item.verifierOnly && pendingCount !== null && pendingCount > 0 && (
+                      {item.queueOnly && pendingCount !== null && pendingCount > 0 && (
                         <span
                           className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground"
                           aria-label={`${pendingCount} laporan menunggu verifikasi`}

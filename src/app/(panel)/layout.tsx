@@ -1,4 +1,3 @@
-import { canVerifyReports } from "@/lib/roles";
 import { auth } from "@/lib/auth";
 import { fetchVerificationQueue } from "@/features/reports/api";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -7,11 +6,14 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 // Layout di-render ulang saat navigasi penuh / refresh — hitungan antrean
 // cukup segar untuk keperluan penanda, tidak perlu real-time.
+//
+// Cek dilakukan untuk siapa pun: antrean hanya terbuka bagi pemeriksa (server
+// menolak yang bukan dengan 403), jadi "ada antrean" sekaligus berarti "akun
+// ini pemeriksa". Yang gagal ditanya dianggap tidak melihat apa-apa.
 async function verificationPendingCount(
-  roles: string[] | undefined,
   token: string | undefined,
 ): Promise<number | null> {
-  if (!token || !canVerifyReports(roles)) return null;
+  if (!token) return null;
   try {
     const res = await fetchVerificationQueue(token, { page: 1, per_page: 1 });
     return res.meta?.total ?? null;
@@ -27,10 +29,7 @@ export default async function PanelLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  const pendingCount = await verificationPendingCount(
-    session?.user?.roles,
-    session?.accessToken,
-  );
+  const pendingCount = await verificationPendingCount(session?.accessToken);
 
   return (
     <div className="[--header-height:calc(--spacing(16))] min-h-screen flex flex-col">
