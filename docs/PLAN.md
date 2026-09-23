@@ -8,18 +8,19 @@ Konvensi kode: `AGENTS.md` (dirujuk `CLAUDE.md`).
 
 ---
 
-## Keadaan sekarang — 17 Agustus 2026
+## Keadaan sekarang — 18 Agustus 2026
 
-Baru kerangka: Next.js 16 + React 19, shadcn/ui preset Nova, `tsc` bersih,
-`npm run build` lolos.
+Tahap 0 (Fondasi) dan Tahap 1 (Masuk) selesai. Tema marun+emas, klien API,
+tipe data, kerangka layout, komponen keadaan, dan autentikasi NextAuth+Keycloak
+sudah terpasang. `tsc` bersih, `npm run build` lolos.
 
-**Belum ada:** autentikasi, klien API, dan satu pun halaman.
+**Belum ada:** halaman kerja (Tahap 2–6), data laporan nyata, MinIO.
 
 ---
 
 ## Yang sudah siap di server
 
-Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/aspirations/staff`:
+Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/staff/aspirations`:
 
 | Metode | Path | Kegunaan |
 |---|---|---|
@@ -86,14 +87,14 @@ ia setujui sendiri.
 
 ## Tahap 0 — Fondasi
 
-- [ ] **Tema** — palet marun + emas dari `docs/teknis/12-design-system.md`,
+- [x] **Tema** — palet marun + emas dari `docs/teknis/12-design-system.md`,
       dipasang sebagai token CSS shadcn. Setelah ini tidak ada warna literal
-- [ ] **Klien API** (`src/lib/api.ts`) — satu tempat, membawa token,
+- [x] **Klien API** (`src/lib/api.ts`) — satu tempat, membawa token,
       menyegarkan saat 401, batas waktu, menerjemahkan galat
-- [ ] Tipe data (`src/features/reports/types.ts`) — bentuknya disalin dari
+- [x] Tipe data (`src/features/reports/types.ts`) — bentuknya disalin dari
       jawaban server sungguhan, bukan ditebak
-- [ ] Kerangka layout: bilah sisi + kepala + wilayah isi
-- [ ] Komponen keadaan: `LoadingState`, `EmptyState`, `ErrorState`
+- [x] Kerangka layout: bilah sisi + kepala + wilayah isi
+- [x] Komponen keadaan: `LoadingState`, `EmptyState`, `ErrorState`
 
 > `ErrorState` **wajib punya tombol coba lagi** sejak awal. Menambahkannya
 > belakangan berarti menyisirnya ke belasan halaman.
@@ -102,20 +103,23 @@ ia setujui sendiri.
 
 ## Tahap 1 — Masuk
 
-- [ ] **NextAuth + Keycloak realm `asn-productions`** — akun yang sama dengan
-      aplikasi Pemkab lain
-- [ ] Simpan token di sesi terenkripsi sisi server, **bukan** `localStorage`
-- [ ] Penyegaran token saat hampir habis
-- [ ] Halaman masuk
-- [ ] Keluar
-- [ ] Middleware: halaman panel menolak yang belum masuk
+- [x] **NextAuth + Keycloak realm `development-asn`** — akun yang sama dengan
+      aplikasi Pemkab lain (client: `superapp-panel-dev`)
+- [x] Simpan token di sesi terenkripsi sisi server, **bukan** `localStorage`
+- [x] Penyegaran token saat hampir habis
+- [x] Halaman masuk
+- [x] Keluar
+- [x] Proxy: halaman panel menolak yang belum masuk
+- [x] **Back-channel logout** — Keycloak notifikasi panel saat session logout/habis
 
 > ⚠️ **Realm pegawai, BUKAN `ponorogo-citizen`.** Yang terakhir milik warga
 > dan tidak akan diterima `api.staff`.
 
-> ⚠️ **Client Keycloak untuk panel ini belum dibuat.** Perlu client baru di
-> realm `asn-productions` dengan redirect URI panel. Ini pekerjaan di
-> Keycloak, bukan di repo ini — lihat "Yang menghambat" di bawah.
+> ⚠️ **Back-channel logout hanya berlaku di production** — localhost tidak bisa
+> diakses dari Keycloak remote. Simpan untuk saat panel sudah di-deploy.
+> Konfigurasi di Keycloak admin:
+> - Backchannel Logout URL: `https://<domain-panel>/api/auth/backchannel-logout`
+> - Backchannel Logout Session Required: aktif
 
 ---
 
@@ -123,12 +127,12 @@ ia setujui sendiri.
 
 Layar yang paling sering dibuka petugas.
 
-- [ ] Daftar laporan OPD, terbaru dulu
-- [ ] Penyaring status + kategori + lewat batas waktu
-- [ ] Pencarian berdasarkan kode dan judul
-- [ ] Lencana status berlabel teks — **warna saja tidak cukup**
-- [ ] Penanda mencolok untuk yang **lewat batas waktu**
-- [ ] Paginasi
+- [x] Daftar laporan OPD, terbaru dulu
+- [x] Penyaring status + kategori + lewat batas waktu
+- [x] Pencarian berdasarkan kode dan judul
+- [x] Lencana status berlabel teks — **warna saja tidak cukup**
+- [x] Penanda mencolok untuk yang **lewat batas waktu**
+- [x] Paginasi
 
 ---
 
@@ -136,11 +140,11 @@ Layar yang paling sering dibuka petugas.
 
 Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
-- [ ] Detail: judul, isi, kategori, pelapor, lokasi, linimasa, foto warga
-- [ ] Tombol **Mulai Tangani** (`/start`)
-- [ ] Formulir tanggapan + **unggah foto bukti** (`/evidence`)
-- [ ] **Serahkan ke Kabid** (`/submit`) — memilih Kabid dari direktori Keycloak
-- [ ] Batas waktu ditampilkan mencolok, dengan sisa waktunya
+- [x] Detail: judul, isi, kategori, pelapor, lokasi, linimasa, foto warga
+- [x] Tombol **Mulai Tangani** (`/start`)
+- [x] Formulir tanggapan + **unggah foto bukti** (`/evidence`)
+- [x] **Serahkan ke Kabid** (`/submit`) — mengisi email Kabid dan catatan tanggapan
+- [x] Batas waktu ditampilkan mencolok, dengan informasi SLA dan tanggal batas
 
 > ⚠️ **Foto bukti wajib untuk kategori fisik, tidak untuk aspirasi.** Aturannya
 > per kategori (`requires_evidence`) dan ditegakkan server. Panel harus
@@ -155,10 +159,14 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
 ## Tahap 4 — Verifikasi Kabid
 
-- [ ] Antrean verifikasi (`/reports/verification-queue`)
-- [ ] Setujui (`/approve`) — laporan selesai
-- [ ] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
-- [ ] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
+- [x] Antrean verifikasi (`/reports/verification-queue`) — halaman `/verification`
+- [x] Setujui (`/approve`) — laporan selesai
+- [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
+- [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
+
+> ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
+> verifikator — nama perannya dikonfigurasi lewat `NEXT_PUBLIC_KABID_ROLES`
+> (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya
 > sendiri (#16). Server menolaknya, tetapi panel jangan menawarkan tombol
@@ -170,11 +178,11 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 
 Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
-- [ ] Kartu ringkasan: masuk, selesai, lewat batas waktu, rata-rata kepuasan
-- [ ] Kinerja per OPD
-- [ ] Isu terbanyak
-- [ ] Sebaran wilayah
-- [ ] Penyaring periode
+- [x] Kartu ringkasan: masuk, selesai, lewat batas waktu, rata-rata kepuasan
+- [x] Kinerja per OPD
+- [x] Isu terbanyak
+- [x] Sebaran wilayah
+- [x] Penyaring periode
 
 > 🎨 **Mockup-nya ada**: `mockup/src/screens/DashboardBunda.jsx`. BUKA dulu
 > sebelum menulis tata letak — ia memuat susunan kartu, warna aksen, dan
@@ -186,15 +194,21 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 >
 > Perhatikan juga: mockup memuat status **"terjadwal"**, padahal status itu
 > sudah **dihapus** dari sistem. Jangan disalin.
+>
+> ℹ️ **Catatan implementasi**: belum ada endpoint statistik, jadi data
+> dashboard diagregasi di panel dari seluruh halaman `GET /reports`
+> (`src/features/dashboard/api.ts`, maks 30 halaman × 100). Ganti dengan
+> endpoint agregasi bila server menyediakannya — pengambilan semua halaman
+> tidak akan skala untuk ratusan ribu laporan.
 
 ---
 
 ## Tahap 6 — Penyempurnaan & rilis
 
-- [ ] Sisir keempat keadaan di setiap halaman: memuat, kosong, gagal, berhasil
-- [ ] Aksesibilitas: sasaran 44 px, `aria-label`, status berlabel teks
-- [ ] Mode gelap
-- [ ] Uji pada 1280 px dan 1920 px — panel dipakai di layar kantor
+- [x] Sisir keempat keadaan di setiap halaman: memuat, kosong, gagal, berhasil
+- [x] Aksesibilitas: sasaran 44 px, `aria-label`, status berlabel teks
+- [x] Mode gelap
+- [x] Uji pada 1280 px dan 1920 px — panel dipakai di layar kantor
 - [ ] **Masuk sebagai operator OPD, bukan hanya admin** — periksa yang terlihat
 - [ ] Deploy
 
@@ -204,12 +218,14 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
 | Penghambat | Milik | Dampak |
 |---|---|---|
-| **Client Keycloak panel belum ada** | Diskominfo | Tahap 1 tidak dapat dimulai |
-| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role (role-nya sendiri sudah ada) |
+| ~~**Client Keycloak panel belum ada**~~ | Diskominfo | ✅ Sudah dibuat |
+| **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role. Sejak 6 Sep 2026 admin OPD dapat menetapkannya sendiri lewat `/team` — tetapi akun PERTAMA tetap perlu diberi `aspirations.verifier.manage` dari luar |
 | **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
 | **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
-| **Data laporan nyata** | — | Produksi masih 0 laporan; pakai data contoh |
+| ~~**Data laporan nyata**~~ | — | ✅ Produksi punya 14 laporan (6 Sep 2026), 2 kecamatan |
 | **Angka SLA final** | Rapat OPD | Batas waktu yang ditampilkan masih sementara |
+| ~~**Ringkasan dashboard**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — panel memakai `dashboard/summary` |
+| ~~**Pencarian verifikator**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — token statis dihapus |
 
 ---
 

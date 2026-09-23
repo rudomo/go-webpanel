@@ -1,0 +1,109 @@
+import { Suspense } from "react";
+import { Users, ShieldAlert } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { fetchOpdMembers } from "@/features/team/api";
+import { MemberTable } from "@/features/team/components/member-table";
+import { ErrorState } from "@/components/error-state";
+import { EmptyState } from "@/components/empty-state";
+import { RetryButton } from "@/components/retry-button";
+import { TableLoadingState } from "@/components/loading-state";
+
+/**
+ * Kelola Pemeriksa — admin OPD menetapkan siapa yang boleh memverifikasi.
+ *
+ * ⚠️ **Ada supaya tim Nawasara tidak perlu menetapkannya untuk seluruh
+ * kabupaten.** Ponorogo punya 21 kecamatan dan puluhan OPD; bila setiap mutasi,
+ * pensiun, dan rotasi jabatan menjadi tiket ke tim pusat, laporan menggantung
+ * selama menunggu — dan SLA-nya terus berjalan.
+ *
+ * ⚠️ **Selalu terbatas pada OPD petugas.** Server yang menentukannya lewat
+ * `MembershipResolver`, bukan parameter dari panel, jadi admin Dinas PU tidak
+ * dapat menyentuh pegawai Dinas Kesehatan.
+ *
+ * ⚠️ **TIDAK menautkan pegawai ke OPD.** Itu tetap milik admin Registry. Bila
+ * admin OPD dapat menarik siapa pun ke dalam OPD-nya, ia dapat menarik pegawai
+ * OPD lain — dan bersamanya seluruh laporan yang terlihat olehnya.
+ */
+async function TeamContent() {
+  const session = await auth();
+  const token = session?.accessToken;
+
+  if (!token) {
+    return (
+      <div className="text-center">
+        <ErrorState message="Sesi tidak valid atau telah berakhir. Silakan masuk kembali." />
+        <RetryButton />
+      </div>
+    );
+  }
+
+  let res;
+  try {
+    res = await fetchOpdMembers(token);
+  } catch (error) {
+    // 403 berarti akun ini bukan admin OPD. Dijelaskan apa adanya —
+    // menyembunyikannya sebagai galat umum membuat petugas mengira panelnya
+    // rusak, padahal halaman ini memang bukan untuknya.
+    const message = error instanceof Error ? error.message : "";
+    const forbidden = message.includes("403") || /akses|izin/i.test(message);
+
+    if (forbidden) {
+      return (
+        <EmptyState
+          icon={ShieldAlert}
+          title="Halaman ini untuk admin perangkat daerah"
+          description="Akun Anda belum diberi izin mengelola pemeriksa. Hubungi admin Nawasara bila ini seharusnya menjadi tugas Anda."
+        />
+      );
+    }
+
+    return (
+      <div className="text-center">
+        <ErrorState
+          message={message || "Gagal memuat daftar pegawai dari server."}
+        />
+        <RetryButton />
+      </div>
+    );
+  }
+
+  if (res.reason === "not_linked_to_opd") {
+    return (
+      <EmptyState
+        icon={ShieldAlert}
+        title="Akun Anda belum tertaut perangkat daerah"
+        description="Daftar pegawai disaring menurut OPD Anda, dan akun ini belum terhubung ke satu pun. Hubungi admin Registry untuk menautkannya."
+      />
+    );
+  }
+
+  if (res.data.length === 0) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="Belum ada pegawai di perangkat daerah ini"
+        description="Pegawai muncul di sini setelah admin Registry menautkannya ke OPD Anda."
+      />
+    );
+  }
+
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Pemeriksa dapat menyetujui atau menolak laporan yang sudah ditangani.
+        Setiap perangkat daerah sebaiknya punya lebih dari satu, agar
+        penyerahan tidak menggantung saat seseorang berhalangan.
+      </p>
+
+      <MemberTable members={res.data} token={token} />
+    </>
+  );
+}
+
+export default function TeamPage(props: Record<string, never>) {
+  return (
+    <Suspense fallback={<TableLoadingState />}>
+      <TeamContent {...props} />
+    </Suspense>
+  );
+}
