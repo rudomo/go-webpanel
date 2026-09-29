@@ -17,9 +17,18 @@ import type { ReportCategory } from "../types";
 
 type ReportFiltersProps = {
   categories: ReportCategory[];
+  /** Basis rute tempat filter dipakai — /reports atau /verification. */
+  basePath?: string;
+  /** Antrean verifikasi semua berstatus awaiting_verification, jadi
+      filter status tidak relevan di sana. */
+  showStatus?: boolean;
 };
 
-export function ReportFilters({ categories }: ReportFiltersProps) {
+export function ReportFilters({
+  categories,
+  basePath = "/reports",
+  showStatus = true,
+}: ReportFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -44,22 +53,22 @@ export function ReportFilters({ categories }: ReportFiltersProps) {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const query = createQueryString("search", search);
-    router.push(`/?${query}`);
+    router.push(`${basePath}?${query}`);
   };
 
   const handleStatusChange = (value: string) => {
     const query = createQueryString("status", value);
-    router.push(`/?${query}`);
+    router.push(`${basePath}?${query}`);
   };
 
   const handleCategoryChange = (value: string) => {
     const query = createQueryString("category", value);
-    router.push(`/?${query}`);
+    router.push(`${basePath}?${query}`);
   };
 
   const handleReset = () => {
     setSearch("");
-    router.push("/");
+    router.push(basePath);
   };
 
   const hasFilters =
@@ -85,19 +94,21 @@ export function ReportFilters({ categories }: ReportFiltersProps) {
       </form>
 
       <div className="flex items-center gap-2">
-        <Select value={status} onValueChange={handleStatusChange}>
-          <SelectTrigger className="h-11 w-[180px] rounded-xl" aria-label="Filter status">
-            <SelectValue placeholder="Semua Status" />
-          </SelectTrigger>
-          <SelectContent className="rounded-xl">
-            <SelectItem value="all">Semua Status</SelectItem>
-            {Object.entries(STATUS_LABEL).map(([key, label]) => (
-              <SelectItem key={key} value={key}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {showStatus && (
+          <Select value={status} onValueChange={handleStatusChange}>
+            <SelectTrigger className="h-11 w-[180px] rounded-xl" aria-label="Filter status">
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+              <SelectItem value="all">Semua Status</SelectItem>
+              {Object.entries(STATUS_LABEL).map(([key, label]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         {categories.length > 0 && (
           <Select value={category} onValueChange={handleCategoryChange}>

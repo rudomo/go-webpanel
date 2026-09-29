@@ -121,7 +121,7 @@ Komponen buatan sendiri masuk `src/components/`, bukan `components/ui/`.
 src/
 ├─ app/                    rute (App Router)
 │  ├─ (auth)/              halaman masuk (/login)
-│  ├─ (panel)/             setelah masuk: /, /reports/{code}, /verification, /dashboard
+│  ├─ (panel)/             setelah masuk: / → redirect /dashboard, /reports, /reports/{code}, /verification, /dashboard
 │  └─ api/                 route handler: auth/[...nextauth], auth/backchannel-logout, keycloak-users
 ├─ components/             komponen milik aplikasi
 │  └─ ui/                  shadcn — jangan taruh komponen sendiri di sini
@@ -144,8 +144,9 @@ src/
 
 **Nama folder fitur memakai istilah umum, bukan nama produk.** Fitur pelaporan
 bernama `reports` — sama dengan mobile dan paket servernya — meski labelnya di
-layar tetap "Lapor Bunda". Label mengikuti pimpinan dan bisa berganti; nama
-folder tidak boleh ikut, karena akan menyeret impor dan riwayat git.
+layar bisa berubah (kini "Panel Aduan"). Label mengikuti pimpinan dan bisa
+berganti; nama folder tidak boleh ikut, karena akan menyeret impor dan riwayat
+git.
 
 ---
 

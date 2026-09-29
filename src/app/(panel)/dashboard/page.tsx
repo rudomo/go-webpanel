@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Inbox } from 'lucide-react';
+import { Inbox, LayoutDashboard } from 'lucide-react';
 import { auth } from '@/lib/auth';
 import { ErrorState } from '@/components/error-state';
 import { EmptyState } from '@/components/empty-state';
@@ -69,7 +69,7 @@ async function DashboardContent({ searchParams }: PageProps) {
   if (data.total === 0) {
     return (
       <>
-        <PeriodToolbar period={period} />
+        <DashboardHero period={period} />
         <EmptyState icon={Inbox} title="Tidak ada laporan pada periode ini" description={`Belum ada laporan masuk pada ${periodLabel(period)}. Coba pilih periode lain.`} />
       </>
     );
@@ -77,7 +77,7 @@ async function DashboardContent({ searchParams }: PageProps) {
 
   return (
     <>
-      <PeriodToolbar period={period} />
+      <DashboardHero period={period} />
 
       <div className="space-y-4">
         <SummaryCards summary={data} />
@@ -102,17 +102,33 @@ async function DashboardContent({ searchParams }: PageProps) {
   );
 }
 
-// Penyaring periode terpisah agar bisa memakai useSearchParams dalam Suspense.
-function PeriodToolbar({ period }: { period: string }) {
+// Hero dashboard — penanda halaman sekaligus penampung penyaring periode.
+// Aksesori dekoratifnya hanya token warna, jadi ikut mode terang/gelap.
+function DashboardHero({ period }: { period: string }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          Periode: <span className="font-semibold text-foreground">{periodLabel(period)}</span>
-        </p>
+    <header className="relative mb-6 overflow-hidden rounded-2xl border bg-card shadow-xs">
+      {/* Glow lembut dari pojok — dekorasi murni, mengikuti token tema. */}
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-16 size-64 rounded-full bg-chart-2/10 blur-3xl" />
+
+      <div className="relative flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+            <LayoutDashboard className="size-3.5" aria-hidden="true" />
+            Ringkasan Kabupaten
+          </p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Dashboard Kabupaten
+          </h1>
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
+            Pantauan kinerja penanganan laporan pada periode{' '}
+            <span className="font-semibold text-foreground">{periodLabel(period)}</span>.
+          </p>
+        </div>
+
+        <PeriodFilter />
       </div>
-      <PeriodFilter />
-    </div>
+    </header>
   );
 }
 

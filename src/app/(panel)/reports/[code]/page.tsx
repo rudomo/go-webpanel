@@ -57,7 +57,7 @@ export default async function ReportDetailPage(props: PageProps) {
     <div className="space-y-6">
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="sm" className="gap-2 rounded-xl">
-          <Link href="/">
+          <Link href="/reports">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Kembali ke Laporan Masuk
           </Link>

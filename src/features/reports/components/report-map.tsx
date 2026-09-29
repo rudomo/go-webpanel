@@ -38,9 +38,9 @@ interface LeafletGlobal {
 const CUSTOM_MARKER_SVG = `
   <div style="width:36px;height:44px;position:relative">
     <svg viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.25))">
-      <path d="M18 0C8.059 0 0 8.059 0 18C0 31.5 18 44 18 44C18 44 36 31.5 36 18C36 8.059 27.941 0 18 0Z" fill="#0F766E"/>
+      <path d="M18 0C8.059 0 0 8.059 0 18C0 31.5 18 44 18 44C18 44 36 31.5 36 18C36 8.059 27.941 0 18 0Z" fill="#0D9488"/>
       <circle cx="18" cy="18" r="8" fill="white"/>
-      <circle cx="18" cy="18" r="5" fill="#0F766E"/>
+      <circle cx="18" cy="18" r="5" fill="#0D9488"/>
     </svg>
   </div>
 `;
@@ -51,20 +51,20 @@ const POPUP_STYLE = `
     border-radius: 12px;
     box-shadow: 0 4px 24px rgba(0,0,0,0.12);
     padding: 0;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #DEDDD7;
   }
   .leaflet-popup-content {
     margin: 12px 16px;
     font-family: inherit;
     font-size: 13px;
     line-height: 1.5;
-    color: #1E293B;
+    color: #1C2333;
   }
   .leaflet-popup-tip {
-    background: white;
+    background: #FAFAF7;
   }
   .leaflet-popup-close-button {
-    color: #64748B !important;
+    color: #6B7A96 !important;
   }
   .leaflet-map-pane, .leaflet-tile, .leaflet-marker-icon,
   .leaflet-marker-shadow, .leaflet-tile-pane, .leaflet-overlay-pane,
@@ -144,7 +144,7 @@ export function ReportMap({ latitude, longitude, address }: ReportMapProps) {
           popupAnchor: [0, -48],
         });
 
-        const popupContent = address ? `<div style="font-weight:600;margin-bottom:4px">Lokasi Kejadian</div><div style="color:#64748B">${address}</div>` : `<div style="font-weight:600">Lokasi Laporan</div>`;
+        const popupContent = address ? `<div style="font-weight:600;margin-bottom:4px">Lokasi Kejadian</div><div style="color:#6B7A96">${address}</div>` : `<div style="font-weight:600">Lokasi Laporan</div>`;
 
         L.marker([latitude!, longitude!], { icon }).addTo(map).bindPopup(popupContent, { maxWidth: 280 }).openPopup();
 

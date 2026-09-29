@@ -8,33 +8,73 @@ import {
 } from "lucide-react";
 import type { DashboardSummary } from "../types";
 
+// Tone per kartu memakai token tema (chart-*) supaya ikut mode terang/gelap —
+// bukan warna keras satu-set. Kartu yang menonjol tetap primary; yang lain
+// diberi warna pelengkap dari palet chart.
+const TONES = {
+  primary: {
+    icon: "bg-primary/10 text-primary",
+    glow: "from-primary/5",
+    ring: "hover:border-primary/30",
+  },
+  chart2: {
+    icon: "bg-chart-2/10 text-chart-2",
+    glow: "from-chart-2/5",
+    ring: "hover:border-chart-2/30",
+  },
+  chart3: {
+    icon: "bg-chart-3/10 text-chart-3",
+    glow: "from-chart-3/5",
+    ring: "hover:border-chart-3/30",
+  },
+  chart4: {
+    icon: "bg-chart-4/10 text-chart-4",
+    glow: "from-chart-4/5",
+    ring: "hover:border-chart-4/30",
+  },
+  destructive: {
+    icon: "bg-destructive/10 text-destructive",
+    glow: "from-destructive/5",
+    ring: "hover:border-destructive/30",
+  },
+} as const;
+
+type Tone = keyof typeof TONES;
+
 type CardProps = {
   icon: React.ComponentType<{ className?: string }>;
   value: string;
   label: string;
   sub?: React.ReactNode;
-  tone?: "primary" | "destructive";
+  tone?: Tone;
 };
 
 function SummaryCard({ icon: Icon, value, label, sub, tone = "primary" }: CardProps) {
+  const styles = TONES[tone];
+
   return (
-    <div className="rounded-2xl border bg-card p-4 shadow-xs">
-      <span
-        className={`flex size-9 items-center justify-center rounded-lg ${
-          tone === "destructive"
-            ? "bg-destructive/10 text-destructive"
-            : "bg-primary/10 text-primary"
-        }`}
-      >
-        <Icon className="size-[17px]" aria-hidden="true" />
-      </span>
-      <p className="mt-3 text-2xl font-extrabold tracking-tight">{value}</p>
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      {sub && (
-        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground/80">
-          {sub}
-        </p>
-      )}
+    <div
+      className={`group relative overflow-hidden rounded-2xl border bg-card p-5 shadow-xs transition-colors ${styles.ring}`}
+    >
+      {/* Pijar warna lembut di pojok — dekorasi, bukan penanda. */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 h-full bg-gradient-to-br ${styles.glow} to-transparent`}
+      />
+      <div className="relative">
+        <span
+          className={`flex size-10 items-center justify-center rounded-xl ${styles.icon}`}
+        >
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <p className="mt-3 text-2xl font-extrabold tracking-tight text-foreground">{value}</p>
+        <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+        {sub && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground/80">
+            {sub}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -67,12 +107,16 @@ export function SummaryCards({ summary }: { summary: DashboardSummary }) {
     );
 
   return (
-    <section aria-label="Ringkasan laporan" className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+    <section
+      aria-label="Ringkasan laporan"
+      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
+    >
       <SummaryCard
         icon={FileText}
         value={summary.total.toLocaleString("id-ID")}
         label="Laporan Masuk"
         sub={changeSub ?? "Periode terpilih"}
+        tone="primary"
       />
       <SummaryCard
         icon={CheckCircle2}
@@ -81,19 +125,21 @@ export function SummaryCards({ summary }: { summary: DashboardSummary }) {
         // Yang sedang berjalan disebut di sini, bukan sebagai kartu kelima:
         // ia hanya berarti bila disandingkan dengan yang sudah selesai.
         sub={`${resolvedPct}% dari total · ${summary.in_progress.toLocaleString("id-ID")} ditangani`}
+        tone="chart2"
       />
       <SummaryCard
         icon={Clock}
         value={summary.overdue.toLocaleString("id-ID")}
         label="Lewat Batas Waktu"
         sub={summary.overdue > 0 ? "Perlu perhatian" : "Semua terpantau"}
-        tone={summary.overdue > 0 ? "destructive" : "primary"}
+        tone={summary.overdue > 0 ? "destructive" : "chart3"}
       />
       <SummaryCard
         icon={Star}
         value={formatRating(summary.average_rating)}
         label="Rata-rata Kepuasan"
         sub="dari 5 bintang"
+        tone="chart4"
       />
     </section>
   );

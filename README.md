@@ -1,7 +1,7 @@
 # GO Web Panel
 
-Panel web untuk petugas OPD menangani laporan **Lapor Bunda** — bagian dari
-GO, super-apps warga Kabupaten Ponorogo.
+Panel Aduan — panel web untuk petugas OPD menangani laporan masyarakat,
+bagian dari GO, super-apps warga Kabupaten Ponorogo.
 
 Konvensi kode: [`AGENTS.md`](AGENTS.md). Baca sebelum menulis kode.
 

@@ -33,8 +33,19 @@ interface LeafletGlobal {
 const DEFAULT_CENTER: [number, number] = [-7.87, 111.467];
 const DEFAULT_ZOOM = 11;
 
+// Warna peta tidak ditulis keras — baca token tema (mengikuti mode
+// terang/gelap). Leaflet menerima nilai oklch() modern apa adanya.
+function themeColor(variable: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(variable)
+    .trim();
+  return value || fallback;
+}
+
 function popupHtml(name: string, total: number): string {
-  return `<div style="font-weight:600">Kec. ${name}</div><div style="color:#64748B;margin-top:2px">${total} laporan</div>`;
+  const muted = themeColor('--muted-foreground', '#6B7A96');
+  return `<div style="font-weight:600">Kec. ${name}</div><div style="color:${muted};margin-top:2px">${total} laporan</div>`;
 }
 
 /**
@@ -110,6 +121,11 @@ export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
         const max = Math.max(...points.map((p) => p.total), 0);
         const drawn: [number, number][] = [];
 
+        // Token tema dibaca sekali per inisialisasi peta; mode gelap/terang
+        // menciptakan ulang instance saat reload halaman.
+        const markerColor = themeColor('--chart-1', '#0D9488');
+        const markerFill = themeColor('--chart-2', '#2DD4BF');
+
         for (const point of points) {
           const wilayah = coords.get(point.district_code);
           // Kecamatan yang tidak dikenali master wilayah dilewati diam-diam:
@@ -122,9 +138,9 @@ export function DistributionMap({ points }: { points: DashboardMapPoint[] }) {
 
           L.circleMarker(latlng, {
             radius: radiusFor(point.total, max),
-            color: '#0F766E',
+            color: markerColor,
             weight: 2,
-            fillColor: '#14B8A6',
+            fillColor: markerFill,
             fillOpacity: 0.55,
           })
             .addTo(map)
@@ -214,7 +230,7 @@ export function DistributionMapSection({ points }: { points: DashboardMapPoint[]
       </div>
       <p className="mt-2 text-[11px] italic text-muted-foreground">
         Menampilkan {points.length.toLocaleString('id-ID')} laporan dengan koordinat dari{' '}
-        <Link href="/" className="underline hover:text-foreground">
+        <Link href="/reports" className="underline hover:text-foreground">
           Laporan Masuk
         </Link>
         .

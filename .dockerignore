@@ -1,0 +1,31 @@
+# Git
+.git
+.gitignore
+
+# Build hasil Next.js
+.next
+out
+tsconfig.tsbuildinfo
+
+# Dependensi
+node_modules
+
+# Env — jangan pernah ikut ke image (bisa bocor secret)
+.env
+.env.local
+.env.*.local
+.env.docker.example
+
+# Dokumentasi & artefak lokal
+docs
+example-page
+AGENTS.md
+CLAUDE.md
+README.md
+opencode.json
+*.md
+
+# Log & cache
+*.log
+npm-debug.log*
+.DS_Store

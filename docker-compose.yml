@@ -1,0 +1,34 @@
+# Kontainer panel — deploy lewat `docker compose up --build`
+#
+# Salin .env.docker.example ke .env di folder ini lalu isi nilainya.
+# Semua secret dipindah dari .env lokal (jangan di-commit).
+
+services:
+  webpanel:
+    build:
+      context: .
+      args:
+        # Ter-bake saat build (lihat next.config.ts) — ganti backend = rebuild
+        API_BASE_URL: ${API_BASE_URL:?isi API_BASE_URL di .env}
+        NEXT_PUBLIC_KABID_ROLES: ${NEXT_PUBLIC_KABID_ROLES:-kabid}
+    image: webpanel:latest
+    container_name: webpanel
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      # Auth (dibaca saat runtime oleh NextAuth + Keycloak)
+      AUTH_SECRET: ${AUTH_SECRET:?isi AUTH_SECRET di .env}
+      AUTH_KEYCLOAK_ID: ${AUTH_KEYCLOAK_ID:?isi AUTH_KEYCLOAK_ID di .env}
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?isi AUTH_KEYCLOAK_SECRET di .env}
+      AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:?isi AUTH_KEYCLOAK_ISSUER di .env}
+      # Selaraskan dengan nilai build agar server-side API pakai URL sama
+      API_BASE_URL: ${API_BASE_URL}
+      # Percaya host dari header proxy — wajib saat diakses via domain
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/login", ">/dev/null", "2>&1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

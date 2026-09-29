@@ -12,9 +12,9 @@ export default auth((req) => {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
 
-  // Sudah login, arahkan dari /login ke /
+  // Sudah login, arahkan dari /login ke dashboard.
   if (isOnLogin && isLoggedIn && !hasTokenError) {
-    return NextResponse.redirect(new URL("/", nextUrl));
+    return NextResponse.redirect(new URL("/dashboard", nextUrl));
   }
 
   // Belum login, halaman selain /login ditolak
@@ -26,5 +26,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api|theme-preview|_next/static|_next/image|favicon.ico).*)"],
 };

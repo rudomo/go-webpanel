@@ -31,9 +31,9 @@ export function Sidebar() {
     <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-sidebar text-sidebar-foreground">
       {/* Logo */}
       <div className="flex h-16 items-center gap-3 px-5">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-sidebar-primary/20 text-sidebar-primary text-sm font-bold tracking-tight">LB</div>
+        <div className="flex size-9 items-center justify-center rounded-xl bg-sidebar-primary/20 text-sidebar-primary text-sm font-bold tracking-tight">PA</div>
         <div className="leading-tight">
-          <span className="text-sm font-bold">Lapor Bunda</span>
+          <span className="text-sm font-bold">Panel Aduan</span>
           <span className="block text-[11px] font-medium text-sidebar-foreground/60">Panel OPD</span>
         </div>
       </div>

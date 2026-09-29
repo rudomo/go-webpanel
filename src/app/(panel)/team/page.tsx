@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/error-state";
 import { EmptyState } from "@/components/empty-state";
 import { RetryButton } from "@/components/retry-button";
 import { TableLoadingState } from "@/components/loading-state";
+import { PageHeader } from "@/components/page-header";
 
 /**
  * Kelola Pemeriksa — admin OPD menetapkan siapa yang boleh memverifikasi.
@@ -102,8 +103,14 @@ async function TeamContent() {
 
 export default function TeamPage(props: Record<string, never>) {
   return (
-    <Suspense fallback={<TableLoadingState />}>
-      <TeamContent {...props} />
-    </Suspense>
+    <>
+      <PageHeader
+        title="Kelola Pemeriksa"
+        subtitle="Tetapkan siapa yang boleh memverifikasi laporan di perangkat daerah Anda"
+      />
+      <Suspense fallback={<TableLoadingState />}>
+        <TeamContent {...props} />
+      </Suspense>
+    </>
   );
 }

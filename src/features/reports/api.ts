@@ -71,7 +71,7 @@ export async function fetchReportDetail(token: string, code: string) {
 
 export function fetchVerificationQueue(
   token: string,
-  params: { page?: number; per_page?: number } = {},
+  params: ReportListParams = {},
 ) {
   const query = toQuery(params);
   return api.get<PaginatedResponse<VerificationQueueItem>>(

@@ -105,9 +105,10 @@ Keterbatasan yang disengaja: daftar blokir back-channel logout hanya
 **in-memory** (`src/lib/logout-blocklist.ts`) — cukup untuk satu instance,
 bukan untuk clustered.
 
-### 4.2 Kotak masuk (`/`)
+### 4.2 Kotak masuk (`/reports`)
 
-Layar yang paling sering dibuka petugas.
+Layar yang paling sering dibuka petugas. Route `/` (root panel) meredirect ke
+`/dashboard` — harus sudah masuk; belum masuk diarahkan ke `/login`.
 
 | ID | Kebutuhan |
 |---|---|

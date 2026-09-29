@@ -1,0 +1,170 @@
+/* ============================================================
+   Tema baru: "Sage Warm" — pratinjau di /theme-preview
+   ------------------------------------------------------------
+   Filosofi: ramah mata untuk sesi panjang. Latar warm off-white
+   menggantikan pure white; aksen teal-sage menenangkan
+   menggantikan navy keras; dark mode menggunakan warm charcoal
+   bukan pitch-black.
+
+   Semua token di-scope pada .theme-preview sehingga AKTIF HANYA
+   di halaman demo. Saat tema disetujui, blok .theme-preview dan
+   .dark .theme-preview di bawah dipindah ke :root dan .dark di
+   src/app/globals.css.
+   ============================================================ */
+
+/* ——— LIGHT MODE ——— */
+.theme-preview {
+  color-scheme: light;
+
+  /* Latar: warm off-white — lebih lembut dari #FFFFFF, mengurangi
+     cahaya biru & kelelahan mata pada sesi panjang */
+  --background:        oklch(97.8% 0.005 90);   /* #F5F4EE — warm ivory */
+  --foreground:        oklch(20%   0.012 258);   /* #1C2333 — dark slate-blue */
+
+  /* Kartu: putih hangat, bukan pure white */
+  --card:              oklch(99%   0.004 90);    /* #FAFAF7 */
+  --card-foreground:   oklch(20%   0.012 258);
+
+  --popover:           oklch(99%   0.004 90);
+  --popover-foreground: oklch(20%  0.012 258);
+
+  /* Aksen utama: teal-sage — menenangkan, tidak agresif seperti biru */
+  --primary:           oklch(52%   0.12  172);   /* #0D9488 — teal-600 */
+  --primary-foreground: oklch(99%  0.004  90);   /* near-white */
+
+  /* Sekunder: warm stone */
+  --secondary:         oklch(93%   0.008  90);   /* #EAE9E3 — warm stone */
+  --secondary-foreground: oklch(30% 0.012 258);
+
+  /* Muted: sangat halus */
+  --muted:             oklch(95%   0.006  90);   /* #F0EFE9 */
+  --muted-foreground:  oklch(48%   0.014 258);   /* #6B7A96 */
+
+  /* Aksen hover: warm teal tint */
+  --accent:            oklch(94%   0.022 172);   /* #E6F4F2 */
+  --accent-foreground: oklch(30%   0.012 258);
+
+  /* Destruktif: rose merah yang jelas tapi tidak mencolok */
+  --destructive:       oklch(54%   0.20  22);    /* #C0392B */
+
+  /* Garis & input: warm cool gray */
+  --border:            oklch(89%   0.007  90);   /* #DED DDD7 */
+  --input:             oklch(89%   0.007  90);
+  --ring:              oklch(52%   0.12  172);   /* ikut primary teal */
+
+  /* Radius: sedikit lebih besar untuk kesan modern ramah */
+  --radius: 0.625rem;  /* 10px */
+
+  /* Palet data kategoris — jelas di atas background warm */
+  --chart-1: oklch(52%  0.12  172);  /* teal       — seri 1 */
+  --chart-2: oklch(60%  0.14  250);  /* cornflower — seri 2 */
+  --chart-3: oklch(68%  0.15   50);  /* amber      — seri 3 */
+  --chart-4: oklch(55%  0.13  330);  /* dusty-rose — seri 4 */
+  --chart-5: oklch(52%  0.11  140);  /* sage-green — seri 5 */
+
+  /* Sidebar: putih hangat, garis stone */
+  --sidebar:                   oklch(98.5% 0.004  90);
+  --sidebar-foreground:        oklch(35%   0.012 258);
+  --sidebar-primary:           oklch(52%   0.12  172);
+  --sidebar-primary-foreground: oklch(99%  0.004  90);
+  --sidebar-accent:            oklch(94%   0.022 172);
+  --sidebar-accent-foreground: oklch(25%   0.012 258);
+  --sidebar-border:            oklch(89%   0.007  90);
+  --sidebar-ring:              oklch(52%   0.12  172);
+
+  /* Tipografi — next/font menyuntik var(--font-source-sans) &
+     var(--font-lexend). Alihkan var yang dikompilasi globals.css. */
+  --font-jakarta: var(--font-source-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-source-sans), system-ui, -apple-system, sans-serif;
+  font-size: 15px;           /* sedikit lebih besar dari 14px default */
+  line-height: 1.6;
+}
+
+/* Heading: Lexend — dirancang untuk keterbacaan rendah-stres */
+.theme-preview :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-lexend), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+/* font-heading utility */
+.theme-preview .font-heading {
+  font-family: var(--font-lexend), system-ui, sans-serif;
+}
+
+/* Kode & mono */
+.theme-preview .font-mono,
+.theme-preview code {
+  font-feature-settings: "tnum" 1, "kern" 0;
+}
+
+/* ——— DARK MODE ——— */
+.dark .theme-preview {
+  color-scheme: dark;
+
+  /* Latar: warm charcoal — bukan pitch-black, bukan blue-navy keras.
+     Kesan "kantor malam" yang nyaman dan tidak menyilaukan. */
+  --background:        oklch(16%   0.010  258);  /* #1A1D26 warm charcoal */
+  --foreground:        oklch(91%   0.008   90);  /* #E4E3DB warm ivory */
+
+  --card:              oklch(20%   0.010  258);  /* #22263A */
+  --card-foreground:   oklch(91%   0.008   90);
+
+  --popover:           oklch(20%   0.010  258);
+  --popover-foreground: oklch(91%  0.008   90);
+
+  /* Primary: teal lebih cerah di dark */
+  --primary:           oklch(68%   0.14  172);   /* #2DD4BF teal-400 */
+  --primary-foreground: oklch(12%  0.010  172);  /* near-black on teal */
+
+  --secondary:         oklch(26%   0.010  258);  /* #2E3346 */
+  --secondary-foreground: oklch(85% 0.008   90);
+
+  --muted:             oklch(23%   0.010  258);  /* #292D3D */
+  --muted-foreground:  oklch(62%   0.010  258);  /* #8892A6 */
+
+  --accent:            oklch(28%   0.040  172);  /* teal tint di dark */
+  --accent-foreground: oklch(88%   0.008   90);
+
+  --destructive:       oklch(62%   0.20    22);  /* #E05252 */
+
+  --border:            oklch(30%   0.010  258 / 0.65);
+  --input:             oklch(30%   0.010  258 / 0.70);
+  --ring:              oklch(68%   0.14  172);   /* ikut primary teal */
+
+  /* Palet data dark — lebih cerah agar terbaca */
+  --chart-1: oklch(68%  0.14  172);   /* teal-400 */
+  --chart-2: oklch(68%  0.16  250);   /* cornflower-400 */
+  --chart-3: oklch(78%  0.16   50);   /* amber-300 */
+  --chart-4: oklch(68%  0.15  330);   /* rose-400 */
+  --chart-5: oklch(66%  0.13  140);   /* sage-400 */
+
+  /* Sidebar dark */
+  --sidebar:                   oklch(14%   0.010  258);  /* lebih gelap dari halaman */
+  --sidebar-foreground:        oklch(75%   0.008   90);
+  --sidebar-primary:           oklch(68%   0.14  172);
+  --sidebar-primary-foreground: oklch(12%  0.010  172);
+  --sidebar-accent:            oklch(20%   0.040  172);
+  --sidebar-accent-foreground: oklch(88%   0.008   90);
+  --sidebar-border:            oklch(28%   0.010  258 / 0.60);
+  --sidebar-ring:              oklch(68%   0.14  172);
+}
+
+/* ——— MIKRO-ANIMASI: subtle, respects reduced-motion ——— */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-preview .card,
+  .theme-preview [data-slot="card"] {
+    transition: box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .theme-preview .card:hover,
+  .theme-preview [data-slot="card"]:hover {
+    box-shadow: 0 4px 16px oklch(0% 0 0 / 0.08);
+    transform: translateY(-1px);
+  }
+
+  .dark .theme-preview .card:hover,
+  .dark .theme-preview [data-slot="card"]:hover {
+    box-shadow: 0 4px 20px oklch(0% 0 0 / 0.30);
+  }
+}

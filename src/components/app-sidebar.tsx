@@ -8,6 +8,7 @@ import { Inbox, ClipboardCheck, LayoutDashboard, LogOut, ShieldCheck, Users } fr
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 type NavItem = {
   title: string;
@@ -19,8 +20,15 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
+    // Dashboard adalah halaman awal setelah masuk — taruh paling atas supaya
+    // petugas langsung melihat pantauan ringkas sebelum masuk ke daftar.
+    title: 'Dashboard',
+    url: '/dashboard',
+    icon: LayoutDashboard,
+  },
+  {
     title: 'Laporan Masuk',
-    url: '/',
+    url: '/reports',
     icon: Inbox,
   },
   {
@@ -31,11 +39,6 @@ const navItems: NavItem[] = [
     url: '/verification',
     icon: ClipboardCheck,
     queueOnly: true,
-  },
-  {
-    title: 'Dashboard',
-    url: '/dashboard',
-    icon: LayoutDashboard,
   },
   {
     // ⚠️ TIDAK disembunyikan menurut izin, berbeda dari menu Verifikasi.
@@ -73,15 +76,15 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
   const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
 
   return (
-    <Sidebar className="top-(--header-height) h-[calc(100svh-var(--header-height))]!" {...props}>
+    <Sidebar {...props}>
       <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="hover:bg-sidebar-accent/50">
-              <Link href="/">
-                <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground font-bold tracking-tight shadow-sm">LB</div>
+              <Link href="/dashboard">
+                <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground font-bold tracking-tight shadow-sm">PA</div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-bold">Lapor Bunda</span>
+                  <span className="truncate font-bold">Panel Aduan</span>
                   <span className="truncate text-xs text-sidebar-foreground/70">Panel OPD Ponorogo</span>
                 </div>
               </Link>
@@ -131,33 +134,39 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
       <SidebarFooter className="border-t border-sidebar-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground rounded-xl">
-                  <Avatar className="h-8 w-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-xs">OP</AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">{userName}</span>
-                    <span className="truncate text-xs text-sidebar-foreground/70">{userEmail}</span>
-                  </div>
-                  <ShieldCheck className="ml-auto size-4 text-sidebar-primary" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-xl" side="right" align="end" sideOffset={4}>
-                <DropdownMenuLabel className="font-normal p-3">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-semibold leading-none">{userName}</p>
-                    <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/login' })} className="text-destructive focus:text-destructive cursor-pointer">
-                  <LogOut className="size-4 mr-2" />
-                  Keluar
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-sidebar-border px-1.5 py-1.5">
+              <ThemeToggle />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton
+                    size="lg"
+                    className="flex-1 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground rounded-xl"
+                  >
+                    <Avatar className="h-8 w-8 rounded-lg">
+                      <AvatarFallback className="rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-xs">OP</AvatarFallback>
+                    </Avatar>
+                    <div className="grid flex-1 text-left text-sm leading-tight">
+                      <span className="truncate font-semibold">{userName}</span>
+                      <span className="truncate text-xs text-sidebar-foreground/70">{userEmail}</span>
+                    </div>
+                    <ShieldCheck className="ml-auto size-4 text-sidebar-primary" />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-xl" side="right" align="end" sideOffset={4}>
+                  <DropdownMenuLabel className="font-normal p-3">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-semibold leading-none">{userName}</p>
+                      <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/login' })} className="text-destructive focus:text-destructive cursor-pointer">
+                    <LogOut className="size-4 mr-2" />
+                    Keluar
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

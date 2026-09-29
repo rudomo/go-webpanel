@@ -29,7 +29,7 @@ Komponen yang dipakai:
 |---|---|
 | Kerangka | Next.js 16 (App Router), React 19, TypeScript strict |
 | Masuk | NextAuth v5, provider Keycloak |
-| Tampilan | Tailwind CSS 4, shadcn/ui (radix-nova), ikon Lucide, font Plus_Jakarta_Sans |
+| Tampilan | Tailwind CSS 4, shadcn/ui (radix-nova), ikon Lucide, font Source Sans 3 + Lexend |
 | Grafik | recharts |
 | Notifikasi | sonner |
 | Tema | next-themes (mode gelap, token CSS) |
@@ -128,8 +128,9 @@ petugas buka halaman │                    │                     │
   `middleware.ts`.
 - Matcher mengecualikan `/api`, `_next/*`, `favicon.ico` — route handler
   seperti `backchannel-logout` tetap terbuka tanpa auth.
-- Belum masuk → diarahkan ke `/login`; sudah masuk di `/login` → ke `/`;
-  `RefreshAccessTokenError` → paksa ke `/login`.
+- Belum masuk → diarahkan ke `/login`; sudah masuk di `/login` → ke `/dashboard`;
+  `RefreshAccessTokenError` → paksa ke `/login`. Daftar laporan tidak lagi di
+  root — route `/` meredirect ke `/dashboard`, kotak masuk ada di `/reports`.
 
 ---
 
@@ -192,10 +193,11 @@ src/app/
 ├─ (auth)/
 │  └─ login/                  halaman masuk (pages.signIn = /login)
 ├─ (panel)/                   grup ber-gerbang (proxy.ts)
-│  ├─ layout.tsx              shell: SiteHeader + AppSidebar + badge antrean
-│  ├─ page.tsx                kotak masuk (/)
+│  ├─ layout.tsx              shell: AppSidebar + trigger menu mobile + badge antrean
+│  ├─ page.tsx                root (/) — meredirect ke /dashboard
+│  ├─ reports/page.tsx        kotak masuk (/reports) — judul via PageHeader
 │  ├─ reports/[code]/         detail & tindak lanjut
-│  ├─ verifikasi/             antrean verifikasi Kabid
+│  ├─ verification/           antrean verifikasi Kabid
 │  └─ dashboard/              dashboard kabupaten
 └─ api/
    ├─ auth/[...nextauth]/     handler NextAuth
@@ -269,10 +271,12 @@ panel tidak menampilkan tombol yang pasti ditolak server.
   komponen aplikasi di `src/components/`.
 - Komponen keadaan bersama: `LoadingState`, `EmptyState`, `ErrorState`
   (wajib disertai `RetryButton`), `SessionProvider`, `ThemeProvider`.
-- Tema: token CSS di `src/app/globals.css` (palet marun + emas), mode gelap
-  `next-themes`, font Plus_Jakarta_Sans.
-- Shell: `SiteHeader` + `AppSidebar` (grup navigasi, item verifikasi
-  ber-badge antrean) + `SidebarInset`.
+- Tema: token CSS di `src/app/globals.css` (tema Sage Warm, terang + gelap
+  `next-themes`), font Source Sans 3 (isi) + Lexend (judul).
+- Shell: `AppSidebar` (grup navigasi, item verifikasi ber-badge antrean) +
+  `SidebarInset` + `PageHeader` (judul halaman di dalam konten — pengganti
+  topbar yang dihapus). Tanpa `SiteHeader`/topbar; di layar kecil, menu dibuka
+  lewat `SidebarTrigger` yang disediakan layout.
 
 ---
 
