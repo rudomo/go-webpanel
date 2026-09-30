@@ -113,41 +113,51 @@ export function rejectReport(token: string, code: string, reason: string) {
   );
 }
 
+/**
+ * Unggah foto bukti penanganan.
+ *
+ * ⚠️ Lewat route handler panel (`/api/reports/{code}/evidence`), bukan lewat
+ * rewrite transparan. Rewrite memutus koneksi pada unggahan besar dan petugas
+ * hanya melihat "Failed to proxy … socket hang up" — tanpa status, tanpa pesan
+ * server. Route handler memakai token sesi di sisi server, jadi token pun
+ * tidak perlu ikut ke browser.
+ */
 export async function uploadEvidence(
-  token: string,
   code: string,
   file: File,
   caption?: string,
-) {
+): Promise<ReportDetail | null> {
   const form = new FormData();
   form.append("photo", file);
   if (caption) form.append("caption", caption);
 
-  // Client: path relatif via rewrite (hindari CORS). Server: URL penuh.
-  const isClient = typeof window !== "undefined";
-  const base = isClient ? "" : (process.env.API_BASE_URL ?? "http://localhost:8000");
+  const res = await fetch(`/api/reports/${encodeURIComponent(code)}/evidence`, {
+    method: "POST",
+    body: form,
+  });
 
-  const res = await fetch(
-    `${base}/api/v1/staff/aspirations/reports/${encodeURIComponent(code)}/evidence`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    },
-  );
+  const text = await res.text().catch(() => "");
 
   if (!res.ok) {
-    // Body error sering berbentuk JSON ({"message": "..."}) — tampilkan
-    // `message`-nya, bukan teks mentah/HMTL. Setara dengan api client.
-    const text = await res.text().catch(() => "");
-    let message = text;
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed && typeof parsed.message === "string") message = parsed.message;
-    } catch {
-      // bukan JSON — biarkan teks mentah
-    }
-    throw new Error(message || `Unggah gagal (${res.status})`);
+    throw new Error(messageFrom(text) ?? `Unggah gagal (${res.status})`);
+  }
+
+  // Server menjawab laporan yang sudah terisi foto barunya, jadi URL foto
+  // bukti yang baru dapat dibuka petugas dari sini.
+  try {
+    const parsed = JSON.parse(text) as { data?: ReportDetail };
+    return parsed.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function messageFrom(text: string): string | null {
+  try {
+    const parsed = JSON.parse(text) as { message?: string; error?: { message?: string } };
+    return parsed?.error?.message ?? parsed?.message ?? null;
+  } catch {
+    return text.trim() || null;
   }
 }
 

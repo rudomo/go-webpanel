@@ -7,6 +7,7 @@ declare module "next-auth" {
     user: {
       id: string;
       roles: string[];
+      preferredUsername?: string;
     } & DefaultSession["user"];
   }
 }
@@ -18,6 +19,7 @@ declare module "next-auth/jwt" {
     expiresAt?: number;
     roles?: string[];
     kcUserId?: string;
+    preferredUsername?: string;
     sid?: string;
     error?: string;
   }

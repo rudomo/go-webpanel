@@ -82,6 +82,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               ?.roles ?? []),
           ];
           token.kcUserId = atPayload.sub;
+          token.preferredUsername = atPayload.preferred_username; // Assume preferred_username is NIP
         } catch {
           token.roles = [];
         }
@@ -120,6 +121,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user) {
         session.user.id = token.kcUserId ?? "";
         session.user.roles = token.roles ?? [];
+        session.user.preferredUsername = token.preferredUsername;
       }
       return session;
     },

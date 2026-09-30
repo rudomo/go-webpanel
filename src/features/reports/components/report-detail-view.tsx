@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ReportDetail, STATUS_LABEL } from '../types';
+import { ReportDetail, ReportPhoto, STATUS_LABEL } from '../types';
 import { startReport, uploadEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
+import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCircle2, Undo2 } from 'lucide-react';
+import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCircle2, Undo2, X } from 'lucide-react';
 import { ReportPhotos } from './report-photos';
 import { ReportTimeline } from './report-timeline';
 import { ReportMap } from './report-map';
@@ -36,11 +37,13 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
   const [submitNote, setSubmitNote] = useState('');
   const [validator, setValidator] = useState<Verifier | null>(null);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
+  const [uploadedEvidence, setUploadedEvidence] = useState<ReportPhoto | null>(null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
 
   const statusLabel = STATUS_LABEL[report.status] ?? report.status;
   const requiresEvidence = report.category?.requires_evidence ?? false;
   const hasTimeline = (report.timeline?.length ?? 0) > 0;
-  const showPicPhotos = report.status === 'awaiting_verification' || report.status === 'resolved';
+  const showPicPhotos = report.status === 'awaiting_verification' || report.status === 'resolved' || report.status === 'in_progress';
 
   // Opsi B: Ijinkan verifikasi jika user adalah verifikator yang ditunjuk di laporan
   const isAssignedVerifier = Boolean(report.verifier_name) && Boolean(viewerName) && report.verifier_name === viewerName;
@@ -59,6 +62,33 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
     }
   };
 
+  const handlePickPhoto = async (picked: File | null) => {
+    setUploadedEvidence(null);
+
+    if (!picked) {
+      setEvidenceFile(null);
+      return;
+    }
+
+    setPreparingPhoto(true);
+    try {
+      const { file, note } = await prepareEvidencePhoto(picked);
+
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setEvidenceFile(null);
+        toast.error(`Ukuran foto ${mb(file.size)} melebihi batas ${mb(MAX_UPLOAD_BYTES)}.`);
+        return;
+      }
+
+      setEvidenceFile(file);
+      if (note) toast.success(note);
+    } catch {
+      setEvidenceFile(picked);
+    } finally {
+      setPreparingPhoto(false);
+    }
+  };
+
   const handleSubmitToValidator = async (e: React.FormEvent) => {
     e.preventDefault();
     if (requiresEvidence && !evidenceFile) {
@@ -73,14 +103,22 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
     try {
       setLoading(true);
       if (evidenceFile) {
-        // Best-effort: MinIO bisa belum tersedia, dan server tetap penjaga
-        // aturan. Unggah gagal tidak menghadang serah-terima.
+        // ⚠️ Gagal unggah MEMBATALKAN serah-terima — bukan diteruskan. Foto
+        // bukti adalah satu-satunya barang yang dilihat Kabid; laporan yang
+        // masuk antrean tanpa bukti membuat Kabid memeriksa kosong, dan petugas
+        // baru tahu setelah verifikasi selesai.
+        let updated: Awaited<ReturnType<typeof uploadEvidence>> = null;
         try {
-          await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
+          updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
         } catch (uploadError) {
-          toast.warning(uploadError instanceof Error ? `${uploadError.message} — dilanjutkan tanpa foto.` : 'Foto bukti gagal diunggah — dilanjutkan tanpa foto.');
+          setUploadedEvidence(null);
+          const reason = uploadError instanceof Error ? uploadError.message : 'tidak diketahui';
+          throw new Error(`Foto bukti gagal diunggah (${reason}). Laporan belum diserahkan.`);
         }
+        const evidencePhotos = (updated?.photos ?? []).filter((photo) => photo.kind === 'evidence' && photo.url);
+        setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
       }
+
       await submitReport(token, report.code, {
         verifier_id: validator.id,
       });
@@ -103,6 +141,33 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
       <div className={hasTimeline ? 'grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6' : 'space-y-6'}>
         {/* Kolom kiri — urutan tampil 1 sampai 8 */}
         <div className="space-y-6">
+          {/* 0. Konfirmasi unggah — modal menutup sendiri setelah serah-terima,
+              jadi tautan fotonya(dictai) di sini agar tidak hilang. */}
+          {uploadedEvidence?.url && (
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 shadow-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">Foto bukti penanganan berhasil diunggah</p>
+                <a
+                  href={uploadedEvidence.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block truncate font-mono text-xs text-emerald-800 underline underline-offset-2 dark:text-emerald-300"
+                  title={uploadedEvidence.url}
+                >
+                  {uploadedEvidence.url}
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUploadedEvidence(null)}
+                className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900"
+                aria-label="Tutup konfirmasi unggah foto bukti"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {/* 1. Kartu Informasi Utama */}
           <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
@@ -248,8 +313,36 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
             )}
             <div className="space-y-2">
               <Label htmlFor="modal-photo">Foto Bukti Penanganan</Label>
-              <Input id="modal-photo" type="file" accept="image/*" onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)} className="rounded-xl cursor-pointer" />
+              <Input id="modal-photo" type="file" accept="image/*" disabled={preparingPhoto} onChange={(e) => void handlePickPhoto(e.target.files?.[0] ?? null)} className="rounded-xl cursor-pointer" />
+              {preparingPhoto && <p className="text-xs text-muted-foreground">Menyiapkan foto…</p>}
+              {evidenceFile && !preparingPhoto && (
+                <p className="text-xs text-muted-foreground">Siap diunggah: {evidenceFile.name} ({mb(evidenceFile.size)})</p>
+              )}
             </div>
+            {uploadedEvidence?.url && (
+              <div className="space-y-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950/40">
+                <p className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                  Foto bukti berhasil diunggah
+                </p>
+                <a href={uploadedEvidence.url} target="_blank" rel="noopener noreferrer" className="block">
+                  <img
+                    src={uploadedEvidence.url}
+                    alt="Foto bukti penanganan yang baru diunggah"
+                    className="h-32 w-full rounded-lg border bg-background object-cover"
+                  />
+                </a>
+                <a
+                  href={uploadedEvidence.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block truncate font-mono text-[11px] text-emerald-800 underline underline-offset-2 dark:text-emerald-300"
+                  title={uploadedEvidence.url}
+                >
+                  {uploadedEvidence.url}
+                </a>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="modal-caption">Keterangan Foto (Opsional)</Label>
               <Input id="modal-caption" placeholder="Contoh: Perbaikan jalan berlubang selesai..." value={evidenceCaption} onChange={(e) => setEvidenceCaption(e.target.value)} className="rounded-xl" />
@@ -266,7 +359,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
               <Button type="button" variant="outline" disabled={loading} onClick={() => setSubmitDialogOpen(false)} className="rounded-xl">
                 Batal
               </Button>
-              <Button type="submit" disabled={loading} className="rounded-xl">
+              <Button type="submit" disabled={loading || preparingPhoto} className="rounded-xl">
                 {loading ? 'Mengirim...' : 'Serahkan ke Kabid'}
               </Button>
             </DialogFooter>
