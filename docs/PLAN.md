@@ -165,7 +165,7 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 - [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
 
 > ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
-> verifikator — nama perannya dikonfigurasi lewat `NEXT_PUBLIC_KABID_ROLES`
+> verifikator — nama perannya dikonfigurasi lewat `KABID_ROLES`
 > (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya

@@ -253,7 +253,7 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 `src/lib/roles.ts`:
 
 - `canVerifyReports(roles)` benar jika salah satu peran ada di
-  `NEXT_PUBLIC_KABID_ROLES` (dipisah koma, bawaan `kabid`).
+  `KABID_ROLES` (dipisah koma, bawaan `kabid`).
 - Dipakai untuk gerbang: menu **Verifikasi** di bilah sisi, badge jumlah
   antrean (`layout (panel)`), dan aksi verifikasi di detail.
 - Peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran

@@ -19,12 +19,14 @@ COPY . .
 
 # API_BASE_URL dipakai rewrite next.config.ts yang ter-bake saat build
 # (bukan env runtime). Ubah backend = rebuild image.
+#
+# ⚠️ JANGAN pernah mengirim AUTH_SECRET atau AUTH_KEYCLOAK_SECRET sebagai
+# build arg. `output: standalone` meng-inline env server ke bundle saat build,
+# sehingga nilainya akan tertanam permanen di dalam image dan terekam di
+# metadata build — siapa pun yang menarik image itu bisa membacanya. Semua
+# secret hanya boleh masuk lewat env saat runtime.
 ARG API_BASE_URL
 ENV API_BASE_URL=$API_BASE_URL
-
-# NEXT_PUBLIC_* di-inline ke bundle client saat build
-ARG NEXT_PUBLIC_KABID_ROLES=kabid
-ENV NEXT_PUBLIC_KABID_ROLES=$NEXT_PUBLIC_KABID_ROLES
 
 RUN npm run build
 

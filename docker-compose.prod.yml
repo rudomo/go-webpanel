@@ -1,0 +1,76 @@
+# ============================================================
+# Produksi — menarik image dari GHCR, bukan build di server.
+#
+# Image dibangun otomatis oleh workflow GitHub Actions setiap kali
+# ada push ke branch `main`, lalu di-push ke:
+#   ghcr.io/pringgojs/go-webpanel:main
+#
+# ⚠️ Ganti backend = rebuild. `API_BASE_URL` ter-bake ke image (lihat
+#    next.config.ts). Mengeditnya di .env server TIDAK berpengaruh;
+#    ubah Actions Variable, lalu push ulang ke `main`.
+#
+# Docs lengkap: docs/DEPLOY.md
+# ============================================================
+
+services:
+  webpanel:
+    # Tanpa `build:` — server menarik image yang sudah jadi.
+    # IMAGE_TAG untuk mengunci versi tertentu (lihat bagian Rollback).
+    image: ghcr.io/pringgojs/go-webpanel:${IMAGE_TAG:-main}
+    pull_policy: always
+    container_name: godash-webpanel
+    restart: unless-stopped
+
+    # ⚠️ Bind ke 127.0.0.1, BUKAN 0.0.0.0.
+    #
+    # cloudflared berjalan di host (di luar compose) dan menembak
+    # http://127.0.0.1:8300. Kalau port ini dipetakan ke 0.0.0.0, panel
+    # bisa dijangkau siapa pun di jaringan — melewati Cloudflare Access,
+    # WAF, dan rate limit.
+    ports:
+      - "127.0.0.1:8300:3000"
+
+    # ⚠️ Tidak ada reverse proxy di depan: TLS, kompresi, dan cache aset
+    #    semuanya ditangani Cloudflare edge. Jangan menambahkan nginx tanpa
+    #    menaikkan `client_max_body_size` — batas unggah foto bukti di panel
+    #    adalah 2 MB (`src/features/reports/image.ts`), sedangkan nginx
+    #    menolak body di atas 1 MB dengan 413.
+
+    environment:
+      # Semuanya dibaca saat RUNTIME oleh server.js — aman diubah di
+      # server tanpa build ulang.
+      AUTH_SECRET: ${AUTH_SECRET:?isi AUTH_SECRET di .env}
+      AUTH_KEYCLOAK_ID: ${AUTH_KEYCLOAK_ID:?isi AUTH_KEYCLOAK_ID di .env}
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?isi AUTH_KEYCLOAK_SECRET di .env}
+      AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:?isi AUTH_KEYCLOAK_ISSUER di .env}
+
+      # ⚠️ WAJIB. Tanpa ini, Auth.js menyusun callback URL dari alamat
+      #    server itu sendiri — hasil pengujian di image standalone:
+      #
+      #      tanpa AUTH_URL → https://0.0.0.0:3000/api/auth/callback/keycloak
+      #      dengan AUTH_URL → https://godash.ponorogo.go.id/api/auth/callback/keycloak
+      #
+      #    Header `Host` dan `X-Forwarded-Host` dari cloudflared TIDAK
+      #    dihormati, jadi andalikannya sama sekali tidak berhasil — Keycloak
+      #    akan menolak karena redirect_uri tidak cocok, dan login berputar
+      #    tanpa henti. Nilai ini hanya mengubah asal auth, bukan membuat
+      #    panel bisa diakses publik: cloudflared tetap satu-satunya jalan
+      #    masuk karena port 8300 terikat ke 127.0.0.1.
+      AUTH_URL: ${AUTH_URL:?isi AUTH_URL di .env, contoh https://godash.ponorogo.go.id}
+
+      # Percaya header proxy. Cloudflared mengirim `X-Forwarded-Proto: https`.
+      AUTH_TRUST_HOST: "true"
+
+      # Peran pemeriksa (Kabid). Prefix `NEXT_PUBLIC_` sengaja TIDAK
+      # dipakai: nilainya akan ter-inline ke image dan mustahil diubah
+      # di server.
+      KABID_ROLES: ${KABID_ROLES:-kabid}
+
+    # ⚠️ Port 3000, bukan 8300. Pemeriksaan ini jalan DI DALAM container,
+    #    sedangkan pemetaan 8300 hanya berlaku di host.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/login >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3

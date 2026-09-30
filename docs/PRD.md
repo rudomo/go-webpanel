@@ -31,7 +31,7 @@ aturan yang sama karena melewati jalur yang sama.
 | **Inspektorat & pengawas** | Memantau kepatuhan SLA lintas-OPD lewat dashboard kabupaten |
 
 Peran verifikator tidak dikunci di kode — daftar peran Komidak di konfigurasi
-melalui `NEXT_PUBLIC_KABID_ROLES` (bawaan: `kabid`).
+melalui `KABID_ROLES` (bawaan: `kabid`).
 
 > ⚠️ **Bukan pengganti Nawasara.** Konfigurasi kebijakan, kelola kategori, dan
 > pemantauan untuk admin sudah ada di Nawasara (paket `nawasara/aspirations`,
@@ -140,7 +140,7 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | D2 | **Setujui** → memanggil `/approve` (catatan opsional); laporan selesai. |
 | D3 | **Kembalikan** → memanggil `/reject` dengan alasan wajib; laporan kembali ke petugas. |
 | D4 | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain. |
-| D5 | Menu, badge, dan semua tindakan verifikasi hanya muncul untuk peran Kabid (`canVerifyReports()`, peran dari `NEXT_PUBLIC_KABID_ROLES`). |
+| D5 | Menu, badge, dan semua tindakan verifikasi hanya muncul untuk peran Kabid (`canVerifyReports()`, peran dari `KABID_ROLES`). |
 | D6 | Pencarian pemeriksa memakai `GET /staff/aspirations/verifiers` dengan token petugas — server yang menyaring menurut OPD, dan tidak ada token statis di panel. |
 
 ### 4.5 Dashboard kabupaten (`/dashboard`)

@@ -255,7 +255,7 @@ harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Foto bukti wajib untuk kategori fisik             | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                |
 | Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                           |
-| Verifikasi hanya untuk peran Kabid                | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `NEXT_PUBLIC_KABID_ROLES` (bawaan `kabid`) |
+| Verifikasi hanya untuk peran Kabid                | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `KABID_ROLES` (bawaan `kabid`) |
 | Laporan hanya terlihat OPD-nya                    | Jangan tampilkan penyaring OPD untuk operator                                                                                                   |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak

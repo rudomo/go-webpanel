@@ -10,12 +10,14 @@ services:
       args:
         # Ter-bake saat build (lihat next.config.ts) — ganti backend = rebuild
         API_BASE_URL: ${API_BASE_URL:?isi API_BASE_URL di .env}
-        NEXT_PUBLIC_KABID_ROLES: ${NEXT_PUBLIC_KABID_ROLES:-kabid}
     image: webpanel:latest
     container_name: webpanel
     restart: unless-stopped
     ports:
-      - "${PORT:-3000}:3000"
+      # Bind ke 127.0.0.1 saja: tanpa alasan panel perlu dijangkau langsung
+      # dari jaringan. Pakai reverse proxy atau SSH tunnel bila perlu akses
+      # dari mesin lain saat pengembangan.
+      - "127.0.0.1:${PORT:-3000}:3000"
     environment:
       # Auth (dibaca saat runtime oleh NextAuth + Keycloak)
       AUTH_SECRET: ${AUTH_SECRET:?isi AUTH_SECRET di .env}
@@ -24,6 +26,9 @@ services:
       AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:?isi AUTH_KEYCLOAK_ISSUER di .env}
       # Selaraskan dengan nilai build agar server-side API pakai URL sama
       API_BASE_URL: ${API_BASE_URL}
+      # Peran pemeriksa — runtime, bukan build. Prefix NEXT_PUBLIC_ akan
+      # membuatnya ter-inline ke image dan tidak bisa diubah di server.
+      KABID_ROLES: ${KABID_ROLES:-kabid}
       # Percaya host dari header proxy — wajib saat diakses via domain
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
     healthcheck:

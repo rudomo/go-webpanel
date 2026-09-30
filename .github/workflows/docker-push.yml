@@ -1,0 +1,128 @@
+# ============================================================
+# Build image produksi → GitHub Container Registry (GHCR)
+#
+# HANYA berjalan saat ada push ke branch `main`, plus pemicu manual
+# (`workflow_dispatch`) untuk membangun ulang bila cache runner hilang.
+# Branch lain tidak pernah menghasilkan image.
+#
+# Docs: docs/DEPLOY.md
+# ============================================================
+
+name: Build & Push Image
+
+on:
+  push:
+    branches:
+      - main
+  # Jalankan manual dari tab Actions bila butuh build ulang tanpa push.
+  workflow_dispatch:
+
+# Dorong ke GHCR butuh izin menulis package. `contents: read` cukup
+# untuk checkout — jangan beri lebih.
+permissions:
+  contents: read
+  packages: write
+
+# Push beruntun tidak perlu antre: build yang belum selesai dibatalkan.
+concurrency:
+  group: docker-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ------------------------------------------------------------------
+  # Gerbang kualitas. Murah (~40 detik) dan mencegah image rusak
+  # ter-push ke registry — lalu terpakai produksi.
+  # ------------------------------------------------------------------
+  verify:
+    name: Lint & Typecheck
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependency
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+  # ------------------------------------------------------------------
+  # Build & push image.
+  # ------------------------------------------------------------------
+  build:
+    name: Build & Push
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Gagal di sini, bukan 15 menit setelah build berjalan dengan URL
+      # backend keliru. Kosong = image akan menembak backend default
+      # (`localhost:8000`) dan gagal saat jam-jam pertama dipakai.
+      - name: Pastikan Actions Variable terisi
+        run: |
+          if [ -z "${{ vars.API_BASE_URL }}" ]; then
+            echo "::error::Variabel API_BASE_URL kosong. Isi di" \
+              "Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+          echo "API_BASE_URL = ${{ vars.API_BASE_URL }}"
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login ke GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          # Token bawaan repository — tidak perlu membuat PAT.
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadata image
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # `:main` untuk tarik terbaru + `sha-<7>` agar versi lama
+          # masih bisa dipanggil saat rollback. Label `revision`
+          # memudahkan knows commit mana yang sedang jalan.
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=short
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Build & push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Server produksi umumnya amd64. Menambah arm64 memaksa emulasi
+          # QEMU dan build Next.js naik dari ~5 menit ke belasan menit.
+          platforms: linux/amd64
+          # Cache antar-build: layer `npm ci` dan `npm run build`.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            # Ter-bake saat build — satu-satunya nilai yang CI perlukan.
+            # JANGAN tambahkan AUTH_SECRET atau AUTH_KEYCLOAK_SECRET di
+            # sini: `output: standalone` meng-inline env server ke bundle
+            # saat build, sehingga nilainya akan tertanam permanen di image
+            # dan bisa dibaca siapa pun yang menariknya.
+            API_BASE_URL=${{ vars.API_BASE_URL }}

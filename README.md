@@ -51,6 +51,22 @@ Buka http://localhost:3000
 
 ---
 
+## Deploy
+
+Produksi berjalan lewat **GHCR**: GitHub Actions membangun image setiap kali
+ada push ke `main`, lalu server menariknya dengan `docker compose`. Server
+tidak pernah menjalankan `docker build`.
+
+Menyiapkan `godash` di belakang Cloudflare Tunnel (port `8300`, tanpa nginx),
+termasuk konfigurasi Keycloak, pembaruan, rollback, dan troubleshooting:
+
+> 📦 **[`docs/DEPLOY.md`](docs/DEPLOY.md)**
+
+Untuk pengembangan lokal dengan Docker, tetap pakai `docker-compose.yml`
+(`docker compose up --build`).
+
+---
+
 ## Dibangun dengan
 
 - **Next.js 16** (App Router) + **React 19**
