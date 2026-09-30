@@ -73,11 +73,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
         try {
           await uploadEvidence(token, report.code, evidenceFile, evidenceCaption);
         } catch (uploadError) {
-          toast.warning(
-            uploadError instanceof Error
-              ? `${uploadError.message} — dilanjutkan tanpa foto.`
-              : 'Foto bukti gagal diunggah — dilanjutkan tanpa foto.',
-          );
+          toast.warning(uploadError instanceof Error ? `${uploadError.message} — dilanjutkan tanpa foto.` : 'Foto bukti gagal diunggah — dilanjutkan tanpa foto.');
         }
       }
       await submitReport(token, report.code, {
@@ -150,7 +146,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
                 <User className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-xs text-muted-foreground font-medium">Pelapor</p>
-                  <p className="font-semibold text-foreground mt-0.5">{report.reporter_name ?? 'Warga Anonim'}</p>
+                  <p className="font-semibold text-foreground mt-0.5">{report.is_anonymous ? 'Anonim' : (report.reporter_name ?? 'Anonim')}</p>
                   {report.reporter_phone && <p className="text-xs text-muted-foreground">{report.reporter_phone}</p>}
                 </div>
               </div>
@@ -255,12 +251,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
             </div>
             <div className="space-y-2">
               <Label>Kepala Bidang (Kabid) Verifikator</Label>
-              <ValidatorSearch
-                value={validator}
-                token={token}
-                reportCode={report.code}
-                onChange={setValidator}
-              />
+              <ValidatorSearch value={validator} token={token} reportCode={report.code} onChange={setValidator} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="modal-note">Catatan Penanganan / Tanggapan</Label>
