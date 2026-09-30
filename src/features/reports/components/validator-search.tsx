@@ -60,7 +60,8 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
     try {
       setLoading(true);
       const res = await fetchVerifiers(token, q, reportCode);
-      setResults(res.data.slice(0, 10));
+      const filtered = res.data.filter((u) => u.opd_name !== null);
+      setResults(filtered.slice(0, 10));
       setReason(res.reason);
       setOpen(true);
     } catch {

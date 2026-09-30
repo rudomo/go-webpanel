@@ -22,10 +22,11 @@ type ReportDetailViewProps = {
   report: ReportDetail;
   token: string;
   viewerEmail: string | null;
+  viewerName: string | null;
   canVerify: boolean;
 };
 
-export function ReportDetailView({ report, token, viewerEmail, canVerify }: ReportDetailViewProps) {
+export function ReportDetailView({ report, token, viewerEmail, viewerName, canVerify }: ReportDetailViewProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -40,6 +41,10 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
   const requiresEvidence = report.category?.requires_evidence ?? false;
   const hasTimeline = (report.timeline?.length ?? 0) > 0;
   const showPicPhotos = report.status === 'awaiting_verification' || report.status === 'resolved';
+
+  // Opsi B: Ijinkan verifikasi jika user adalah verifikator yang ditunjuk di laporan
+  const isAssignedVerifier = Boolean(report.verifier_name) && Boolean(viewerName) && report.verifier_name === viewerName;
+  const effectiveCanVerify = canVerify || isAssignedVerifier;
 
   const handleStart = async () => {
     try {
@@ -195,7 +200,7 @@ export function ReportDetailView({ report, token, viewerEmail, canVerify }: Repo
           </div>
 
           {/* 4. Pemeriksaan Kabid — hanya saat menunggu verifikasi */}
-          {report.status === 'awaiting_verification' && canVerify && <VerificationSection report={report} token={token} viewerEmail={viewerEmail} />}
+          {report.status === 'awaiting_verification' && effectiveCanVerify && <VerificationSection report={report} token={token} viewerEmail={viewerEmail} />}
 
           {/* 5 & 6. Foto Laporan Warga + Foto Bukti Penanganan */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">

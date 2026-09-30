@@ -49,7 +49,7 @@ async function ReportDetailContent({ params }: PageProps) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
   }
 
-  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
+  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
 }
 
 export default async function ReportDetailPage(props: PageProps) {

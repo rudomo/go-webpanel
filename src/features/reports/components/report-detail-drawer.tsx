@@ -21,6 +21,7 @@ type ReportDetailDrawerProps = {
   report: ReportListItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  basePath?: string;
 };
 
 function formatDate(value: string | null): string {
@@ -35,7 +36,7 @@ function formatDate(value: string | null): string {
 
 // Isi drawer. Di-mount ulang (key={report.code}) setiap baris dibuka, jadi
 // state awal "memuat" benar tanpa setState sinkron di dalam effect.
-function DrawerBody({ report }: { report: ReportListItem }) {
+function DrawerBody({ report, basePath = '/reports' }: { report: ReportListItem; basePath?: string }) {
   const [detail, setDetail] = useState<ReportDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -157,7 +158,7 @@ function DrawerBody({ report }: { report: ReportListItem }) {
 
       <div className="border-t p-4">
         <Button asChild className="w-full gap-2 rounded-xl h-11">
-          <Link href={`/reports/${report.code}`}>
+          <Link href={`${basePath}/${report.code}`}>
             Lihat Detail Lengkap
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -167,11 +168,11 @@ function DrawerBody({ report }: { report: ReportListItem }) {
   );
 }
 
-export function ReportDetailDrawer({ report, open, onOpenChange }: ReportDetailDrawerProps) {
+export function ReportDetailDrawer({ report, open, onOpenChange, basePath }: ReportDetailDrawerProps) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent className="w-full sm:max-w-md h-screen">
-        {report && <DrawerBody key={report.code} report={report} />}
+        {report && <DrawerBody key={report.code} report={report} basePath={basePath} />}
       </DrawerContent>
     </Drawer>
   );

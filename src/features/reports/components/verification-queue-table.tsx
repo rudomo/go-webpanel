@@ -71,11 +71,11 @@ export function VerificationQueueTable({ items }: VerificationQueueTableProps) {
                 <TableRow
                   key={item.code}
                   className="cursor-pointer hover:bg-muted/30 transition-colors"
-                  onClick={() => router.push(`/reports/${encodeURIComponent(item.code)}`)}
+                  onClick={() => router.push(`/verification/${encodeURIComponent(item.code)}`)}
                 >
                   <TableCell className="font-mono font-medium">
                     <Link
-                      href={`/reports/${encodeURIComponent(item.code)}`}
+                      href={`/verification/${encodeURIComponent(item.code)}`}
                       onClick={(event) => event.stopPropagation()}
                       className="text-primary hover:underline font-semibold"
                     >
@@ -85,7 +85,7 @@ export function VerificationQueueTable({ items }: VerificationQueueTableProps) {
                   <TableCell>
                     <div className="space-y-1">
                       <Link
-                        href={`/reports/${encodeURIComponent(item.code)}`}
+                        href={`/verification/${encodeURIComponent(item.code)}`}
                         onClick={(event) => event.stopPropagation()}
                         className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1"
                       >
@@ -147,6 +147,7 @@ export function VerificationQueueTable({ items }: VerificationQueueTableProps) {
         onOpenChange={(open) => {
           if (!open) setActiveItem(null);
         }}
+        basePath="/verification"
       />
     </>
   );
