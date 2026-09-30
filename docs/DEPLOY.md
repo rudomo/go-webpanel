@@ -105,7 +105,7 @@ secret sama sekali.
 
 | Variabel | Dibaca saat | Disimpan di |
 |---|---|---|
-| `API_BASE_URL` | **Build** | Actions Variable (GitHub) |
+| `API_BASE_URL` | **Build *dan* runtime** | Actions Variable (GitHub) **dan** `.env` server — lihat di bawah |
 | `AUTH_SECRET` | Runtime | `.env` di server |
 | `AUTH_KEYCLOAK_ID` | Runtime | `.env` di server |
 | `AUTH_KEYCLOAK_SECRET` | Runtime | `.env` di server |
@@ -118,9 +118,42 @@ secret sama sekali.
 > `output: standalone` meng-inline environment server ke dalam bundle saat
 > build, sehingga nilainya tertanam permanen di dalam image dan bisa dibaca
 > siapa pun yang menariknya. Build arg juga terekam di metadata build.
-> Rahasia hanya boleh masuk lewat environment saat runtime.
+> Rahasia hanya boleh masuk lewat environment saat runtime. Karena itu
+> `docker-push.yml` hanya mengoper `API_BASE_URL` — yang bukan rahasia sama
+> sekali, hanya URL publik.
 
-### 1.3 Visibilitas package GHCR
+### 1.3 `API_BASE_URL` ada di dua tempat
+
+Ini satu-satunya nilai yang tidak punya satu alamat. Ia dipakai untuk dua hal
+yang berbeda, dan masing-masing dibaca pada saat berbeda:
+
+| Dipakai oleh | Dibaca saat | Sumber |
+|---|---|---|
+| Rewrite `next.config.ts` — request dari browser | **Build** | Build arg |
+| `src/lib/api.ts` + route evidence — fetch dari Server Component | **Runtime** | Environment container |
+
+Akibatnya nilai ini harus diisi **di dua tempat sekaligus**, dan keduanya
+harus identik:
+
+1. **GitHub Actions Variable** `API_BASE_URL`
+2. **`.env` di server** — sekaligus harus diteruskan lewat blok
+   `environment:` di `docker-compose.prod.yml`
+
+Mengubah hanya salah satunya menghasilkan gejala yang **menyesatkan karena
+tampak berhasil separuh**: login SSO tetap jalan, dashboard tetap tampil,
+tapi setiap halaman data kosong — karena fetch server menembak
+`http://localhost:8000` di dalam container, dan tidak ada apa pun yang
+listen di sana.
+
+Cek cepat setelah deploy:
+
+```bash
+docker exec godash-webpanel env | grep API_BASE_URL
+```
+
+Kalau kosong, inilah penyebabnya.
+
+### 1.4 Visibilitas package GHCR
 
 Repository ini **privat**, dan package GHCR mewarisi visibilitas itu — jadi
 image ikut privat dan server wajib login sebelum menariknya. (Visibilitas
@@ -229,7 +262,7 @@ pull_policy: always
 
 ### 2.3 Buat `.env`
 
-Lima nilai berikut **wajib**. Tanpa salah satu, `docker compose` berhenti dengan
+Enam nilai berikut **wajib**. Tanpa salah satu, `docker compose` berhenti dengan
 pesan yang menyebut nama variabelnya.
 
 ```bash
@@ -240,14 +273,20 @@ AUTH_SECRET=$(openssl rand -base64 32)
 
 sudo tee .env >/dev/null <<EOF
 AUTH_SECRET=$AUTH_SECRET
-AUTH_KEYCLOAK_ID=superapp-panel-dev
+AUTH_KEYCLOAK_ID=godash
 AUTH_KEYCLOAK_SECRET=GANTI_DARI_KEYCLOAK
 AUTH_KEYCLOAK_ISSUER=https://kisara.ponorogo.go.id/realms/asn-productions
 AUTH_URL=https://godash.ponorogo.go.id
+API_BASE_URL=https://nawasara.ponorogo.go.id
 EOF
 
 sudo chmod 600 .env      # memuat kunci enkripsi sesi
 ```
+
+> ⚠️ **`API_BASE_URL` harus sama persis** dengan Actions Variable di GitHub.
+> Kalau tidak, login tetap jalan tapi setiap halaman data kosong — karena
+> fetch server menembak `localhost:8000` di dalam container. Bagian
+> [1.3](#13-api_base_url-ada-di-dua-tempat) menjelaskan detailnya.
 
 Setelah `.env` terisi, variabel shell `AUTH_SECRET` boleh dilupakan.
 
@@ -257,11 +296,6 @@ Dua variabel opsional — sudah punya nilai bawaan, boleh dikosongkan:
 KABID_ROLES=kabid   # peran pemeriksa; bawaan sudah benar
 IMAGE_TAG=main      # isi sha-xxxxxxx HANYA saat rollback
 ```
-
-> ⚠️ **Jangan taruh `API_BASE_URL` di sini.** Nilai itu ter-bake ke dalam image
-> dan tidak ada di compose. Menaruhnya di `.env` hanya memberi kesan bisa
-> diubah, padahal diam-diam tidak berefek — lihat
-> [Ganti backend](#ganti-backend).
 
 > ⚠️ **`.env` tidak punya salinan di mana pun.** Kalau hilang atau server
 > dibangun ulang, `AUTH_SECRET` tidak bisa dipulihkan — dan mengubahnya
@@ -311,14 +345,36 @@ sudo systemctl restart cloudflared
 
 ⚠️ **Lupa bagian ini = login tidak akan pernah berhasil.**
 
-Di admin Keycloak → realm `asn-productions` → Clients → `superapp-panel-dev`
+Di admin Keycloak → realm `asn-productions` → Clients → **godash**
 → **Settings**:
 
 | Pengaturan | Nilai |
 |---|---|
 | Valid redirect URIs | `https://godash.ponorogo.go.id/api/auth/callback/keycloak` |
-| Valid post logout redirect URIs | `https://godash.ponorogo.go.id/login` |
+| Valid post logout redirect URIs | `https://godash.ponorogo.go.id/*` |
 | Web origins | `https://godash.ponorogo.go.id` |
+| Client type | **Confidential** (bukan Public) |
+
+> ⚠️ **Path callback tetap `keycloak`, bukan `godash`.**
+> Client ID Anda adalah `godash`, tapi path redirect-nya tetap berakhir di
+> `keycloak`. Itu bukan salah ketik — provider `Keycloak()` di
+> `src/lib/auth.ts` memakai `id: "keycloak"` yang hardcoded di next-auth,
+> dan Auth.js menyusun callback dari **provider ID**, bukan client ID.
+> Mendaftarkan `.../callback/godash` akan selalu ditolak, dan menggantinya
+> tidak akan memperbaiki apa pun.
+>
+> Untuk memastikan nilai yang benar-benar dikirim, cek langsung ke panel:
+>
+> ```bash
+> curl -s http://127.0.0.1:8300/api/auth/providers | grep -o '"callbackUrl":"[^"]*"'
+> ```
+>
+> Kalau `localhost` muncul di sini, daftar di Keycloak juga harus
+> `http://localhost:PORT/api/auth/callback/keycloak`.
+
+> ⚠️ **Client secret harus milik client `godash`.** Client ID yang berbeda
+> berarti secret yang berbeda; secret dari client lama akan ditolak
+> `invalid_client` saat tukar token.
 
 Dan di tab **Advanced → Logout**:
 
@@ -393,23 +449,58 @@ Untuk kembali ke versi terbaru, hapus baris `IMAGE_TAG` dari `.env`.
 
 ## Ganti backend
 
-⚠️ **`API_BASE_URL` ter-bake ke dalam image.** `next.config.ts` membacanya saat
-`next build` untuk menulis aturan rewrite, jadi mengubahnya di `.env` server
-**tidak berpengaruh sama sekali**.
+⚠️ **`API_BASE_URL` ada di dua tempat** — [Bagian 1.3](#13-api_base_url-ada-di-dua-tempat)
+menjelaskan kenapa. Mengubah hanya satu tidak cukup, dan gejalanya menyesatkan
+karena tampak berhasil separuh.
 
 Kalau backend berganti:
 
-1. Buka **Settings → Secrets and variables → Actions → Variables**.
-2. Ubah `API_BASE_URL`.
-3. **Commit apa pun ke `main`** agar workflow berjalan lagi.
-4. Tunggu workflow hijau, lalu `docker compose pull && up -d` di server.
+1. Ubah `API_BASE_URL` di **`.env` server**.
+2. Ubah `API_BASE_URL` di **Settings → Secrets and variables → Actions → Variables**.
+3. **Commit apa pun ke `main`** agar workflow membangun image baru.
+4. Tunggu workflow hijau, lalu di server:
 
-Ini satu-satunya langkah yang-Ultimately perluCCNGC tidak bisa dilakukan hanya
-dengan mengedit `.env`.
+   ```bash
+   cd /apps/godash
+   docker compose -f docker-compose.prod.yml pull
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+Langkah 1 tanpa langkah 2 (atau sebaliknya) meninggalkan panel setengah
+bekerja: request dari browser dan fetch dari server menembak backend berbeda.
 
 ---
 
 ## Troubleshooting
+
+### Login berhasil, tapi semua halaman data kosong
+
+**Ini gejala `API_BASE_URL` yang tidak diteruskan ke container.** Login tetap
+jalan karena tidak menyentuh backend; dashboard pun tetap tampil karena
+hanya kerangka. Yang gagal adalah fetch dari Server Component, dan ia
+menembak `http://localhost:8000` di dalam container — tidak ada apa pun di
+sana.
+
+```bash
+docker exec godash-webpanel env | grep API_BASE_URL
+```
+
+Kalau kosong, tambahkan `API_BASE_URL` ke `.env` server **dan** pastikan
+`docker-compose.prod.yml` mendeklarasikannya di blok `environment:`.
+Lihat [1.3](#13-api_base_url-ada-di-dua-tempat).
+
+### Halaman data kosong tanpa pesan galat
+
+Sama seperti di atas, tapi periksa juga apakah backend memang bisa dijangkau
+dari dalam container:
+
+```bash
+docker exec godash-webpanel sh -c \
+  'wget -qO- --timeout=10 https://nawasara.ponorogo.go.id/ >/dev/null && echo REACHABLE || echo TIDAK TERJANGKAU'
+```
+
+Kalau `TIDAK TERJANGKAU`, masalahnya jaringan/DNS dari container, bukan
+konfigurasi panel.
 
 ### Login berputar-putar (loop) ke halaman login
 
@@ -422,6 +513,9 @@ user menekan "Masuk", diteruskan ke Keycloak, lalu langsung kembali ke
 
 Nilai di **Valid redirect URIs** tidak sama dengan `AUTH_URL`. Harus persis,
 termasuk skema `https://` dan tanpa garis miring di akhir.
+
+Dan ingat: path callback adalah `/api/auth/callback/**keycloak**` aunque
+client ID-nya `godash`. Lihat catatan di [Bagian 3](#bagian-3--konfigurasi-keycloak-sekali-saja).
 
 ### `403` atau `denied` saat menarik image
 

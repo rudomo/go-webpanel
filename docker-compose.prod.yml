@@ -5,9 +5,10 @@
 # ada push ke branch `main`, lalu di-push ke:
 #   ghcr.io/pringgojs/go-webpanel:main
 #
-# ⚠️ Ganti backend = rebuild. `API_BASE_URL` ter-bake ke image (lihat
-#    next.config.ts). Mengeditnya di .env server TIDAK berpengaruh;
-#    ubah Actions Variable, lalu push ulang ke `main`.
+# ⚠️ Ganti backend = dua langkah. `API_BASE_URL` dipakai untuk rewrite
+#    (ter-bake saat build) DAN untuk fetch server-side (dibaca runtime), jadi
+#    harus diubah di Actions Variable GitHub *dan* di `.env` server sebelum
+#    build ulang. Mengedit salah satu saja tidak cukup — lihat docs/DEPLOY.md.
 #
 # Docs lengkap: docs/DEPLOY.md
 # ============================================================
@@ -43,6 +44,22 @@ services:
       AUTH_KEYCLOAK_ID: ${AUTH_KEYCLOAK_ID:?isi AUTH_KEYCLOAK_ID di .env}
       AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?isi AUTH_KEYCLOAK_SECRET di .env}
       AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:?isi AUTH_KEYCLOAK_ISSUER di .env}
+
+      # ⚠️ HARUS SAMA dengan Actions Variable API_BASE_URL di GitHub.
+      #
+      # Nilai ini ada di DUA tempat karena dipakai untuk dua hal berbeda:
+      #
+      #   1. Rewrite `next.config.ts`  → ter-bake saat build, melayani
+      #      request yang datang dari browser.
+      #   2. `src/lib/api.ts` (dan route evidence) → dibaca dari
+      #      process.env SAAT RUNTIME, untuk fetch dari Server Component.
+      #
+      # Yang di-build hanya (#1). Kalau nomor ini dihapus karena "sudah
+      # ter-bake", setiap halaman data gagal: fetch server menembak
+      # `localhost:8000` di dalam container, dan tidak ada apa pun yang
+      # listen di sana. Gejalanya menyesatkan — login SSO tetap jalan,
+      # dashboard tetap tampil, tapi tidak ada data yang pernah datang.
+      API_BASE_URL: ${API_BASE_URL:?isi API_BASE_URL di .env, contoh https://nawasara.ponorogo.go.id}
 
       # ⚠️ WAJIB. Tanpa ini, Auth.js menyusun callback URL dari alamat
       #    server itu sendiri — hasil pengujian di image standalone:

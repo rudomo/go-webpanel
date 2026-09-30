@@ -9,6 +9,11 @@ import { auth } from "@/lib/auth";
 // jalan keluar. Di sini panel yang menerjemahkan: ia membawa token sesi sendiri
 // (tidak ada token di URL atau body), dan galat apa pun sampai ke petugas
 // sebagai kalimat yang bisa ditindaklanjuti.
+//
+// 📌 `API_BASE_URL` di sini dibaca SAAT RUNTIME, bukan ter-bake. Nilai yang
+// ter-bake hanya rewrite `next.config.ts` (untuk request dari browser). Kalau
+// variabel ini tidak diteruskan ke container — lihat blok `environment:` di
+// `docker-compose.prod.yml` — unggah bukti gagal dengan pesan yang menyesatkan.
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8000";
 
 export async function POST(
