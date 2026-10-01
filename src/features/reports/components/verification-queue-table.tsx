@@ -18,23 +18,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { VerificationQueueItem } from "../types";
+import { formatDate } from "@/lib/format";
 import { ReportCardList } from "./report-card-list";
 import { ReportDetailDrawer } from "./report-detail-drawer";
 
 type VerificationQueueTableProps = {
   items: VerificationQueueItem[];
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  // Format eksplisit tanpa jam agar hasil stabil lintas timezone
-  // (server UTC vs client WIB) — mencegah hydration mismatch.
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export function VerificationQueueTable({ items }: VerificationQueueTableProps) {
   const router = useRouter();

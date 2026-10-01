@@ -564,11 +564,71 @@ hak aksesnya berubah.
 
 ### Unggah foto bukti ditolak
 
- fostered error `413` berarti ada proxy di depan yang membatasi ukuran body.
- Panel sendirinya compressing foto di atas ~1.2 MB
- (`src/features/reports/image.ts`) dan menolak berkas di atas 2 MB dengan
- pesan yang jelas — jadi penyebabnya bukan panel. Kalau tidak ada nginx,
- periksa batas upload di sisi Cloudflare.
+Error `413` berarti ada proxy di depan yang membatasi ukuran body.
+Panel sendirinya compressing foto di atas ~1.2 MB
+(`src/features/reports/image.ts`) dan menolak berkas di atas 2 MB dengan
+pesan yang jelas — jadi penyebabnya bukan panel. Kalau tidak ada nginx,
+periksa batas upload di sisi Cloudflare.
+
+### Foto tidak tampil sama sekali: "Mixed Content"
+
+**Bukan bugs panel.** URL foto dari MinIO masih menunjuk ke IP lokal dengan
+skema `http://`, dan peramban memblokirnya seketika karena panel berjalan di
+HTTPS.
+
+Panel sudah punya dua lapis penanganan:
+
+1. **Deteksi lebih awal** — foto ber-`http://` langsung diambil lewat
+   `/api/photos`, jadi tidak ada request yang sia-sia ke host internal.
+2. **Penjelasan kalau tetap gagal** — petugas melihat HOST mana yang bermasalah
+   beserta nama host-nya, bukan sekadar kotak kosong.
+
+Agar jalurnya aktif, isi di `.env` server:
+
+```dotenv
+PHOTO_PROXY_HOSTS=111.1.1.53:46417
+```
+
+Lalu `docker compose -f docker-compose.prod.yml up -d`. **Tanpa nilai ini,
+route menolak semua permintaan** (`503`) dan panel menampilkan penjelasannya
+— itu disengaja, supaya route tidak bisa dipakai sebagai proxy terbuka.
+
+Solusi permanennya tetap sama: terbitkan MinIO di subdomain dengan TLS
+(`docs/yang-dibutuhkan-server.md` bagian 5). Setelah itu, hapus
+`PHOTO_PROXY_HOSTS` dari `.env`.
+
+### Peringatan CSP di konsol peramban
+
+```text
+Loading the script '<URL>' violates the following Content Security Policy
+directive: "script-src 'unsafe-inline' 'unsafe-eval'"
+```
+
+**Bukan dari panel.** Munculnya `rocket-loader.min.js` di jejak tumpukan
+menggambarkannya: yang memuat script itu **WordPress** yang melayani
+hostname yang sama, dengan Cloudflare Browser Integrity Check/CSP aktif.
+Semua policy itu `Content-Security-Policy-Report-Only`, jadi hanya mencatat.
+
+Abaikan selama tidak ada gejala; panel tidak memuat skrip sebaris. Kalau
+ingin hilangkan sama sekali, atur CSP di sisi Cloudflare agar tidak memuat
+halaman WordPress pada `godash.ponorogo.go.id` — atau pisahkan hostname-nya.
+
+### Peta Leaflet tidak muncul
+
+Leaflet kini **dependency npm**, bukan skrip dari CDN — jadi tidak lagi
+bergantung pada `unpkg.com` yang bisa diblokir jaringan kantor atau tak
+tersedia. Peta dimuat lewat `import()` dinamis (`src/lib/leaflet.ts`), jadi
+halaman tanpa peta tidak ikut mengunduhnya.
+
+Kalau tile tidak muncul, periksa:
+
+- Koneksi internet (tile OpenStreetMap diambil dari sana)
+- CSP di sisi Cloudflare — Leaflet butuh `worker-src blob:` bila memakai
+  worker internally
+- Log konsol browser untuk pesan JS yang sebenarnya
+
+Untuk ketatkan CSP di masa depan, `script-src` bisa ditutup ke `'self'`
+karena tidak ada lagi skrip pihak ketiga yang menyuntik dirinya sendiri.
 
 ---
 

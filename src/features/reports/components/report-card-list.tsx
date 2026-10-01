@@ -4,11 +4,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Calendar, ChevronRight, Eye, MapPin } from "lucide-react";
 import { ReportListItem } from "../types";
-import {
-  StatusPill,
-  formatDate,
-  slaStage,
-} from "./report-columns";
+import { formatDate } from "@/lib/format";
+import { StatusPill, slaStage } from "./report-columns";
 
 // Tampilan daftar versi kartu — dipakai di layar kecil (di bawah md) karena
 // di sana tabel terlalu padat untuk dipakai tanpa scroll horisontal.

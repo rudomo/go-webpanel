@@ -33,11 +33,11 @@ export type DailyTrendPoint = {
 /**
  * Sebaran laporan per kecamatan.
  *
- * ⚠️ **Agregat, bukan titik laporan satu per satu.** Versi pertama panel
- * menggambar setiap laporan pada koordinatnya sendiri, lengkap dengan judul dan
- * tautan detail. Itu keliru dua kali: laporan warga memuat titik kejadian yang
- * tidak boleh disebar, dan seribu penanda di satu peta tidak memberi tahu apa
- * pun selain "banyak".
+ * 📌 **Agregat, bukan titik laporan satu per satu.** Server sengaja hanya
+ * mengirim jumlah per kecamatan. Alasannya ada di
+ * `docs/ARCHITECTURE.md` dan tidak berubah: koordinat kejadian warga adalah
+ * data pribadi, dan dashboard ini dibaca Inspektorat **dan** seluruh OPD —
+ * seribu titik di satu peta tidak memberi tahu apa pun selain "banyak".
  *
  * `district_name` boleh null bila kode kecamatannya belum ada di master
  * wilayah — panel menuliskannya apa adanya, tidak menebak.
@@ -46,6 +46,24 @@ export type DashboardMapPoint = {
   district_code: string;
   district_name: string | null;
   total: number;
+};
+
+/**
+ * Satu laporan pada koordinatnya sendiri.
+ *
+ * 📌 Dipakai **hanya untuk laporan milik OPD pemakai** — layer kedua di
+ * atas peta agregat. Lapisan ini tidak dikirim ke client untuk OPD lain: peta
+ * individual adalah informasi lokasi, bukan angka, dan tidak boleh berputar
+ * dari satu OPD ke OPD lain.
+ *
+ * Bentuknya sengaja minimum — `code` untuk tautan ke detail, dan tidak ada
+ * judul. Memasukkan isi laporan ke dalam tooltip akan menjadikannya ringkasan
+ * kasus warga pada titik yang bisa dilihat siapa pun yang punya akun.
+ */
+export type ReportMapPoint = {
+  code: string;
+  latitude: number;
+  longitude: number;
 };
 
 /**

@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Gaya dasar Leaflet. Leaflet adalah dependency npm (bukan CDN), jadi CSS-nya
+   bisa ikut di-bake ke image dan dimuat dari origin yang sama. Gaya warna
+   popup diwarnai ulang oleh komponen peta memakai token tema. */
+@import "leaflet/dist/leaflet.css";
+@import "leaflet.markercluster/dist/MarkerCluster.css";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

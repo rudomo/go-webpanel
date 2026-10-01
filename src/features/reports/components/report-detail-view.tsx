@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ReportDetail, ReportPhoto, STATUS_LABEL } from '../types';
 import { startReport, uploadEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
 import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
+import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -235,11 +236,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                   <p className="text-xs text-muted-foreground font-medium">Batas Waktu (SLA)</p>
                   <p className="font-semibold text-foreground mt-0.5">
                     {report.sla?.due_at
-                      ? new Date(report.sla.due_at).toLocaleDateString('id-ID', {
-                          day: 'numeric',
-                          month: 'long',
-                          year: 'numeric',
-                        })
+                      ? formatDate(report.sla.due_at)
                       : 'Tidak ada batas'}
                   </p>
                 </div>

@@ -59,6 +59,7 @@ Yang diminta di dokumen ini:
 | 2c | Penanda keanggotaan OPD pada tiap baris | Sedang |
 | 3 | `resolved_at` pada laporan | Tidak — menyusul |
 | 4 | **Admin OPD menetapkan verifikatornya sendiri** | **Ya** — menentukan apakah panel terkelola |
+| 5 | **URL foto memakai HTTPS, bukan IP lokal** | **Ya** — foto bukti tidak tampil sama sekali |
 
 ⚠️ **Nomor 2, 2b, dan 2c satu endpoint yang sama.** Dipisah di sini hanya
 supaya alasannya masing-masing jelas, bukan supaya dikerjakan tiga kali.
@@ -527,3 +528,93 @@ akun, satu peran — tetapi tanpanya seluruh alurnya tetap tidak teruji.
 
 Beri tahu setelah nomor 1 dirilis; panel tinggal membuang agregasinya sendiri
 tanpa mengubah satu pun komponen.
+
+---
+
+## 5. Foto bukti tidak tampil — URL-nya masih `http://` ke IP lokal
+
+### Masalahnya
+
+Panel sudah berjalan di `https://godash.ponorogo.go.id`, tetapi URL foto yang
+dikembalikan server menunjuk ke alamat internal:
+
+```
+http://111.1.1.53:46417/nawasara-aspirations/aspirations/2026/09/LB-2026-09-0012/....jpg?X-Amz-Signature=...
+```
+
+Dua hal menggagalkan sekaligus:
+
+1. **Mixed content.** Peramban memblokir setiap `http://` yang diambil dari
+   halaman HTTPS. Pemblokiran terjadi seketika, bukan sekadar melambat.
+2. **Host berupa alamat IP**, sehingga peramban bahkan tidak mencoba menaikkan
+   ke HTTPS — sertifikat mustahil diterbitkan, dan `ERR_CONNECTION_TIMED_OUT`
+   menyusul dari sisi jaringan.
+
+Akibatnya **foto bukti penanganan tidak pernah tampil di panel** — padahal
+unggahnya sendiri berhasil dan berkasnya ada di MinIO. Petugas mengira
+unggahan gagal; sebenarnya unggahannya berhasil dan hanya tampilannya yang
+terhalang.
+
+Untuk laporan yang pemrosesan foto buktinya adalah inti pekerjaan, ini bukan
+masalah kosmetik.
+
+### Yang diminta
+
+| # | Permintaan |
+|---|---|
+| 5a | MinIO diberi **subdomain** sendiri, misal `media.nawasara.ponorogo.go.id`, dan dijalankan di belakang reverse proxy yang menerbitkan sertifikat TLS |
+| 5b | URL yang dikembalikan server memakai `https://` dan **nama host**, bukan IP:port |
+| 5c | CORS di MinIO mengizinkan `https://godash.ponorogo.go.id` sebagai asal (kalau foto nanti dimuat langsung, bukan lewat proxy) |
+| 5d | `MINIO_SERVER_URL` / `MINIO_PUBLIC_URL` diarahkan ke subdomain tersebut, bukan ke `IP:port` |
+
+> 📌 Nilai `X-Amz-Signature` pada URL bersifat sementara ( kedaluwarsa ±15
+> menit). Itu normal dan bukan penyebabnya — yang jadi penyebab adalah skema
+> `http://` dan host berupa IP.
+
+### Yang sudah dilakukan panel
+
+Panel **tidak** menebak atau mengubah URL di sisialnya. Menyalin `http://`
+menjadi `https://` di panel akan menghasilkan permintaan ke port TLS yang
+tidak ada — galatnya jadi lebih membingungkan, bukan lebih sedikit.
+
+Yang dilakukan panel hanya menampilkan penjelasannya, supaya petugas dan
+pengawas tahu apa yang terjadi:
+
+> Foto tidak dapat ditampilkan — Sumber foto memakai `http://` sehingga
+> diblokir peramban pada halaman HTTPS. `111.1.1.53:46417`
+
+petugas punya arah: tahu masalahnya ada di penyimpanan foto, bukan di
+panel yang sedang mereka pakai.
+
+### Alternatif yang lebih cepat, kalau butuh sementara
+
+Panel bisa mem-proxy foto: peramban meminta `/api/photos?url=...` ke panel,
+panel yang mengunduh dari MinIO (yang bisa dijangkau lewat jaringan internal)
+lalu mengirimkannya sebagai HTTPS. Ini membuat foto tampil **sekarang**,
+tanpa menunggu subdomain.
+
+Route-nya sudah ada (`src/app/api/photos/route.ts`) dan perlu diaktifkan dari
+sisi server:
+
+```dotenv
+# /apps/godash/.env
+PHOTO_PROXY_HOSTS=111.1.1.53:46417
+```
+
+Lalu `docker compose -f docker-compose.prod.yml up -d`.
+
+Aturan utamanya:
+
+| Aturan | Kenapa |
+|---|---|
+| **Wajib diisi** | Kosong berarti route menolak semua permintaan, bukan "izinkan semua" |
+| **Tanpa wildcard** | Tanpa allowlist, route bisa dipakai menjangkau `169.254.169.254` (Metadata AWS) atau jaringan internal |
+| **Sertakan portnya** | `111.1.1.53:46417`, bukan `111.1.1.53` saja — keduanya berbeda dalam allowlist |
+| **Harus bisa dijangkau dari container** | Kalau panel berjalan di host yang berbeda, isi `127.0.0.1` masuk daftar hitam secara sengaja |
+
+Semua aturan ini diuji di `src/lib/photo-proxy-guard.ts`, termasuk
+penolakan atas link-local, loopback, dan jaringan privat.
+
+Sifatnya sementara: panel menanggung seluruh bandwidth foto. Setelah MinIO
+terbit di subdomain dengan TLS, hapus `PHOTO_PROXY_HOSTS` dan route-nya
+ikut mati sendiri.

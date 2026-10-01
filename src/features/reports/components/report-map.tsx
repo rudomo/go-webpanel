@@ -1,78 +1,63 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type * as Leaflet from 'leaflet';
 import { MapPin, ExternalLink } from 'lucide-react';
+import { loadLeaflet } from '@/lib/leaflet';
+import {
+  LEAFLET_POPUP_CSS,
+  themeForeground,
+  themeMuted,
+  themePrimary,
+} from '@/features/dashboard/components/theme-tokens';
 
-// ------ Tipe minimal Leaflet via CDN (tanpa @types/leaflet) ------
-interface LeafletIcon {
-  options: object;
-}
-interface LeafletMarker {
-  addTo: (map: LeafletMap) => LeafletMarker;
-  bindPopup: (content: string, options?: object) => LeafletMarker;
-  openPopup: () => LeafletMarker;
-}
-interface LeafletTileLayer {
-  addTo: (map: LeafletMap) => void;
-}
-interface LeafletMap {
-  remove: () => void;
-  setView: (latlng: [number, number], zoom: number) => LeafletMap;
-  invalidateSize: () => void;
-}
-interface LeafletDivIconOptions {
-  html: string;
-  className: string;
-  iconSize: [number, number];
-  iconAnchor: [number, number];
-  popupAnchor: [number, number];
-}
-interface LeafletGlobal {
-  map: (el: HTMLElement) => LeafletMap;
-  tileLayer: (url: string, options?: object) => LeafletTileLayer;
-  marker: (latlng: [number, number], options?: { icon: LeafletIcon }) => LeafletMarker;
-  divIcon: (options: LeafletDivIconOptions) => LeafletIcon;
+const POPUP_CSS_ID = 'leaflet-popup-custom-css';
+
+/** Disuntikkan sekali; warnanya dibaca saat penyuntikan pertama. */
+function ensurePopupCss() {
+  if (document.getElementById(POPUP_CSS_ID)) return;
+  const style = document.createElement('style');
+  style.id = POPUP_CSS_ID;
+  style.textContent = LEAFLET_POPUP_CSS;
+  document.head.appendChild(style);
 }
 
-// Marker SVG kustom sesuai design token (warna primary teal)
-const CUSTOM_MARKER_SVG = `
+/** Marker sebagai SVG yang warnanya diambil dari token tema. */
+function markerSvg(primary: string): string {
+  return `
   <div style="width:36px;height:44px;position:relative">
     <svg viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,0.25))">
-      <path d="M18 0C8.059 0 0 8.059 0 18C0 31.5 18 44 18 44C18 44 36 31.5 36 18C36 8.059 27.941 0 18 0Z" fill="#0D9488"/>
+      <path d="M18 0C8.059 0 0 8.059 0 18C0 31.5 18 44 18 44C18 44 36 31.5 36 18C36 8.059 27.941 0 18 0Z" fill="${primary}"/>
       <circle cx="18" cy="18" r="8" fill="white"/>
-      <circle cx="18" cy="18" r="5" fill="#0D9488"/>
+      <circle cx="18" cy="18" r="5" fill="${primary}"/>
     </svg>
   </div>
 `;
+}
 
-// CSS popup kustom agar sesuai design system (diinjeksikan sekali)
-const POPUP_STYLE = `
-  .leaflet-popup-content-wrapper {
-    border-radius: 12px;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.12);
-    padding: 0;
-    border: 1px solid #DEDDD7;
+/**
+ * Isi popup.
+ *
+ * 📌 Alamat di-escape sebelum masuk ke `innerHTML` Leaflet. Data ini berasal
+ * dari laporan warga, jadi tidak boleh dianggap bebas — satu alamat yang
+ * memuat `<` saja sudah cukup untuk merusak tampilan popup.
+ */
+function popupHtml(address: string | null): string {
+  const foreground = themeForeground();
+  const muted = themeMuted();
+  if (!address) {
+    return `<div style="font-weight:600;color:${foreground}">Lokasi Laporan</div>`;
   }
-  .leaflet-popup-content {
-    margin: 12px 16px;
-    font-family: inherit;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #1C2333;
-  }
-  .leaflet-popup-tip {
-    background: #FAFAF7;
-  }
-  .leaflet-popup-close-button {
-    color: #6B7A96 !important;
-  }
-  .leaflet-map-pane, .leaflet-tile, .leaflet-marker-icon,
-  .leaflet-marker-shadow, .leaflet-tile-pane, .leaflet-overlay-pane,
-  .leaflet-shadow-pane, .leaflet-marker-pane, .leaflet-popup-pane,
-  .leaflet-overlay-pane svg {
-    -webkit-transform: initial;
-  }
-`;
+  const safe = address
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  return (
+    `<div style="font-weight:600;margin-bottom:4px;color:${foreground}">Lokasi Kejadian</div>` +
+    `<div style="color:${muted}">${safe}</div>`
+  );
+}
 
 type ReportMapProps = {
   latitude: number | null;
@@ -82,114 +67,75 @@ type ReportMapProps = {
 
 export function ReportMap({ latitude, longitude, address }: ReportMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const leafletInstance = useRef<LeafletMap | null>(null);
+  const leafletInstance = useRef<Leaflet.Map | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
-  // Validasi koordinat — dihitung dulu, hook tidak dipanggil kondisional
-  const hasValidCoords = latitude !== null && latitude !== undefined && longitude !== null && longitude !== undefined && !isNaN(latitude) && !isNaN(longitude);
+  const hasValidCoords =
+    latitude !== null &&
+    latitude !== undefined &&
+    longitude !== null &&
+    longitude !== undefined &&
+    !Number.isNaN(latitude) &&
+    !Number.isNaN(longitude);
 
   useEffect(() => {
     if (!hasValidCoords) return;
 
     let cancelled = false;
+    ensurePopupCss();
 
-    // 1. Injeksi Leaflet CSS sekali saja
-    const cssId = 'leaflet-cdn-css';
-    if (!document.getElementById(cssId)) {
-      const link = document.createElement('link');
-      link.id = cssId;
-      link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(link);
-    }
+    const initMap = (L: typeof Leaflet) => {
+      if (cancelled || !mapRef.current) return;
 
-    // 2. Injeksi CSS popup kustom sekali saja
-    const popupCssId = 'leaflet-popup-custom-css';
-    if (!document.getElementById(popupCssId)) {
-      const style = document.createElement('style');
-      style.id = popupCssId;
-      style.textContent = POPUP_STYLE;
-      document.head.appendChild(style);
-    }
-
-    // 3. Inisialisasi peta — dipastikan mapRef.current sudah ada
-    const initMap = () => {
-      if (cancelled) return;
-      const leafletWindow = window as Window & { L?: LeafletGlobal };
-      const L = leafletWindow.L;
-      if (!L || !mapRef.current) return;
-
-      // Bersihkan instance sebelumnya
-      if (leafletInstance.current) {
-        leafletInstance.current.remove();
-        leafletInstance.current = null;
-      }
+      // Instance sebelumnya dibuang lebih dulu — memetakan ulang pada
+      // elemen yang sama akan menumpuk pengendali zoom dan geser.
+      leafletInstance.current?.remove();
+      leafletInstance.current = null;
 
       try {
         const map = L.map(mapRef.current).setView([latitude!, longitude!], 15);
         leafletInstance.current = map;
 
-        // Tile Layer OpenStreetMap
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
           maxZoom: 19,
         }).addTo(map);
 
-        // Marker SVG kustom sesuai design token
-        const icon = L.divIcon({
-          html: CUSTOM_MARKER_SVG,
-          className: '',
-          iconSize: [36, 44],
-          iconAnchor: [18, 44],
-          popupAnchor: [0, -48],
-        });
+        L.marker([latitude!, longitude!], {
+          icon: L.divIcon({
+            html: markerSvg(themePrimary()),
+            className: '',
+            iconSize: [36, 44],
+            iconAnchor: [18, 44],
+            popupAnchor: [0, -48],
+          }),
+        })
+          .addTo(map)
+          .bindPopup(popupHtml(address ?? null), { maxWidth: 280 })
+          .openPopup();
 
-        const popupContent = address ? `<div style="font-weight:600;margin-bottom:4px">Lokasi Kejadian</div><div style="color:#6B7A96">${address}</div>` : `<div style="font-weight:600">Lokasi Laporan</div>`;
-
-        L.marker([latitude!, longitude!], { icon }).addTo(map).bindPopup(popupContent, { maxWidth: 280 }).openPopup();
-
-        // Paksa ulang ukuran setelah mount agar tile tidak ada yang hilang
+        // Paksa hitung ulang ukuran setelah mount agar tile tidak ada yang hilang.
         requestAnimationFrame(() => {
-          if (!cancelled) {
-            map.invalidateSize();
-            if (!cancelled) setStatus('ready');
-          }
+          if (cancelled) return;
+          map.invalidateSize();
+          setStatus('ready');
         });
-      } catch (err) {
-        console.error('Gagal inisialisasi peta:', err);
+      } catch {
         if (!cancelled) setStatus('error');
       }
     };
 
-    // 4. Muat JS Leaflet jika belum ada
-    const jsId = 'leaflet-cdn-js';
-    const existingScript = document.getElementById(jsId);
-    const leafletWindow = window as Window & { L?: LeafletGlobal };
-
-    if (existingScript && leafletWindow.L) {
-      // Sudah dimuat sebelumnya — tunggu frame berikutnya agar mapRef.current tersedia
-      requestAnimationFrame(initMap);
-    } else if (existingScript) {
-      // Script ada tapi belum selesai dimuat
-      existingScript.addEventListener('load', () => requestAnimationFrame(initMap));
-    } else {
-      const script = document.createElement('script');
-      script.id = jsId;
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      script.async = true;
-      script.onload = () => requestAnimationFrame(initMap);
-      script.onerror = () => {
+    loadLeaflet().then(
+      (L) => initMap(L),
+      () => {
         if (!cancelled) setStatus('error');
-      };
-      document.body.appendChild(script);
-    }
+      },
+    );
 
     return () => {
       cancelled = true;
-      if (leafletInstance.current) {
-        leafletInstance.current.remove();
-        leafletInstance.current = null;
-      }
+      leafletInstance.current?.remove();
+      leafletInstance.current = null;
     };
   }, [hasValidCoords, latitude, longitude, address]);
 
@@ -197,20 +143,22 @@ export function ReportMap({ latitude, longitude, address }: ReportMapProps) {
 
   if (status === 'error') {
     return (
-      <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
-        <h3 className="text-base font-semibold flex items-center gap-2">
+      <div className="space-y-4 rounded-2xl border bg-card p-6 shadow-xs">
+        <h3 className="flex items-center gap-2 text-base font-semibold">
           <MapPin className="size-5 text-primary" aria-hidden="true" />
           Peta Lokasi
         </h3>
-        <div className="h-[300px] rounded-xl border bg-muted flex items-center justify-center text-sm text-muted-foreground">Gagal memuat peta — periksa koneksi internet.</div>
+        <div className="flex h-[300px] items-center justify-center rounded-xl border bg-muted text-center text-sm text-muted-foreground">
+          Peta tidak dapat dimuat. Alamat lokasi tetap terbaca di atas.
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border bg-card p-6 shadow-xs space-y-4">
+    <div className="space-y-4 rounded-2xl border bg-card p-6 shadow-xs">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold flex items-center gap-2">
+        <h3 className="flex items-center gap-2 text-base font-semibold">
           <MapPin className="size-5 text-primary" aria-hidden="true" />
           Peta Lokasi
         </h3>
@@ -218,22 +166,21 @@ export function ReportMap({ latitude, longitude, address }: ReportMapProps) {
           href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-primary hover:underline font-medium"
+          className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           <ExternalLink className="size-3" aria-hidden="true" />
           Buka di OpenStreetMap
         </a>
       </div>
 
-      <div className="relative h-[320px] w-full rounded-xl overflow-hidden border bg-muted z-0">
-        {/* Overlay loading — disembunyikan saat peta siap */}
+      <div className="relative z-0 h-[320px] w-full overflow-hidden rounded-xl border bg-muted">
         {status === 'loading' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-muted z-[1000]">
-            <div className="size-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+          <div className="absolute inset-0 z-[1000] flex flex-col items-center justify-center gap-3 bg-muted">
+            <div className="size-8 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
             <p className="text-sm text-muted-foreground">Memuat peta...</p>
           </div>
         )}
-        {/* Container peta — harus selalu ada di DOM agar ref tidak null */}
+        {/* Container peta selalu ada di DOM agar ref tidak null saat init. */}
         <div ref={mapRef} className="absolute inset-0" />
       </div>
     </div>

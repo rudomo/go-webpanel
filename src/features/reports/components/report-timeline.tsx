@@ -1,5 +1,6 @@
 import { ReportTimelineEntry, STATUS_LABEL } from '../types';
 import { History, CheckCircle2 } from 'lucide-react';
+import { formatDateTime } from '@/lib/format';
 
 type ReportTimelineProps = {
   timeline: ReportTimelineEntry[];
@@ -26,12 +27,7 @@ export function ReportTimeline({ timeline, opdName }: ReportTimelineProps) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <h4 className="text-sm font-semibold text-foreground">{statusLabel}</h4>
                 <span className="text-xs text-muted-foreground">
-                  {item.at
-                    ? new Date(item.at).toLocaleString('id-ID', {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })
-                    : ''}
+                  {item.at ? formatDateTime(item.at) : ''}
                 </span>
               </div>
               {item.status === 'in_progress' ? (

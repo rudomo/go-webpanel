@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { ReportListItem, STATUS_LABEL } from "../types";
+import { formatDate } from "@/lib/format";
 import { type ReportTableFeatures } from "./report-table-features";
 
 const columnHelper = createColumnHelper<ReportTableFeatures, ReportListItem>();
@@ -53,18 +54,7 @@ export function slaStage(report: ReportListItem): SlaStage {
   }
 }
 
-export function formatDate(value: string | null): string {
-  if (!value) return "—";
-  // Format eksplisit tanpa jam agar hasil stabil lintas timezone
-  // (server UTC vs client WIB) — mencegah hydration mismatch.
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-/* ------------------------------------------------------------------ */
+export /* ------------------------------------------------------------------ */
 /* Status pill — ikon + label teks + warna token tema.                 */
 /* Warna HANYA pelengkap: yang dibaca petugas adalah ikon dan kata.    */
 /* ------------------------------------------------------------------ */

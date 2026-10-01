@@ -83,6 +83,11 @@ services:
       # di server.
       KABID_ROLES: ${KABID_ROLES:-kabid}
 
+      # Host yang boleh dilalui `/api/photos` — lindungi dari daftar agar
+      # composite image tidak bisa ikut ke dalam build-arg di masa depan.
+      # Kosong = proxy foto mati, dan panel menampilkan penjelasannya.
+      PHOTO_PROXY_HOSTS: ${PHOTO_PROXY_HOSTS:-}
+
     # ⚠️ Port 3000, bukan 8300. Pemeriksaan ini jalan DI DALAM container,
     #    sedangkan pemetaan 8300 hanya berlaku di host.
     healthcheck:

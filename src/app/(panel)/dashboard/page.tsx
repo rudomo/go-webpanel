@@ -5,7 +5,7 @@ import { ErrorState } from '@/components/error-state';
 import { EmptyState } from '@/components/empty-state';
 import { RetryButton } from '@/components/retry-button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchDashboard } from '@/features/dashboard/api';
+import { fetchDashboard, fetchOwnReportPoints, type ReportPointResult } from '@/features/dashboard/api';
 import { parsePeriod, periodLabel } from '@/features/dashboard/period';
 import { AttentionList } from '@/features/dashboard/components/attention-list';
 import { DailyTrendChart } from '@/features/dashboard/components/daily-trend-chart';
@@ -66,6 +66,18 @@ async function DashboardContent({ searchParams }: PageProps) {
     );
   }
 
+  // Lapisan kedua peta: koordinat laporan milik OPD pemakai.
+  //
+  // 📌 Server Component, jadi token staf tidak pernah sampai ke peramban dan
+  // daftar laporan tidak ikut terunduh ke perangkat petugas. Kegagalannya
+  // ditelan: peta agregat per kecamatan tetap informatif tanpanya.
+  let own: ReportPointResult = { points: [], scanned: 0, truncated: false, opdName: null };
+  try {
+    own = await fetchOwnReportPoints(token, period);
+  } catch {
+    // Lihat catatan di atas.
+  }
+
   if (data.total === 0) {
     return (
       <>
@@ -86,7 +98,12 @@ async function DashboardContent({ searchParams }: PageProps) {
             isi yang melebihi kotak menggulir secara vertikal. */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-5 xl:grid-rows-[repeat(2,minmax(0,1fr))]">
           <div className="xl:col-span-3 xl:row-span-2 xl:min-h-0">
-            <DistributionMapSection points={data.map_points} />
+            <DistributionMapSection
+              points={data.map_points}
+              reportPoints={own.points}
+              truncated={own.truncated}
+              opdName={own.opdName}
+            />
           </div>
           <div className="xl:col-span-2 xl:min-h-0">
             <TopIssues issues={data.top_categories} />

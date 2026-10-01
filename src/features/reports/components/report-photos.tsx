@@ -5,6 +5,7 @@ import Autoplay from 'embla-carousel-autoplay';
 import { ReportPhoto } from '../types';
 import { Image as ImageIcon } from 'lucide-react';
 import { PhotoLightbox } from './photo-lightbox';
+import { PhotoFrame, isInsecureMediaUrl } from './photo-frame';
 import {
   Carousel,
   CarouselContent,
@@ -71,15 +72,13 @@ export function ReportPhotos({ photos, kind, title }: ReportPhotosProps) {
                   <button
                     type="button"
                     onClick={() => setSelectedIndex(i)}
-                    className="group relative rounded-xl overflow-hidden border bg-muted aspect-[4/3] cursor-pointer w-full"
+                    disabled={isInsecureMediaUrl(photo.url!)}
+                    className="group relative rounded-xl overflow-hidden border bg-muted aspect-[4/3] w-full cursor-pointer disabled:cursor-not-allowed"
                   >
-                    <img
-                      src={photo.url!}
+                    <PhotoFrame
+                      url={photo.url!}
                       alt={photo.caption ?? `Foto ${i + 1}`}
-                      className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
-                      }}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     {photo.caption && <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-2 text-white text-xs truncate">{photo.caption}</div>}
                   </button>
@@ -108,15 +107,13 @@ export function ReportPhotos({ photos, kind, title }: ReportPhotosProps) {
           <button
             type="button"
             onClick={() => setSelectedIndex(0)}
-            className="group relative rounded-xl overflow-hidden border bg-muted aspect-[4/3] cursor-pointer"
+            disabled={isInsecureMediaUrl(validPhotos[0].url!)}
+            className="group relative rounded-xl overflow-hidden border bg-muted aspect-[4/3] cursor-pointer disabled:cursor-not-allowed"
           >
-            <img
-              src={validPhotos[0].url!}
+            <PhotoFrame
+              url={validPhotos[0].url!}
               alt={validPhotos[0].caption ?? 'Foto 1'}
-              className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             {validPhotos[0].caption && <div className="absolute inset-x-0 bottom-0 bg-black/60 backdrop-blur-xs p-2 text-white text-xs truncate">{validPhotos[0].caption}</div>}
           </button>

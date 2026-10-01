@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowRight, Calendar, MapPin, RotateCw, X } from "lucide-react";
 import { ReportDetail, ReportListItem } from "../types";
+import { formatDate } from "@/lib/format";
 import { StatusPill } from "./report-columns";
 import { ReportTimeline } from "./report-timeline";
 
@@ -23,16 +24,6 @@ type ReportDetailDrawerProps = {
   onOpenChange: (open: boolean) => void;
   basePath?: string;
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  // Format eksplisit tanpa jam agar hasil stabil lintas timezone.
-  return new Date(value).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 // Isi drawer. Di-mount ulang (key={report.code}) setiap baris dibuka, jadi
 // state awal "memuat" benar tanpa setState sinkron di dalam effect.
