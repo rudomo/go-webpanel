@@ -33,13 +33,14 @@ export default async function PanelLayout({
   return (
     <SidebarProvider className="h-svh">
       <AppSidebar pendingCount={pendingCount} />
-      <SidebarInset className="flex-1 min-w-0 min-h-0">
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          {/* Tanpa topbar, tombol ini satu-satunya cara membuka menu di mobile. */}
-          <div className="mb-4 flex items-center gap-2 md:hidden">
+      <SidebarInset className="flex-1 min-w-0 min-h-0 bg-sidebar">
+        <main className="flex-1 flex flex-col bg-[#F9FAFB] h-full overflow-hidden rounded-l-2xl shadow-[-5px_0_15px_rgba(0,0,0,0.05)] z-10 relative">
+          <div className="md:hidden p-4">
             <SidebarTrigger className="h-11 w-11" aria-label="Buka menu navigasi" />
           </div>
-          {children}
+          <div className="flex-1 overflow-y-auto">
+            {children}
+          </div>
         </main>
       </SidebarInset>
     </SidebarProvider>

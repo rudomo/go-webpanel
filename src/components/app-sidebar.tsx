@@ -70,33 +70,26 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
   const userName = session?.user?.name ?? 'Operator OPD';
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
 
-  // Menu Verifikasi hanya muncul bila ada laporan yang menunggu pemeriksaan —
-  // bukan ditebak dari peran. Server yang memutuskan lewat antreannya.
   const hasPendingQueue = pendingCount !== null && pendingCount > 0;
   const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
 
   return (
     <Sidebar {...props}>
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild className="hover:bg-sidebar-accent/50">
-              <Link href="/dashboard">
-                <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground font-bold tracking-tight shadow-sm">PA</div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-bold">Panel Aduan</span>
-                  <span className="truncate text-xs text-sidebar-foreground/70">Panel OPD Ponorogo</span>
-                </div>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+      <div className="px-6 pt-8 pb-4">
+        <h1 className="text-white text-xl font-bold tracking-wide">LAPOR BUNDA</h1>
+        <p className="text-white/70 text-sm mt-0.5">Panel Admin OPD</p>
+      </div>
 
-      <SidebarContent className="px-2 py-4">
+      <div className="px-4 mb-6">
+        <div className="bg-white/10 rounded-xl p-4">
+          <p className="text-white/70 text-xs mb-1">Perangkat Daerah</p>
+          <p className="text-white font-bold text-sm">DPUPKP</p>
+        </div>
+      </div>
+
+      <SidebarContent className="px-4">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-xs font-semibold text-sidebar-foreground/50 uppercase tracking-wider px-3 mb-2">Menu Utama</SidebarGroupLabel>
-          <SidebarMenu className="space-y-1">
+          <SidebarMenu className="space-y-2">
             {visibleNavItems.map((item) => {
               const isActive = item.url === '/' ? pathname === '/' : pathname.startsWith(item.url);
 
@@ -105,19 +98,14 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
                   <SidebarMenuButton
                     asChild
                     isActive={isActive}
-                    tooltip={item.title}
-                    className={cn(
-                      'rounded-xl px-3 py-2.5 font-medium transition-all',
-                      isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold shadow-xs' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
-                    )}
+                    className="rounded-xl px-4 py-6 font-medium text-white/80 hover:bg-white/10 hover:text-white data-[active=true]:bg-sidebar-accent data-[active=true]:text-white data-[active=true]:shadow-inner data-[active=true]:border data-[active=true]:border-white/5"
                   >
                     <Link href={item.url} className="flex items-center gap-3">
-                      <item.icon className="size-4 shrink-0" />
+                      <item.icon className="size-5 shrink-0" />
                       <span>{item.title}</span>
                       {item.queueOnly && pendingCount !== null && pendingCount > 0 && (
                         <span
-                          className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground"
-                          aria-label={`${pendingCount} laporan menunggu verifikasi`}
+                          className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-brand-accent px-2 py-0.5 text-xs font-bold text-brand-dark"
                         >
                           {pendingCount > 99 ? '99+' : pendingCount}
                         </span>
@@ -131,28 +119,27 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-3">
+      <SidebarFooter className="border-t border-white/10 p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-sidebar-border px-1.5 py-1.5">
+            <div className="flex w-full items-center justify-between gap-1 rounded-xl border border-white/10 px-1.5 py-1.5">
               <ThemeToggle />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"
-                    className="flex-1 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground rounded-xl"
+                    className="flex-1 data-[state=open]:bg-white/10 data-[state=open]:text-white rounded-xl text-white"
                   >
                     <Avatar className="h-8 w-8 rounded-lg">
-                      <AvatarFallback className="rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-xs">OP</AvatarFallback>
+                      <AvatarFallback className="rounded-lg bg-white/20 text-white font-bold text-xs">OP</AvatarFallback>
                     </Avatar>
-                    <div className="grid flex-1 text-left text-sm leading-tight">
+                    <div className="grid flex-1 text-left text-sm leading-tight text-white">
                       <span className="truncate font-semibold">{userName}</span>
-                      <span className="truncate text-xs text-sidebar-foreground/70">{userEmail}</span>
+                      <span className="truncate text-xs text-white/70">{userEmail}</span>
                     </div>
-                    <ShieldCheck className="ml-auto size-4 text-sidebar-primary" />
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-xl" side="right" align="end" sideOffset={4}>
+                <DropdownMenuContent className="min-w-56 rounded-xl" side="right" align="end" sideOffset={4}>
                   <DropdownMenuLabel className="font-normal p-3">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-semibold leading-none">{userName}</p>
@@ -173,6 +160,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
     </Sidebar>
   );
 }
+
 
 function cn(...classes: (string | boolean | undefined)[]) {
   return classes.filter(Boolean).join(' ');
