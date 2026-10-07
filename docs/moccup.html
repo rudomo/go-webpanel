@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lapor Bunda - Panel Admin OPD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#8b1e24',    /* Main Sidebar Color */
+                            active: '#9d2228',  /* Active Sidebar Item / Cards */
+                            light: '#a62e2e',   /* Hover state */
+                            accent: '#FACC15',  /* Yellow Badge */
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-[260px] bg-brand-dark flex flex-col flex-shrink-0 z-20">
+        <!-- Logo Area -->
+        <div class="px-6 pt-8 pb-4">
+            <h1 class="text-white text-xl font-bold tracking-wide">LAPOR BUNDA</h1>
+            <p class="text-white/70 text-sm mt-0.5">Panel Admin OPD</p>
+        </div>
+
+        <!-- OPD Card -->
+        <div class="px-4 mb-6">
+            <div class="bg-white/10 rounded-xl p-4">
+                <p class="text-white/70 text-xs mb-1">Perangkat Daerah</p>
+                <p class="text-white font-bold text-sm">DPUPKP</p>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 px-4 space-y-2 overflow-y-auto pb-4">
+            <a href="#" class="flex items-center px-4 py-3 text-white/80 hover:bg-white/10 hover:text-white rounded-xl transition-colors text-sm font-medium">
+                <i class="fa-solid fa-border-all w-7 opacity-80 text-lg"></i>
+                <span>Ringkasan</span>
+            </a>
+            
+            <a href="#" class="flex items-center justify-between px-4 py-3 bg-brand-active text-white rounded-xl font-bold text-sm shadow-inner border border-white/5">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-file-lines w-7 text-lg"></i>
+                    <span>Laporan Masuk</span>
+                </div>
+                <span class="bg-brand-accent text-brand-dark text-xs font-bold px-2 py-0.5 rounded-full">12</span>
+            </a>
+
+            <a href="#" class="flex items-center px-4 py-3 text-white/80 hover:bg-white/10 hover:text-white rounded-xl transition-colors text-sm font-medium">
+                <i class="fa-solid fa-chart-simple w-7 opacity-80 text-lg"></i>
+                <span>Statistik</span>
+            </a>
+
+            <a href="#" class="flex items-center px-4 py-3 text-white/80 hover:bg-white/10 hover:text-white rounded-xl transition-colors text-sm font-medium mt-4">
+                <i class="fa-solid fa-gear w-7 opacity-80 text-lg"></i>
+                <span>Pengaturan</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col bg-[#F9FAFB] h-screen overflow-hidden rounded-l-2xl shadow-[-5px_0_15px_rgba(0,0,0,0.05)] z-10 relative">
+        
+        <!-- Header -->
+        <header class="h-20 bg-white border-b border-gray-100 px-8 flex items-center justify-between flex-shrink-0">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">Laporan Masuk</h2>
+                <p class="text-sm text-gray-500 mt-0.5">
+                    Skor kinerja OPD Anda: <span class="text-red-600 font-bold">61%</span> - rata-rata tanggapan 2.4 hari
+                </p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <!-- Search -->
+                <div class="relative">
+                    <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                    <input type="text" placeholder="Cari laporan..." class="pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark/20 focus:border-brand-dark w-64">
+                </div>
+                <!-- Filter Button -->
+                <button class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-full text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                    <i class="fa-solid fa-filter text-gray-400 text-xs"></i>
+                    Filter
+                </button>
+            </div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div class="flex-1 overflow-y-auto px-8 py-6">
+            
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
+                <!-- Card 1 -->
+                <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-solid fa-inbox text-orange-500 text-lg"></i>
+                        <span class="text-sm text-gray-600">Perlu Tindakan</span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900 mb-1">12</h3>
+                    <p class="text-xs text-gray-400">Belum ditanggapi</p>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-regular fa-clock text-blue-500 text-lg"></i>
+                        <span class="text-sm text-gray-600">Sedang Ditangani</span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900 mb-1">34</h3>
+                    <p class="text-xs text-gray-400">Dalam pengerjaan</p>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-regular fa-circle-check text-emerald-500 text-lg"></i>
+                        <span class="text-sm text-gray-600">Selesai Bulan Ini</span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900 mb-1">89</h3>
+                    <p class="text-xs text-gray-400">Agustus 2026</p>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fa-solid fa-triangle-exclamation text-red-500 text-lg"></i>
+                        <span class="text-sm text-gray-600">Lewat Batas Waktu</span>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-900 mb-1">7</h3>
+                    <p class="text-xs text-gray-400">Segera tangani</p>
+                </div>
+            </div>
+
+            <!-- Two Column Layout (60% / 40%) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Report List -->
+                <div class="lg:col-span-7 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[700px]">
+                    
+                    <!-- Tabs -->
+                    <div class="flex border-b border-gray-200 px-4 pt-2">
+                        <button class="px-4 py-3 text-sm font-bold text-brand-dark border-b-2 border-brand-dark">Perlu Tindakan</button>
+                        <button class="px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">Diproses</button>
+                        <button class="px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">Terjadwal</button>
+                        <button class="px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700">Selesai</button>
+                    </div>
+
+                    <!-- List Header -->
+                    <div class="grid grid-cols-12 gap-3 px-6 py-3 border-b border-gray-100 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                        <div class="col-span-6">LAPORAN</div>
+                        <div class="col-span-3">LOKASI</div>
+                        <div class="col-span-1 text-center">MASUK</div>
+                        <div class="col-span-2 text-right">BATAS WAKTU</div>
+                    </div>
+
+                    <!-- List Items -->
+                    <div class="flex-1 overflow-y-auto">
+                        
+                        <!-- Row 1 -->
+                        <div class="grid grid-cols-12 gap-3 px-6 py-4 border-b border-gray-100 hover:bg-gray-50 items-start">
+                            <div class="col-span-6 flex gap-3">
+                                <div class="mt-1 w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0">
+                                    <i class="fa-solid fa-road"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-800 line-clamp-1">Jalan berlubang di depan SDN 2 Ngebel</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-gray-400 font-mono">LB-2026-08-0412</span>
+                                        <span class="text-[11px] text-gray-400 flex items-center gap-1"><i class="fa-regular fa-thumbs-up"></i> 47</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <p class="text-[13px] text-gray-600 truncate pt-1">Ds. Ngebel, Kec. Ngebel</p>
+                            </div>
+                            <div class="col-span-1 text-center">
+                                <p class="text-[13px] text-gray-600 pt-1">5 Agu, 14:02</p>
+                            </div>
+                            <div class="col-span-2 text-right pt-1">
+                                <p class="text-[13px] font-bold text-emerald-600 mb-1.5">9 hari lagi</p>
+                                <div class="w-full bg-gray-200 h-1.5 rounded-full flex justify-end">
+                                    <div class="bg-emerald-500 h-1.5 rounded-full" style="width: 20%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2 (Active/Highlighted) -->
+                        <div class="grid grid-cols-12 gap-3 px-6 py-4 border-b border-gray-100 bg-red-50 relative items-start">
+                            <!-- Active indicator line -->
+                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-brand-dark"></div>
+                            
+                            <div class="col-span-6 flex gap-3">
+                                <div class="mt-1 w-8 h-8 rounded bg-white shadow-sm flex items-center justify-center text-gray-500 flex-shrink-0">
+                                    <i class="fa-solid fa-bridge"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-bold text-gray-900 line-clamp-1">Jembatan Ds. Bedingin retak, rawan ambles</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-gray-500 font-mono">LB-2026-08-0433</span>
+                                        <span class="text-[9px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">MENDESAK</span>
+                                        <span class="text-[11px] text-gray-500 flex items-center gap-1"><i class="fa-regular fa-thumbs-up"></i> 88</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <p class="text-[13px] text-gray-800 font-medium truncate pt-1">Ds. Bedingin, Kec. Sambit</p>
+                            </div>
+                            <div class="col-span-1 text-center">
+                                <p class="text-[13px] text-gray-800 pt-1">7 Agu, 08:15</p>
+                            </div>
+                            <div class="col-span-2 text-right pt-1">
+                                <p class="text-[13px] font-bold text-orange-500 mb-1.5">1 hari lagi</p>
+                                <div class="w-full bg-gray-300 h-1.5 rounded-full flex justify-end">
+                                    <div class="bg-orange-500 h-1.5 rounded-full" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3 -->
+                        <div class="grid grid-cols-12 gap-3 px-6 py-4 border-b border-gray-100 hover:bg-gray-50 items-start">
+                            <div class="col-span-6 flex gap-3">
+                                <div class="mt-1 w-8 h-8 rounded bg-gray-100 flex items-center justify-center text-gray-400 flex-shrink-0">
+                                    <i class="fa-solid fa-person-walking"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-800 line-clamp-1">Trotoar Jl. Soekarno-Hatta rusak</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-gray-400 font-mono">LB-2026-08-0390</span>
+                                        <span class="text-[11px] text-gray-400 flex items-center gap-1"><i class="fa-regular fa-thumbs-up"></i> 23</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <p class="text-[13px] text-gray-600 truncate pt-1">Kec. Ponorogo</p>
+                            </div>
+                            <div class="col-span-1 text-center">
+                                <p class="text-[13px] text-gray-600 pt-1">3 Agu, 09:40</p>
+                            </div>
+                            <div class="col-span-2 text-right pt-1">
+                                <p class="text-[13px] font-bold text-red-600 mb-1.5">Lewat 2 hari</p>
+                                <div class="w-full bg-red-200 h-1.5 rounded-full flex justify-end">
+                                    <div class="bg-red-600 h-1.5 rounded-full" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 4 -->
+                        <div class="grid grid-cols-12 gap-3 px-6 py-4 border-b border-gray-100 hover:bg-gray-50 items-start">
+                            <div class="col-span-6 flex gap-3">
+                                <div class="mt-1 w-8 h-8 rounded bg-yellow-50 flex items-center justify-center text-yellow-500 flex-shrink-0">
+                                    <i class="fa-regular fa-lightbulb"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-800 line-clamp-1">Lampu jalan mati sepanjang Jl. Sukowati</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-gray-400 font-mono">LB-2026-08-0401</span>
+                                        <span class="text-[11px] text-gray-400 flex items-center gap-1"><i class="fa-regular fa-thumbs-up"></i> 68</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <p class="text-[13px] text-gray-600 truncate pt-1">Kec. Babadan</p>
+                            </div>
+                            <div class="col-span-1 text-center">
+                                <p class="text-[13px] text-gray-600 pt-1">5 Agu, 09:00</p>
+                            </div>
+                            <div class="col-span-2 text-right pt-1 flex items-center justify-end">
+                                <span class="text-[10px] font-bold text-purple-600 bg-purple-100 border border-purple-200 px-2 py-0.5 rounded">Terjadwal</span>
+                            </div>
+                        </div>
+
+                         <!-- Row 5 -->
+                         <div class="grid grid-cols-12 gap-3 px-6 py-4 hover:bg-gray-50 items-start">
+                            <div class="col-span-6 flex gap-3">
+                                <div class="mt-1 w-8 h-8 rounded bg-blue-50 flex items-center justify-center text-blue-500 flex-shrink-0">
+                                    <i class="fa-solid fa-droplet-slash"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-800 line-clamp-1">Drainase mampet menyebabkan genangan</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-[11px] text-gray-400 font-mono">LB-2026-08-0445</span>
+                                        <span class="text-[9px] font-bold text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded">BARU</span>
+                                        <span class="text-[11px] text-gray-400 flex items-center gap-1"><i class="fa-regular fa-thumbs-up"></i> 12</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-span-3">
+                                <p class="text-[13px] text-gray-600 truncate pt-1">Kec. Jetis</p>
+                            </div>
+                            <div class="col-span-1 text-center">
+                                <p class="text-[13px] text-gray-600 pt-1">8 Agu, 06:20</p>
+                            </div>
+                            <div class="col-span-2 text-right pt-1">
+                                <p class="text-[13px] font-bold text-emerald-600 mb-1.5">7 hari lagi</p>
+                                <div class="w-full bg-gray-200 h-1.5 rounded-full flex justify-end">
+                                    <div class="bg-emerald-500 h-1.5 rounded-full" style="width: 30%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Right Column: Detail Panel -->
+                <div class="lg:col-span-5 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col h-[700px]">
+                    
+                    <!-- Header of Detail -->
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs font-medium text-gray-400 font-mono">LB-2026-08-0433</span>
+                        <span class="text-[10px] font-bold text-red-600 bg-red-100 px-2 py-1 rounded">1 HARI LAGI</span>
+                    </div>
+
+                    <!-- Title & Meta -->
+                    <h2 class="text-lg font-bold text-gray-900 mb-2 leading-snug">Jembatan Ds. Bedingin retak, rawan ambles</h2>
+                    <div class="flex items-center gap-4 text-[13px] text-gray-500 mb-4">
+                        <span class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-location-dot text-gray-400"></i>
+                            Ds. Bedingin, Kec. Sambit
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <i class="fa-regular fa-thumbs-up text-gray-400"></i>
+                            88 warga mendukung
+                        </span>
+                    </div>
+
+                    <!-- Status Badge -->
+                    <div class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-600 text-xs font-bold px-3 py-1.5 rounded-full border border-blue-200 self-start mb-6">
+                        <div class="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                        Diteruskan ke OPD
+                    </div>
+
+                    <!-- Ubah Status -->
+                    <div class="mb-5">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Ubah Status</label>
+                        <div class="grid grid-cols-3 rounded-lg border border-gray-300 overflow-hidden text-sm">
+                            <button class="bg-brand-dark text-white font-medium py-2 text-center">
+                                Sedang Ditangani
+                            </button>
+                            <button class="bg-white text-gray-600 font-medium py-2 text-center border-l border-gray-300 hover:bg-gray-50">
+                                Terjadwal
+                            </button>
+                            <button class="bg-white text-gray-600 font-medium py-2 text-center border-l border-gray-300 hover:bg-gray-50">
+                                Selesai
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tanggapan untuk Warga -->
+                    <div class="mb-5 flex-1 flex flex-col">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Tanggapan untuk Warga <span class="text-red-500">*</span></label>
+                        <textarea class="w-full flex-1 bg-white border border-gray-300 rounded-lg p-3 text-sm text-gray-700 focus:outline-none focus:border-brand-dark resize-none min-h-[100px]" placeholder="Masukkan tanggapan Anda...">Tim survei sudah meninjau lokasi hari ini. Perbaikan dijadwalkan mulai pekan depan dengan penutupan sementara jalur...</textarea>
+                        
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-xs text-gray-500">Gunakan bahasa yang mudah dipahami</span>
+                            <button class="text-xs font-bold text-brand-dark hover:text-brand-light flex items-center gap-1">
+                                Template <i class="fa-solid fa-caret-down"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Foto Bukti -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-0.5">Foto Bukti Penanganan</label>
+                        <p class="text-[11px] text-gray-500 mb-3">Wajib diunggah bila status "Selesai"</p>
+                        
+                        <div class="flex gap-3">
+                            <!-- Solid Green Square -->
+                            <div class="w-16 h-16 bg-green-700 rounded-lg"></div>
+                            
+                            <!-- Dashed Upload Button -->
+                            <button class="w-16 h-16 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-500 hover:bg-gray-50 transition-colors">
+                                <i class="fa-solid fa-camera mb-1 text-sm"></i>
+                                <span class="text-[10px] font-medium">Unggah</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-auto">
+                        <button class="w-full bg-brand-dark hover:bg-brand-active text-white font-bold py-3 rounded-lg transition-colors flex justify-center items-center gap-2 mb-3">
+                            <i class="fa-regular fa-paper-plane"></i>
+                            Kirim Tanggapan
+                        </button>
+                        
+                        <!-- Warning Alert -->
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-start gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-yellow-600 text-sm mt-0.5"></i>
+                            <p class="text-[12px] text-yellow-800 leading-relaxed font-medium">
+                                Bila lewat batas waktu, laporan naik otomatis ke Sekda dan muncul di Dashboard Bunda.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+            
+        </div>
+    </main>
+
+</body>
+</html>
