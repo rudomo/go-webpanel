@@ -31,8 +31,16 @@ export function isInsecureMediaUrl(url: string): boolean {
  * Foto yang sudah `https://` dipakai langsung — tidak perlu melewati panel.
  */
 export function browserPhotoUrl(url: string): string {
-  if (!isInsecureMediaUrl(url)) return url;
-  return `/api/photos?url=${encodeURIComponent(url)}`;
+  // Fix URL host
+  let fixedUrl = url;
+  if (url.startsWith('/')) {
+    fixedUrl = `https://nawasara.ponorogo.go.id${url}`;
+  } else {
+    fixedUrl = url.replace(/https?:\/\/localhost:\d+/, 'https://nawasara.ponorogo.go.id');
+  }
+
+  if (!isInsecureMediaUrl(fixedUrl)) return fixedUrl;
+  return `/api/photos?url=${encodeURIComponent(fixedUrl)}`;
 }
 
 /** Host tanpa skema, TANPA query string berisi tanda tangan S3. */

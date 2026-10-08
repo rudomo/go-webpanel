@@ -27,7 +27,7 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    title: 'Laporan Masuk',
+    title: 'Laporan',
     url: '/reports',
     icon: Inbox,
   },
@@ -104,11 +104,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
                       <item.icon className="size-5 shrink-0" />
                       <span>{item.title}</span>
                       {item.queueOnly && pendingCount !== null && pendingCount > 0 && (
-                        <span
-                          className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-brand-accent px-2 py-0.5 text-xs font-bold text-brand-dark"
-                        >
-                          {pendingCount > 99 ? '99+' : pendingCount}
-                        </span>
+                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-brand-accent px-2 py-0.5 text-xs font-bold text-brand-dark">{pendingCount > 99 ? '99+' : pendingCount}</span>
                       )}
                     </Link>
                   </SidebarMenuButton>
@@ -126,10 +122,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
               <ThemeToggle />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <SidebarMenuButton
-                    size="lg"
-                    className="flex-1 data-[state=open]:bg-white/10 data-[state=open]:text-white rounded-xl text-white"
-                  >
+                  <SidebarMenuButton size="lg" className="flex-1 data-[state=open]:bg-white/10 data-[state=open]:text-white rounded-xl text-white">
                     <Avatar className="h-8 w-8 rounded-lg">
                       <AvatarFallback className="rounded-lg bg-white/20 text-white font-bold text-xs">OP</AvatarFallback>
                     </Avatar>
@@ -160,7 +153,6 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
     </Sidebar>
   );
 }
-
 
 function cn(...classes: (string | boolean | undefined)[]) {
   return classes.filter(Boolean).join(' ');

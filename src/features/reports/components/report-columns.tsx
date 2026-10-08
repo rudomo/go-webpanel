@@ -114,19 +114,12 @@ export function StatusPill({ status }: { status: string }) {
 /* ------------------------------------------------------------------ */
 
 export const columns = columnHelper.columns([
-  columnHelper.accessor("code", {
+  columnHelper.display({
+    id: "number",
     header: () => (
-      <span className="font-semibold text-[11px] uppercase tracking-wider">Kode</span>
+      <span className="font-semibold text-[11px] uppercase tracking-wider">No.</span>
     ),
-    cell: ({ getValue }) => (
-      <Link
-        href={`/reports/${getValue()}`}
-        onClick={(event) => event.stopPropagation()}
-        className="hidden sm:inline-block font-mono text-[13px] font-bold text-primary hover:underline"
-      >
-        {getValue()}
-      </Link>
-    ),
+    cell: ({ row }) => <div className="text-center text-sm text-muted-foreground">{row.index + 1}</div>,
   }),
 
   columnHelper.accessor("title", {
@@ -138,12 +131,10 @@ export const columns = columnHelper.columns([
       const receivedAt = report.sla?.received_at;
       return (
         <div className="space-y-1">
-          {/* Kode hanya tampil inline di mobile; di layar lebih besar ia
-              punya kolom sendiri. */}
           <Link
             href={`/reports/${report.code}`}
             onClick={(event) => event.stopPropagation()}
-            className="block truncate font-mono text-xs font-bold text-primary hover:underline sm:hidden"
+            className="block truncate font-mono text-xs font-bold text-primary hover:underline"
           >
             {report.code}
           </Link>
@@ -161,7 +152,7 @@ export const columns = columnHelper.columns([
               </span>
             )}
             {receivedAt && (
-              <span className="hidden sm:inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
                 <Calendar className="size-3 text-muted-foreground/70" aria-hidden="true" />
                 {formatDate(receivedAt)}
               </span>

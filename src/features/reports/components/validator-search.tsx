@@ -51,12 +51,8 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
   }, []);
 
   const search = useCallback(async (q: string) => {
-    if (q.trim().length < 2) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
-
+    // Menghapus guard clause panjang minimal 2 karakter
+    // agar bisa mencari data saat query kosong
     try {
       setLoading(true);
       const res = await fetchVerifiers(token, q, reportCode);
@@ -81,6 +77,14 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
     debounceRef.current = setTimeout(() => search(val), 300);
   };
 
+  const handleFocus = () => {
+    if (query.trim().length === 0) {
+      search('');
+    } else {
+      setOpen(true);
+    }
+  };
+
   const handleSelect = (user: Verifier) => {
     setQuery(user.name);
     setOpen(false);
@@ -103,7 +107,7 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
           placeholder="Ketik nama atau NIP Kabid..."
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
-          onFocus={() => results.length > 0 && setOpen(true)}
+          onFocus={handleFocus}
           className="flex h-11 w-full rounded-xl border border-input bg-background px-10 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
           autoComplete="off"
         />
@@ -122,7 +126,7 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
         )}
       </div>
 
-      {value && (
+      {/* {value && (
         <div className="mt-2 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm">
           <User className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="font-medium">{value.name}</span>
@@ -133,7 +137,7 @@ export function ValidatorSearch({ value, onChange, token, reportCode }: Validato
             {value.opd_name ?? "Belum tertaut OPD"}
           </span>
         </div>
-      )}
+      )} */}
 
       {open && results.length === 0 && !loading && reason && (
         <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
