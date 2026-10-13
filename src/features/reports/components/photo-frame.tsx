@@ -35,21 +35,36 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
 /**
  * Alamat untuk ditampilkan di peramban.
  *
+ * 📌 **Host SELALU diambil dari `API_BASE_URL`**, apa pun host di URL aslinya
+ * (`godash.ponorogo.go.id`, `localhost`, IP internal MinIO, ...). Foto dilayani
+ * backend, bukan panel — kalau URL dibiarkan menunjuk host pemanggil API
+ * (mis. godash), peramban akan meminta berkas yang panel tidak punya dan
+ * gambar gagal tampil.
+ *
+ * Tanda tangan pada URL foto hanya menandatangani jalur (relatif), jadi
+ * mengganti host tetap sah. Path dan query (berisi tanda tangan) dipertahankan.
+ *
  * Foto yang terhalang mixed content diambil lewat `/api/photos`: panel
  * mengunduhnya dari jaringan internal, lalu mengirimkannya sebagai HTTPS.
  * Kalau proxy belum dikonfigurasi, route itu menjawab `503` dan
  * `PhotoUnavailable` menjelaskan sebabnya.
- *
- * Foto yang sudah `https://` dipakai langsung — tidak perlu melewati panel.
  */
 export function browserPhotoUrl(url: string): string {
-  // Betulkan host: foto relatif dan URL `localhost` backend diarahkan ke
-  // basis API yang sebenarnya (lihat NEXT_PUBLIC_API_BASE_URL).
   let fixedUrl = url;
-  if (url.startsWith('/')) {
-    fixedUrl = `${API_BASE_URL}${url}`;
-  } else if (API_BASE_URL) {
-    fixedUrl = url.replace(/https?:\/\/localhost:\d+/, API_BASE_URL);
+  if (API_BASE_URL) {
+    if (url.startsWith('/')) {
+      fixedUrl = `${API_BASE_URL}${url}`;
+    } else {
+      try {
+        // Susun ulang: host dari API_BASE_URL, path/query/hash dari URL asli.
+        // Menetapkan `.host` saja tidak membersihkan port asal (mis. :9000),
+        // jadi host dibangun ulang dari awal.
+        const parsed = new URL(url);
+        fixedUrl = `${API_BASE_URL.replace(/\/+$/, '')}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      } catch {
+        fixedUrl = url;
+      }
+    }
   }
 
   if (!isInsecureMediaUrl(fixedUrl)) return fixedUrl;

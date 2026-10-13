@@ -27,7 +27,7 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    title: 'Laporan Warga',
+    title: 'Laporan Warga1',
     url: '/reports',
     icon: Inbox,
   },
