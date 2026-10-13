@@ -1,7 +1,6 @@
 "use client";
 
 import { createColumnHelper } from "@tanstack/react-table";
-import Link from "next/link";
 import {
   AlertCircle,
   Calendar,
@@ -131,20 +130,10 @@ export const columns = columnHelper.columns([
       const receivedAt = report.sla?.received_at;
       return (
         <div className="space-y-1">
-          <Link
-            href={`/reports/${report.code}`}
-            onClick={(event) => event.stopPropagation()}
-            className="block truncate font-mono text-xs font-bold text-primary hover:underline"
-          >
-            {report.code}
-          </Link>
-          <Link
-            href={`/reports/${report.code}`}
-            onClick={(event) => event.stopPropagation()}
-            className="line-clamp-1 font-semibold text-foreground transition-colors hover:text-primary"
-          >
-            {report.title}
-          </Link>
+          {/* Detail dibuka lewat panel sebaris saat baris dipilih — bukan
+              lagi halaman terpisah /reports/{code}. */}
+          <span className="block truncate font-mono text-xs font-bold text-primary">{report.code}</span>
+          <span className="line-clamp-1 font-semibold text-foreground">{report.title}</span>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {report.category?.name && (
               <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary">

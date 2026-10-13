@@ -22,12 +22,12 @@ type ReportDetailDrawerProps = {
   report: ReportListItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  basePath?: string;
+  basePath: string;
 };
 
 // Isi drawer. Di-mount ulang (key={report.code}) setiap baris dibuka, jadi
 // state awal "memuat" benar tanpa setState sinkron di dalam effect.
-function DrawerBody({ report, basePath = '/reports' }: { report: ReportListItem; basePath?: string }) {
+function DrawerBody({ report, basePath }: { report: ReportListItem; basePath: string }) {
   const [detail, setDetail] = useState<ReportDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

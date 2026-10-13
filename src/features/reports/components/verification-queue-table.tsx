@@ -33,7 +33,7 @@ export function VerificationQueueTable({ items }: VerificationQueueTableProps) {
   return (
     <>
       {/* Kartu di layar kecil; tabel hanya untuk md ke atas — sama dengan /reports. */}
-      <ReportCardList reports={items} onOpenDrawer={setActiveItem} />
+      <ReportCardList reports={items} onOpenDrawer={setActiveItem} basePath="/verification" />
 
       <div className="hidden md:block rounded-2xl border bg-card shadow-xs overflow-hidden">
         <Table>

@@ -2,8 +2,8 @@
 // antar realm — konfigurasikan lewat KABID_ROLES, dipisah koma.
 //
 // ⚠️ Sengaja TANPA prefiks `NEXT_PUBLIC_`, dan itu bukan kelalaian.
-// `canVerifyReports()` hanya dipanggil dari Server Component (`/reports/[code]`
-// dan `/verification/[code]`), tidak satu pun dari client. Prefiks `NEXT_PUBLIC_`
+// `canVerifyReports()` hanya dipanggil dari Server Component
+// (`/verification/[code]`), tidak satu pun dari client. Prefiks `NEXT_PUBLIC_`
 // membuat Next.js meng-inline nilainya ke bundle saat build, yang berarti nilai
 // realm produksi ikut ter-bake ke dalam image dan mustahil diubah di server.
 // Tanpa prefiks itu, nilainya dibaca dari `process.env` saat runtime — satu

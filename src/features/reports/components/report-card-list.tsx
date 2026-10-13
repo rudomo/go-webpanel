@@ -12,11 +12,14 @@ import { StatusPill, slaStage } from "./report-columns";
 export function ReportCardList({
   reports,
   onOpenDrawer,
+  basePath,
 }: {
   reports: ReportListItem[];
   onOpenDrawer: (report: ReportListItem) => void;
+  basePath: string;
 }) {
   const router = useRouter();
+  const openDetail = (code: string) => router.push(`${basePath}/${encodeURIComponent(code)}`);
 
   return (
     <ul className="space-y-3 md:hidden" aria-label="Daftar laporan">
@@ -28,11 +31,11 @@ export function ReportCardList({
             <div
               role="link"
               tabIndex={0}
-              onClick={() => router.push(`/reports/${report.code}`)}
+              onClick={() => openDetail(report.code)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  router.push(`/reports/${report.code}`);
+                  openDetail(report.code);
                 }
               }}
               className="cursor-pointer rounded-2xl border bg-card p-4 shadow-xs transition-colors hover:bg-muted/60"

@@ -195,8 +195,8 @@ src/app/
 ├─ (panel)/                   grup ber-gerbang (proxy.ts)
 │  ├─ layout.tsx              shell: AppSidebar + trigger menu mobile + badge antrean
 │  ├─ page.tsx                root (/) — meredirect ke /dashboard
-│  ├─ reports/page.tsx        kotak masuk (/reports) — judul via PageHeader
-│  ├─ reports/[code]/         detail & tindak lanjut
+│  ├─ reports/page.tsx        kotak masuk (/reports) — judul via PageHeader;
+│  │                          detail dibuka sebaris (panel kanan), bukan rute tersendiri
 │  ├─ verification/           antrean verifikasi Kabid
 │  └─ dashboard/              dashboard kabupaten
 └─ api/
