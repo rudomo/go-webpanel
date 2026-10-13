@@ -62,9 +62,17 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
   }
 
   useEffect(() => {
-    if (session?.accessToken) {
-      loadReport(session.accessToken);
-    }
+    const token = session?.accessToken;
+    if (!token) return;
+    // Dimuat di mikro-task, bukan langsung di badan effect: setState sinkron di
+    // dalam effect memicu render berantai (react-hooks/set-state-in-effect).
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) loadReport(token);
+    });
+    return () => {
+      active = false;
+    };
   }, [reportCode, session?.accessToken, update]);
 
   const handleStart = async () => {
