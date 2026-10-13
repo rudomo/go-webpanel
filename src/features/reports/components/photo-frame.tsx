@@ -21,6 +21,18 @@ export function isInsecureMediaUrl(url: string): boolean {
 }
 
 /**
+ * Basis URL backend, dipakai untuk membetulkan host foto.
+ *
+ * 📌 Dibaca dari `NEXT_PUBLIC_API_BASE_URL`, bukan `API_BASE_URL`: komponen ini
+ * berjalan di peramban, dan Next.js hanya menyuntikkan variabel ber-prefix
+ * `NEXT_PUBLIC_` ke bundel klien. Nilainya sama dengan `API_BASE_URL` — di
+ * Docker ia diturunkan dari build-arg yang sama, jadi cukup satu tempat ubah.
+ *
+ * Bila kosong, URL dibiarkan apa adanya (mode pengembangan lokal).
+ */
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+
+/**
  * Alamat untuk ditampilkan di peramban.
  *
  * Foto yang terhalang mixed content diambil lewat `/api/photos`: panel
@@ -31,12 +43,13 @@ export function isInsecureMediaUrl(url: string): boolean {
  * Foto yang sudah `https://` dipakai langsung — tidak perlu melewati panel.
  */
 export function browserPhotoUrl(url: string): string {
-  // Fix URL host
+  // Betulkan host: foto relatif dan URL `localhost` backend diarahkan ke
+  // basis API yang sebenarnya (lihat NEXT_PUBLIC_API_BASE_URL).
   let fixedUrl = url;
   if (url.startsWith('/')) {
-    fixedUrl = `https://nawasara.ponorogo.go.id${url}`;
-  } else {
-    fixedUrl = url.replace(/https?:\/\/localhost:\d+/, 'https://nawasara.ponorogo.go.id');
+    fixedUrl = `${API_BASE_URL}${url}`;
+  } else if (API_BASE_URL) {
+    fixedUrl = url.replace(/https?:\/\/localhost:\d+/, API_BASE_URL);
   }
 
   if (!isInsecureMediaUrl(fixedUrl)) return fixedUrl;

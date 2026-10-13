@@ -28,6 +28,12 @@ COPY . .
 ARG API_BASE_URL
 ENV API_BASE_URL=$API_BASE_URL
 
+# Versi yang terbaca di peramban. Next.js hanya menyuntikkan `NEXT_PUBLIC_*`
+# ke bundel klien (`src/features/reports/components/photo-frame.tsx` memakai
+# ini untuk membetulkan host foto). Diturunkan dari build-arg yang sama supaya
+# tetap satu sumber — jangan duplikasi jadi Actions Variable terpisah.
+ENV NEXT_PUBLIC_API_BASE_URL=$API_BASE_URL
+
 RUN npm run build
 
 # --- Tahap 3: runner ------------------------------------------
