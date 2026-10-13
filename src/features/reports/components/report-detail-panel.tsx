@@ -157,19 +157,21 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
     try {
       setSubmitting(true);
       if (evidenceFile) {
-        // Gagal unggah tidak menahan serah-terima: penyimpanan foto di server
-        // bisa sedang bermasalah, dan itu bukan alasan menghalangi petugas.
-        // Petugas diberi tahu lewat peringatan; Kabid tetap menerima laporan.
+        // ⚠️ Gagal unggah MEMBATALKAN serah-terima — jangan diteruskan. Foto
+        // bukti satu-satunya barang yang dilihat Kabid; laporan tanpa bukti
+        // membuat Kabid memeriksa kosong dan petugas baru tahu setelah selesai.
+        let updated: Awaited<ReturnType<typeof uploadEvidence>> = null;
         try {
-          const updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
-          const evidencePhotos = (updated?.photos ?? []).filter(
-            (photo) => photo.kind === 'evidence' && photo.url,
-          );
-          setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
+          updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
         } catch (uploadError) {
+          setUploadedEvidence(null);
           const reason = uploadError instanceof Error ? uploadError.message : 'tidak diketahui';
-          toast.warning(`Foto bukti gagal diunggah (${reason}). Laporan tetap diserahkan.`);
+          throw new Error(`Foto bukti gagal diunggah (${reason}). Laporan belum diserahkan.`);
         }
+        const evidencePhotos = (updated?.photos ?? []).filter(
+          (photo) => photo.kind === 'evidence' && photo.url,
+        );
+        setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
       }
       await submitReport(session.accessToken, report.code, { verifier_id: validator!.id });
       toast.success('Laporan berhasil diserahkan ke Kabid');
