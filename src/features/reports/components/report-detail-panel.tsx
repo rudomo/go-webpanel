@@ -34,31 +34,30 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [evidenceCaption, setEvidenceCaption] = useState('');
   const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [uploadedEvidence, setUploadedEvidence] = useState<ReportPhoto | null>(null);
 
-  const requiresEvidence = report?.category?.requires_evidence ?? false;
-
-  async function loadReport(token: string) {
-    setLoading(true);
+  async function loadReport(token: string, opts: { silent?: boolean } = {}) {
+    // Refresh latar (setelah submit) tidak boleh menampilkan skeleton —
+    // kalau tidak, modal ikut ter-unmount di tengah proses.
+    if (!opts.silent) setLoading(true);
     try {
       const data = await fetchReportDetail(token, reportCode);
       setReport(data);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        console.log('🔑 [DEBUG] Token expired, attempting refresh...');
         const newSession = await update();
         if (newSession?.accessToken) {
-          console.log('🔑 [DEBUG] Session updated, retrying fetch...');
           const data = await fetchReportDetail(newSession.accessToken, reportCode);
           setReport(data);
         } else {
-          console.error('🔑 [DEBUG] Session update failed, user may need to re-login.');
+          console.error('[reports] sesi gagal disegarkan, pengguna harus masuk ulang.');
         }
       } else {
-        console.error('🔑 [DEBUG] Failed to fetch report detail:', reportCode, err);
+        console.error('[reports] gagal memuat detail laporan:', reportCode, err);
       }
     } finally {
-      setLoading(false);
+      if (!opts.silent) setLoading(false);
     }
   }
 
@@ -87,7 +86,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
     // For now we only handle "submit to kabid" via the dialog as per previous requirements.
     // If other status changes are direct, implement here.
     if (newStatus === 'awaiting_verification') {
-      setSubmitDialogOpen(true);
+      openSubmitDialog();
     }
   };
 
@@ -124,6 +123,17 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
   // Error states for form validation
   const [errors, setErrors] = useState<{ photo?: string; validator?: string; note?: string }>({});
 
+  // Buka modal dengan formulir dalam keadaan kosong — apa pun isian sebelumnya.
+  const openSubmitDialog = () => {
+    setValidator(null);
+    setSubmitNote('');
+    setEvidenceFile(null);
+    setEvidenceCaption('');
+    setUploadedEvidence(null);
+    setErrors({});
+    setSubmitDialogOpen(true);
+  };
+
   const handleSubmitToValidator = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.accessToken || !report) return;
@@ -143,23 +153,33 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
     
     // Clear errors if valid
     setErrors({});
-    
+
     try {
-      setLoading(true);
+      setSubmitting(true);
       if (evidenceFile) {
-        const updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
-        const evidencePhotos = (updated?.photos ?? []).filter((photo) => photo.kind === 'evidence' && photo.url);
-        setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
+        // Gagal unggah tidak menahan serah-terima: penyimpanan foto di server
+        // bisa sedang bermasalah, dan itu bukan alasan menghalangi petugas.
+        // Petugas diberi tahu lewat peringatan; Kabid tetap menerima laporan.
+        try {
+          const updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
+          const evidencePhotos = (updated?.photos ?? []).filter(
+            (photo) => photo.kind === 'evidence' && photo.url,
+          );
+          setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
+        } catch (uploadError) {
+          const reason = uploadError instanceof Error ? uploadError.message : 'tidak diketahui';
+          toast.warning(`Foto bukti gagal diunggah (${reason}). Laporan tetap diserahkan.`);
+        }
       }
       await submitReport(session.accessToken, report.code, { verifier_id: validator!.id });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitDialogOpen(false);
       router.refresh();
-      await loadReport(session.accessToken);
+      await loadReport(session.accessToken, { silent: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal menyerahkan laporan ke Kabid');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -246,7 +266,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
       )}
       {report.status === 'in_progress' && (
         <div className="mt-auto">
-          <Button onClick={() => setSubmitDialogOpen(true)} disabled={loading} className="w-full bg-brand-dark hover:bg-brand-active text-white font-bold py-5 cursor-pointer rounded-lg flex justify-center items-center gap-2 mb-3">
+          <Button onClick={openSubmitDialog} disabled={loading} className="w-full bg-brand-dark hover:bg-brand-active text-white font-bold py-5 cursor-pointer rounded-lg flex justify-center items-center gap-2 mb-3">
             <Send className="size-4" />
             Serahkan ke Kabid
           </Button>
@@ -258,6 +278,8 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
         <DialogContent 
           className="sm:max-w-lg rounded-2xl border-0 shadow-2xl p-0 overflow-hidden"
           onOpenAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
         >
           <DialogHeader className="p-6 pb-2 border-b">
             <DialogTitle className="text-xl text-brand-dark">Serahkan Laporan</DialogTitle>
@@ -319,11 +341,11 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
               {errors.note && <p className="text-xs text-destructive">{errors.note}</p>}
             </div>
             <DialogFooter className="p-6 pt-2 border-t">
-              <Button type="button" variant="outline" onClick={() => setSubmitDialogOpen(false)} className="rounded-lg">
+              <Button type="button" variant="outline" onClick={() => setSubmitDialogOpen(false)} disabled={submitting} className="rounded-lg cursor-pointer">
                 Batal
               </Button>
-              <Button type="submit" disabled={loading || preparingPhoto} className="rounded-lg bg-brand-dark hover:bg-brand-active text-white">
-                Serahkan
+              <Button type="submit" disabled={submitting || preparingPhoto} className="rounded-lg bg-brand-dark hover:bg-brand-active text-white cursor-pointer">
+                {submitting ? 'Mengirim...' : 'Serahkan'}
               </Button>
             </DialogFooter>
           </form>
