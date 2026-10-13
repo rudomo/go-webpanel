@@ -139,7 +139,10 @@ export async function uploadEvidence(
   const text = await res.text().catch(() => "");
 
   if (!res.ok) {
-    throw new Error(messageFrom(text) ?? `Unggah gagal (${res.status})`);
+    throw new EvidenceUploadError(
+      messageFrom(text) ?? `Unggah gagal (${res.status})`,
+      errorCodeFrom(text),
+    );
   }
 
   // Server menjawab laporan yang sudah terisi foto barunya, jadi URL foto
@@ -158,6 +161,32 @@ function messageFrom(text: string): string | null {
     return parsed?.error?.message ?? parsed?.message ?? null;
   } catch {
     return text.trim() || null;
+  }
+}
+
+/**
+ * Galat unggah bukti yang membawa kode galat dari route panel.
+ *
+ * Kode itu yang membedakan "server menolak karena belum ada tanggapan petugas"
+ * (`evidence_anchor_missing`, kuirk backend lama) dari kegagalan sungguhan —
+ * lihat `handleSubmitToValidator`.
+ */
+export class EvidenceUploadError extends Error {
+  readonly code: string | null;
+
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.name = "EvidenceUploadError";
+    this.code = code;
+  }
+}
+
+function errorCodeFrom(text: string): string | null {
+  try {
+    const parsed = JSON.parse(text) as { error?: { code?: string } };
+    return parsed?.error?.code ?? null;
+  } catch {
+    return null;
   }
 }
 

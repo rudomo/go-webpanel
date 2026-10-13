@@ -75,10 +75,19 @@ export async function POST(
     // barisnya ada di sini — tanpa ini, panel hanya bisa melaporkan 500.
     console.error(`[evidence] ${upstream.status} dari server:`, text.slice(0, 2000));
 
+    // Backend lama menempelkan foto bukti ke tanggapan TERAKHIR petugas dan
+    // menerima `Response` bertipe non-nullable. Laporan contoh — atau laporan
+    // yang belum pernah disentuh petugas ini — tidak punya tanggapan itu,
+    // sehingga `null` dilempar sebagai TypeError dan jatuh sebagai 500 polos
+    // (`{"message":"Server Error"}`). Panel menandainya terpisah supaya bisa
+    // mencoba jalur "serahkan dulu, lalu unggah" alih-alih menyerah.
+    const anchorMissing =
+      upstream.status === 500 && /"message"\s*:\s*"Server Error"/.test(text);
+
     return NextResponse.json(
       {
         error: {
-          code: "upload_rejected",
+          code: anchorMissing ? "evidence_anchor_missing" : "upload_rejected",
           message: messageFrom(text) ?? `Unggah ditolak server (${upstream.status}).`,
         },
       },
