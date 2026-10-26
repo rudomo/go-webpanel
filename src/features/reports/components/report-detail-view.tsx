@@ -342,7 +342,10 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
             )}
             <div className="space-y-2">
               <Label htmlFor="modal-caption">Keterangan Foto (Opsional)</Label>
-              <Input id="modal-caption" placeholder="Contoh: Perbaikan jalan berlubang selesai..." value={evidenceCaption} onChange={(e) => setEvidenceCaption(e.target.value)} className="rounded-xl" />
+              {/* ⚠️ Batasnya SAMA dengan server (500). Membiarkan petugas
+                  mengetik lebih panjang lalu menolaknya saat kirim berarti
+                  membuang pekerjaan yang sudah dilakukannya. */}
+              <Input id="modal-caption" maxLength={500} placeholder="Contoh: Perbaikan jalan berlubang selesai..." value={evidenceCaption} onChange={(e) => setEvidenceCaption(e.target.value)} className="rounded-xl" />
             </div>
             <div className="space-y-2">
               <Label>Kepala Bidang (Kabid) Verifikator</Label>

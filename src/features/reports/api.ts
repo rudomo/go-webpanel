@@ -129,7 +129,19 @@ export async function uploadEvidence(
 ): Promise<ReportDetail | null> {
   const form = new FormData();
   form.append("photo", file);
-  if (caption) form.append("caption", caption);
+
+  // ⚠️ Dikirim meski server BELUM menyimpannya — lihat
+  // `docs/teknis/rencana/keterangan-foto-bukti-untuk-nawasara.md`.
+  // Laravel mengabaikan kolom tak dikenal tanpa mengeluh, jadi ini aman
+  // dikirim sekarang dan langsung bekerja begitu server menerimanya.
+  if (caption?.trim()) form.append("caption", caption.trim());
+
+  // ⚠️ `source` menyatakan dari mana fotonya berasal, dan server menerima
+  // `camera`/`gallery`/`unknown`. Panel dipakai di komputer kantor: petugas
+  // memilih berkas, bukan memotret. Mengirim `gallery` apa adanya lebih jujur
+  // daripada membiarkan server menebaknya sebagai `unknown`, dan membedakan
+  // bukti yang diunggah petugas dari foto kamera warga di aplikasi.
+  form.append("source", "gallery");
 
   const res = await fetch(`/api/reports/${encodeURIComponent(code)}/evidence`, {
     method: "POST",

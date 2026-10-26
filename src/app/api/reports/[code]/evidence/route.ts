@@ -41,13 +41,24 @@ export async function POST(
     return fail(422, "missing_photo", "Foto bukti belum dipilih.");
   }
 
-  const caption = form.get("caption");
-
   const outbound = new FormData();
   outbound.append("photo", photo, photo.name);
+
+  // ⚠️ `caption` diteruskan meski server BELUM memvalidasi atau menyimpannya.
+  // Laravel mengabaikan kolom tak dikenal tanpa mengeluh, jadi ini tidak
+  // menggagalkan unggahan — dan begitu kolomnya ada di server, keterangan
+  // petugas langsung tersimpan tanpa mengubah panel.
+  // Lihat `docs/teknis/rencana/keterangan-foto-bukti-untuk-nawasara.md`.
+  const caption = form.get("caption");
   if (typeof caption === "string" && caption.trim()) {
     outbound.append("caption", caption.trim());
   }
+
+  const source = form.get("source");
+  outbound.append(
+    "source",
+    source === "camera" || source === "gallery" ? source : "unknown",
+  );
 
   let upstream: Response;
   try {
