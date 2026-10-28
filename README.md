@@ -9,11 +9,11 @@ Konvensi kode: [`AGENTS.md`](AGENTS.md). Baca sebelum menulis kode.
 
 ## Untuk siapa
 
-| Peran | Yang dikerjakan di sini |
-|---|---|
-| **Petugas OPD** | Membaca laporan yang masuk ke OPD-nya, menanggapi, mengunggah foto bukti, menyerahkan ke Kabid |
-| **Kabid** | Memeriksa hasil tindak lanjut lalu menyetujui atau mengembalikan |
-| **Inspektorat & pengawas** | Dashboard kabupaten — kepatuhan SLA lintas-OPD |
+| Peran                      | Yang dikerjakan di sini                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Petugas OPD**            | Membaca laporan yang masuk ke OPD-nya, menanggapi, mengunggah foto bukti, menyerahkan ke Kabid |
+| **Kabid**                  | Memeriksa hasil tindak lanjut lalu menyetujui atau mengembalikan                               |
+| **Inspektorat & pengawas** | Dashboard kabupaten — kepatuhan SLA lintas-OPD                                                 |
 
 **Yang TIDAK ada di sini:** pengaturan kebijakan, kelola kategori, dan
 pemantauan untuk admin Nawasara. Semua itu sudah ada di Nawasara sendiri
