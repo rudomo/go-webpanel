@@ -85,6 +85,8 @@ export type ReportTimelineEntry = {
   body: string | null;
   by: string | null;
   at: string;
+  /** Catatan antar-petugas — tidak pernah terlihat warga. Server lama tidak mengirimnya. */
+  internal?: boolean;
 };
 
 export type ReportDetail = {

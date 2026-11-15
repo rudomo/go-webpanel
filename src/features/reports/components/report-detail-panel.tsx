@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { fetchReportDetail, startReport, uploadEvidence, submitReport, EvidenceUploadError } from '@/features/reports/api';
+import { fetchReportDetail, startReport, submitWithEvidence } from '@/features/reports/api';
 import { ApiError } from '@/lib/api';
 import { ReportDetail, STATUS_LABEL, ReportPhoto } from '../types';
 import { Badge } from '@/components/ui/badge';
@@ -165,70 +165,22 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
     try {
       setSubmitting(true);
 
-      // Unggah foto bukti, dan simpan URL-nya agar Kabid bisa membukanya.
-      const uploadEvidencePhoto = async () => {
-        const updated = await uploadEvidence(
-          report.code,
-          evidenceFile!,
-          evidenceCaption,
-        );
-        const evidencePhotos = (updated?.photos ?? []).filter(
-          (photo) => photo.kind === 'evidence' && photo.url,
-        );
-        setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
-      };
+      // Unggah bukti + serahkan, termasuk jalur cadangan untuk akun yang belum
+      // punya tanggapan di laporan ini — lihat submitWithEvidence().
+      const { photo } = await submitWithEvidence(session.accessToken, report.code, {
+        verifierId: validator!.id,
+        note: submitNote,
+        file: evidenceFile!,
+        caption: evidenceCaption,
+      });
+      setUploadedEvidence(photo);
 
-      let submitted = false;
-
-      if (evidenceFile) {
-        try {
-          // ⚠️ Gagal unggah MEMBATALKAN serah-terima — jangan diteruskan. Foto
-          // bukti satu-satunya barang yang dilihat Kabid; laporan tanpa bukti
-          // membuat Kabid memeriksa kosong dan petugas baru tahu setelah selesai.
-          await uploadEvidencePhoto();
-        } catch (uploadError) {
-          // ⚠️ Kuirk backend lama: foto bukti ditempelkan ke tanggapan TERAKHIR
-          // petugas. Laporan contoh — atau laporan yang belum pernah disentuh
-          // petugas ini — tidak punya tanggapan itu, sehingga backend menjawab
-          // 500. Serahkan DULU (submit membuat tanggapan), lalu ulangi unggahan.
-          // Kegagalan lain tetap membatalkan serah-terima seperti semula.
-          if (
-            uploadError instanceof EvidenceUploadError &&
-            uploadError.code === 'evidence_anchor_missing'
-          ) {
-            await submitReport(session.accessToken, report.code, {
-              verifier_id: validator!.id,
-            });
-            submitted = true;
-            try {
-              await uploadEvidencePhoto();
-            } catch (retryError) {
-              setUploadedEvidence(null);
-              const reason =
-                retryError instanceof Error ? retryError.message : 'tidak diketahui';
-              throw new Error(
-                `Laporan sudah diserahkan, tetapi foto bukti gagal diunggah (${reason}).`,
-              );
-            }
-          } else {
-            setUploadedEvidence(null);
-            const reason =
-              uploadError instanceof Error ? uploadError.message : 'tidak diketahui';
-            throw new Error(
-              `Foto bukti gagal diunggah (${reason}). Laporan belum diserahkan.`,
-            );
-          }
-        }
-      }
-
-      if (!submitted) {
-        await submitReport(session.accessToken, report.code, { verifier_id: validator!.id });
-      }
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitDialogOpen(false);
       router.refresh();
       await loadReport(session.accessToken, { silent: true });
     } catch (error) {
+      setUploadedEvidence(null);
       toast.error(error instanceof Error ? error.message : 'Gagal menyerahkan laporan ke Kabid');
     } finally {
       setSubmitting(false);

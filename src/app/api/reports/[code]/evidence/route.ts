@@ -92,8 +92,16 @@ export async function POST(
     // sehingga `null` dilempar sebagai TypeError dan jatuh sebagai 500 polos
     // (`{"message":"Server Error"}`). Panel menandainya terpisah supaya bisa
     // mencoba jalur "serahkan dulu, lalu unggah" alih-alih menyerah.
+    //
+    // ⚠️ Sejak nawasara/aspirations v0.9.13 (5 Nov 2026) server tidak lagi
+    // melempar 500 untuk kasus ini, melainkan 422 `response_required`. Panel
+    // hanya mengenali 500, sehingga jalur cadangannya mati: petugas yang
+    // menangani laporan yang DIMULAI ORANG LAIN (mis. admin OPD) tidak bisa
+    // mengunggah bukti, dan laporannya tidak bisa diserahkan. Keduanya kini
+    // dikenali sebagai kasus yang sama.
     const anchorMissing =
-      upstream.status === 500 && /"message"\s*:\s*"Server Error"/.test(text);
+      (upstream.status === 500 && /"message"\s*:\s*"Server Error"/.test(text)) ||
+      (upstream.status === 422 && errorCode(text) === "response_required");
 
     return NextResponse.json(
       {
@@ -133,6 +141,14 @@ function messageFrom(text: string): string | null {
       : null;
   } catch {
     return text.trim() || null;
+  }
+}
+
+function errorCode(text: string): string | null {
+  try {
+    return (JSON.parse(text) as { error?: { code?: string } })?.error?.code ?? null;
+  } catch {
+    return null;
   }
 }
 

@@ -79,12 +79,40 @@ Untuk pengembangan lokal dengan Docker, tetap pakai `docker-compose.yml`
 
 ---
 
-## Keadaan sekarang
+## Keadaan sekarang (15 November 2026)
 
-Baru kerangka. Yang sudah ada: struktur proyek, shadcn/ui, dan build yang
-bersih.
+| Halaman | Isi |
+|---|---|
+| **Dasbor** | Ringkasan SLA per periode |
+| **Laporan** | Daftar laporan OPD, detail, Mulai Penanganan, Serahkan ke Kabid (dengan foto bukti), catatan internal |
+| **Verifikasi** | Antrean Kabid: setujui atau kembalikan |
+| **Kelola Pemeriksa** (`/team`) | Admin OPD menetapkan/mencabut Kabid di OPD-nya — butuh peran Nawasara `lapor-opd-admin` |
 
-**Belum ada:** autentikasi, klien API, dan halaman mana pun.
+Masuk lewat Keycloak sudah jalan, dan seluruh 14 endpoint staf Nawasara
+terpakai.
 
-**Menunggu di luar repo ini:** server MinIO (foto tidak tampil sampai ada),
-data laporan nyata (produksi masih kosong), dan angka SLA final dari rapat OPD.
+### Siapa bisa apa — diatur di Nawasara, bukan di sini
+
+| Peran Nawasara | Bisa |
+|---|---|
+| `lapor-opd-operator` | Melihat dan menangani laporan OPD-nya |
+| `lapor-opd-kabid` | + memeriksa (setujui/kembalikan) |
+| `lapor-opd-admin` | + menetapkan Kabid di OPD-nya lewat Kelola Pemeriksa |
+
+⚠️ Selain peran, akun harus **tertaut ke OPD-nya** di Nawasara (Registry Aset
+→ Keanggotaan OPD). Tanpa tautan, akun melihat NOL laporan — disengaja
+(fail-closed). Admin OPD **tidak** dapat menautkan pegawai sendiri: menarik
+pegawai ke OPD berarti menarik seluruh laporan yang dilihatnya.
+
+### Yang perlu diingat saat menyunting
+
+- Isi `body` pada Mulai Penanganan dan Serahkan ke Kabid adalah **tanggapan
+  publik** — tampil di linimasa aplikasi warga. Jangan mengirim nama status.
+- Unggah bukti + serahkan hanya lewat `submitWithEvidence()` di
+  `features/reports/api.ts`. Di sana ada jalur cadangan untuk akun yang belum
+  punya tanggapan di laporan itu (server menjawab 422 `response_required`).
+
+### Belum ada
+
+- Mengalihkan laporan ke OPD lain (laporan salah tujuan)
+- Pengajuan petugas baru oleh admin OPD

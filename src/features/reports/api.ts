@@ -80,21 +80,98 @@ export function fetchVerificationQueue(
   );
 }
 
-export function startReport(token: string, code: string) {
-  return api.post(`/reports/${encodeURIComponent(code)}/start`, { body: "in_progress" }, { token });
+/**
+ * Kalimat tanggapan saat petugas mulai menangani.
+ *
+ * ⚠️ `body` di sini adalah TANGGAPAN PUBLIK: tersimpan dengan
+ * `is_internal = false` dan tampil di linimasa laporan pada aplikasi warga.
+ * Versi sebelumnya mengirim nama status mentah (`"in_progress"`), sehingga
+ * warga membaca kata itu seolah pesan dari petugas.
+ */
+export const START_MESSAGE =
+  "Laporan Anda sudah diterima dan sedang ditangani petugas.";
+
+export function startReport(token: string, code: string, body: string = START_MESSAGE) {
+  return api.post(`/reports/${encodeURIComponent(code)}/start`, { body }, { token });
 }
 
+/**
+ * Serahkan hasil penanganan ke Kabid.
+ *
+ * ⚠️ `body` WAJIB berisi catatan penanganan yang ditulis petugas. Versi
+ * sebelumnya mengirim `"awaiting_verification"` dan membuang catatan petugas:
+ * Kabid tidak membaca apa yang dikerjakan, dan warga melihat nama status
+ * mentah di linimasanya.
+ */
 export function submitReport(
   token: string,
   code: string,
-  body: { verifier_id: string },
+  payload: { verifier_id: string; body: string },
 ) {
-  return api.post(`/reports/${encodeURIComponent(code)}/submit`, {
-    ...body,
-    body: "awaiting_verification",
-  }, {
+  return api.post(`/reports/${encodeURIComponent(code)}/submit`, payload, {
     token,
   });
+}
+
+/**
+ * Catatan internal antar-petugas: tidak mengubah status, tidak terlihat warga,
+ * tidak mengirim notifikasi. Untuk koordinasi yang sebelumnya terjadi di WA.
+ */
+export function addInternalNote(token: string, code: string, body: string) {
+  return api.post(`/reports/${encodeURIComponent(code)}/notes`, { body: body.trim() }, { token });
+}
+
+type ReportPhoto = NonNullable<ReportDetail["photos"]>[number];
+
+/**
+ * Unggah foto bukti lalu serahkan ke Kabid — SATU-SATUNYA jalur serah-terima.
+ *
+ * Dipakai kedua tampilan laporan. Sebelumnya masing-masing menulis urutannya
+ * sendiri, dan hanya satu yang punya jalur cadangan di bawah; admin yang
+ * membuka laporan lewat tampilan lain tetap gagal mengunggah.
+ *
+ * Urutan: unggah dulu, baru serahkan — gagal unggah membatalkan serah-terima,
+ * karena foto bukti satu-satunya barang yang diperiksa Kabid.
+ *
+ * Kecuali bila server menolak karena akun ini BELUM PUNYA TANGGAPAN di laporan
+ * itu (`evidence_anchor_missing`: laporan dimulai petugas lain, mis. admin OPD
+ * yang meneruskan). Foto bukti ditempelkan ke tanggapan terakhir pengunggah,
+ * jadi laporan diserahkan DULU (membuat tanggapan), lalu unggah diulang.
+ */
+export async function submitWithEvidence(
+  token: string,
+  code: string,
+  input: { verifierId: string; note: string; file: File; caption?: string },
+): Promise<{ photo: ReportPhoto | null }> {
+  const submit = () =>
+    submitReport(token, code, { verifier_id: input.verifierId, body: input.note.trim() });
+
+  const lastEvidence = (detail: ReportDetail | null) => {
+    const photos = (detail?.photos ?? []).filter((p) => p.kind === "evidence" && p.url);
+    return photos[photos.length - 1] ?? null;
+  };
+
+  try {
+    const updated = await uploadEvidence(code, input.file, input.caption);
+    await submit();
+    return { photo: lastEvidence(updated) };
+  } catch (error) {
+    if (!(error instanceof EvidenceUploadError) || error.code !== "evidence_anchor_missing") {
+      if (error instanceof EvidenceUploadError) {
+        throw new Error(`Foto bukti gagal diunggah (${error.message}). Laporan belum diserahkan.`);
+      }
+      throw error;
+    }
+  }
+
+  await submit();
+  try {
+    const updated = await uploadEvidence(code, input.file, input.caption);
+    return { photo: lastEvidence(updated) };
+  } catch (retryError) {
+    const reason = retryError instanceof Error ? retryError.message : "tidak diketahui";
+    throw new Error(`Laporan sudah diserahkan, tetapi foto bukti gagal diunggah (${reason}).`);
+  }
 }
 
 export function approveReport(token: string, code: string, note?: string) {

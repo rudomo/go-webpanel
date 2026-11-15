@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ReportDetail, ReportPhoto, STATUS_LABEL } from '../types';
-import { startReport, uploadEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
+import { startReport, submitWithEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
 import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
 import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCircle2, Undo2, X } from 'lucide-react';
 import { ReportPhotos } from './report-photos';
 import { ReportTimeline } from './report-timeline';
+import { InternalNoteForm } from './internal-note-form';
 import { ReportMap } from './report-map';
 import { ValidatorSearch } from './validator-search';
 
@@ -104,25 +105,27 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
     try {
       setLoading(true);
       if (evidenceFile) {
-        // ⚠️ Gagal unggah MEMBATALKAN serah-terima — bukan diteruskan. Foto
-        // bukti adalah satu-satunya barang yang dilihat Kabid; laporan yang
-        // masuk antrean tanpa bukti membuat Kabid memeriksa kosong, dan petugas
-        // baru tahu setelah verifikasi selesai.
-        let updated: Awaited<ReturnType<typeof uploadEvidence>> = null;
+        // Unggah + serahkan lewat satu jalur bersama, termasuk cadangan untuk
+        // akun yang belum punya tanggapan di laporan ini (admin OPD yang
+        // meneruskan laporan petugas lain) — lihat submitWithEvidence().
         try {
-          updated = await uploadEvidence(report.code, evidenceFile, evidenceCaption);
-        } catch (uploadError) {
+          const { photo } = await submitWithEvidence(token, report.code, {
+            verifierId: validator.id,
+            note: submitNote,
+            file: evidenceFile,
+            caption: evidenceCaption,
+          });
+          setUploadedEvidence(photo);
+        } catch (error) {
           setUploadedEvidence(null);
-          const reason = uploadError instanceof Error ? uploadError.message : 'tidak diketahui';
-          throw new Error(`Foto bukti gagal diunggah (${reason}). Laporan belum diserahkan.`);
+          throw error;
         }
-        const evidencePhotos = (updated?.photos ?? []).filter((photo) => photo.kind === 'evidence' && photo.url);
-        setUploadedEvidence(evidencePhotos[evidencePhotos.length - 1] ?? null);
+      } else {
+        await submitReport(token, report.code, {
+          verifier_id: validator.id,
+          body: submitNote.trim(),
+        });
       }
-
-      await submitReport(token, report.code, {
-        verifier_id: validator.id,
-      });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');
       setValidator(null);
@@ -271,15 +274,19 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
           </div>
         </div>
 
-        {/* Kolom kanan — Linimasa + Peta */}
-        {hasTimeline && (
-          <div className="space-y-6">
+        {/* Kolom kanan — Linimasa + Catatan internal + Peta */}
+        <div className="space-y-6">
+          {hasTimeline && (
             <div className="lg:sticky lg:top-6 lg:self-start">
               <ReportTimeline timeline={report.timeline} />
             </div>
-            {report.location && <ReportMap latitude={report.location.latitude} longitude={report.location.longitude} address={report.location.address} />}
-          </div>
-        )}
+          )}
+          {/* Server menolak catatan pada laporan yang sudah ditutup. */}
+          {report.status !== 'resolved' && report.status !== 'rejected' && (
+            <InternalNoteForm token={token} reportCode={report.code} />
+          )}
+          {hasTimeline && report.location && <ReportMap latitude={report.location.latitude} longitude={report.location.longitude} address={report.location.address} />}
+        </div>
       </div>
 
       {/* Modal: Serahkan ke Kabid untuk Verifikasi */}
