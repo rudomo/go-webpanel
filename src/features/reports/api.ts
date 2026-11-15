@@ -121,6 +121,28 @@ export function addInternalNote(token: string, code: string, body: string) {
   return api.post(`/reports/${encodeURIComponent(code)}/notes`, { body: body.trim() }, { token });
 }
 
+export type OpdOption = { id: number; code: string; name: string };
+
+/** Daftar OPD tujuan pengalihan. Butuh izin `aspirations.report.reassign`. */
+export async function fetchOpds(token: string): Promise<OpdOption[]> {
+  const res = await api.get<{ data: OpdOption[] }>(`/opds`, { token });
+  return res.data ?? [];
+}
+
+/**
+ * Alihkan laporan salah tujuan ke OPD lain (admin OPD & Kabid).
+ *
+ * SLA TIDAK dimulai ulang, warga diberi tahu, dan `reason` disimpan sebagai
+ * catatan internal untuk dinas tujuan — semuanya diatur server.
+ */
+export function rerouteReport(token: string, code: string, opdId: number, reason: string) {
+  return api.post(
+    `/reports/${encodeURIComponent(code)}/reroute`,
+    { opd_id: opdId, reason: reason.trim() },
+    { token },
+  );
+}
+
 type ReportPhoto = NonNullable<ReportDetail["photos"]>[number];
 
 /**

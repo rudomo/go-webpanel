@@ -18,6 +18,7 @@ import { Play, Send, MapPin, User, Calendar, AlertCircle, ShieldCheck, CheckCirc
 import { ReportPhotos } from './report-photos';
 import { ReportTimeline } from './report-timeline';
 import { InternalNoteForm } from './internal-note-form';
+import { RerouteDialog } from './reroute-dialog';
 import { ReportMap } from './report-map';
 import { ValidatorSearch } from './validator-search';
 
@@ -199,19 +200,25 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                 )}
               </div>
 
-              {/* Tombol Aksi Cepat */}
-              {report.status === 'dispatched' && (
-                <Button onClick={handleStart} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
-                  <Play className="size-4 fill-current" aria-hidden="true" />
-                  Mulai Tangani
-                </Button>
-              )}
-              {report.status === 'in_progress' && (
-                <Button onClick={() => setSubmitDialogOpen(true)} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
-                  <Send className="size-4" aria-hidden="true" />
-                  Serahkan ke Kabid
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Tombol Aksi Cepat */}
+                {report.status === 'dispatched' && (
+                  <Button onClick={handleStart} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
+                    <Play className="size-4 fill-current" aria-hidden="true" />
+                    Mulai Tangani
+                  </Button>
+                )}
+                {report.status === 'in_progress' && (
+                  <Button onClick={() => setSubmitDialogOpen(true)} disabled={loading} className="gap-2 rounded-xl h-11 px-6 shadow-sm cursor-pointer">
+                    <Send className="size-4" aria-hidden="true" />
+                    Serahkan ke Kabid
+                  </Button>
+                )}
+                {/* Laporan salah tujuan — hanya sebelum diserahkan ke Kabid (aturan server). */}
+                {(report.status === 'dispatched' || report.status === 'in_progress') && (
+                  <RerouteDialog token={token} reportCode={report.code} currentOpdName={report.opd_name} />
+                )}
+              </div>
             </div>
 
             {/* Grid Meta Info */}
