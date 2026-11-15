@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { Users, ShieldAlert } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { fetchOpdMembers } from "@/features/team/api";
+import { fetchOpdMembers, fetchMemberRequests, type MemberRequestResult } from "@/features/team/api";
+import { MemberRequestSection } from "@/features/team/components/member-request-section";
 import { MemberTable } from "@/features/team/components/member-table";
 import { ErrorState } from "@/components/error-state";
 import { EmptyState } from "@/components/empty-state";
@@ -78,13 +79,31 @@ async function TeamContent() {
     );
   }
 
+  // Pengajuan petugas baru. Kegagalan memuatnya tidak boleh menutup daftar
+  // pemeriksa di atasnya — bagian ini cukup tidak ditampilkan.
+  let requests: MemberRequestResult | null = null;
+  try {
+    requests = await fetchMemberRequests(token);
+  } catch {
+    requests = null;
+  }
+
+  const requestSection = requests && Object.keys(requests.roles).length > 0 && (
+    <MemberRequestSection token={token} requests={requests.data} roles={requests.roles} />
+  );
+
+  // OPD tanpa pegawai: justru saat inilah pengajuan paling dibutuhkan, jadi
+  // formulirnya tetap tampil di bawah keterangan kosong.
   if (res.data.length === 0) {
     return (
-      <EmptyState
-        icon={Users}
-        title="Belum ada pegawai di perangkat daerah ini"
-        description="Pegawai muncul di sini setelah admin Registry menautkannya ke OPD Anda."
-      />
+      <>
+        <EmptyState
+          icon={Users}
+          title="Belum ada pegawai di perangkat daerah ini"
+          description="Ajukan pegawai di bawah ini. Setelah disetujui admin Registry, mereka muncul di daftar ini."
+        />
+        {requestSection}
+      </>
     );
   }
 
@@ -97,6 +116,8 @@ async function TeamContent() {
       </p>
 
       <MemberTable members={res.data} token={token} />
+
+      {requestSection}
     </>
   );
 }

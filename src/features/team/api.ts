@@ -49,3 +49,51 @@ export function assignVerifier(token: string, id: number) {
 export function revokeVerifier(token: string, id: number) {
   return api.delete(`/opd/members/${id}/verifier`, { token });
 }
+
+export type MemberRequest = {
+  id: number;
+  nip: string;
+  name: string | null;
+  role: string;
+  role_label: string;
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  decision_note: string | null;
+  created_at: string | null;
+  decided_at: string | null;
+};
+
+export type MemberRequestResult = {
+  data: MemberRequest[];
+  /** Peran yang boleh diajukan: nama peran → label. Dari server, bukan disalin di panel. */
+  roles: Record<string, string>;
+  reason?: "not_linked_to_opd";
+};
+
+/**
+ * Pengajuan petugas baru dari OPD pemanggil (50 terbaru).
+ *
+ * ⚠️ Mengajukan, BUKAN menautkan: keputusannya tetap di admin Registry
+ * Nawasara. Menautkan pegawai ke OPD memberinya akses ke seluruh laporan OPD
+ * itu, jadi tidak boleh terjadi tanpa pemeriksaan pihak kedua.
+ */
+export async function fetchMemberRequests(token: string): Promise<MemberRequestResult> {
+  const res = await api.get<{
+    data: MemberRequest[];
+    meta?: { reason?: string; roles?: Record<string, string> };
+  }>("/opd/member-requests", { token });
+
+  return {
+    data: res.data ?? [],
+    roles: res.meta?.roles ?? {},
+    reason: res.meta?.reason as MemberRequestResult["reason"],
+  };
+}
+
+/** Ajukan pegawai (berdasarkan NIP) sebagai petugas atau Kabid di OPD pemanggil. */
+export function submitMemberRequest(
+  token: string,
+  payload: { nip: string; role: string; note?: string },
+) {
+  return api.post("/opd/member-requests", payload, { token });
+}

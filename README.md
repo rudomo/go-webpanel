@@ -84,9 +84,9 @@ Untuk pengembangan lokal dengan Docker, tetap pakai `docker-compose.yml`
 | Halaman | Isi |
 |---|---|
 | **Dasbor** | Ringkasan SLA per periode |
-| **Laporan** | Daftar laporan OPD, detail, Mulai Penanganan, Serahkan ke Kabid (dengan foto bukti), catatan internal |
+| **Laporan** | Daftar laporan OPD, detail, Mulai Penanganan, Serahkan ke Kabid (dengan foto bukti), catatan internal, alihkan ke OPD lain |
 | **Verifikasi** | Antrean Kabid: setujui atau kembalikan |
-| **Kelola Pemeriksa** (`/team`) | Admin OPD menetapkan/mencabut Kabid di OPD-nya — butuh peran Nawasara `lapor-opd-admin` |
+| **Kelola Pemeriksa** (`/team`) | Admin OPD menetapkan/mencabut Kabid di OPD-nya, dan mengajukan petugas baru — butuh peran Nawasara `lapor-opd-admin` |
 
 Masuk lewat Keycloak sudah jalan, dan seluruh 14 endpoint staf Nawasara
 terpakai.
@@ -96,8 +96,8 @@ terpakai.
 | Peran Nawasara | Bisa |
 |---|---|
 | `lapor-opd-operator` | Melihat dan menangani laporan OPD-nya |
-| `lapor-opd-kabid` | + memeriksa (setujui/kembalikan) |
-| `lapor-opd-admin` | + menetapkan Kabid di OPD-nya lewat Kelola Pemeriksa |
+| `lapor-opd-kabid` | + memeriksa (setujui/kembalikan), alihkan laporan ke OPD lain |
+| `lapor-opd-admin` | Melihat, menangani, alihkan ke OPD lain, menetapkan Kabid, mengajukan petugas baru |
 
 ⚠️ Selain peran, akun harus **tertaut ke OPD-nya** di Nawasara (Registry Aset
 → Keanggotaan OPD). Tanpa tautan, akun melihat NOL laporan — disengaja
@@ -112,7 +112,14 @@ pegawai ke OPD berarti menarik seluruh laporan yang dilihatnya.
   `features/reports/api.ts`. Di sana ada jalur cadangan untuk akun yang belum
   punya tanggapan di laporan itu (server menjawab 422 `response_required`).
 
-### Belum ada
+### Alihkan ke OPD lain (keputusan 15 Nov 2026)
 
-- Mengalihkan laporan ke OPD lain (laporan salah tujuan)
-- Pengajuan petugas baru oleh admin OPD
+Admin OPD dan Kabid. SLA **tidak** dimulai ulang, warga diberi tahu, dan
+alasannya menjadi catatan internal untuk OPD tujuan.
+
+### Pengajuan petugas baru
+
+Admin OPD **mengajukan** NIP + peran di Kelola Pemeriksa; admin Registry
+Nawasara **menyetujui** di Registry Aset → Pengajuan Petugas. Persetujuan
+membuat akun bila belum ada, menautkan ke OPD pengaju, dan memberi peran.
+Admin OPD tetap tidak dapat menautkan sendiri.
