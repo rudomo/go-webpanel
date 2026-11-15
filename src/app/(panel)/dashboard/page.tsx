@@ -151,8 +151,10 @@ function DashboardHero({ period }: { period: string }) {
 
 export default async function CountyDashboardPage(props: PageProps) {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardContent searchParams={props.searchParams} />
-    </Suspense>
+    <div className="px-8 py-6">
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardContent searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }

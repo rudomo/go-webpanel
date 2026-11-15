@@ -54,7 +54,7 @@ async function VerificationDetailContent({ params }: PageProps) {
 
 export default async function VerificationDetailPage(props: PageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-8 py-6">
       <div className="flex items-center gap-4">
         <Button asChild variant="ghost" size="sm" className="gap-2 rounded-xl">
           <Link href="/verification">

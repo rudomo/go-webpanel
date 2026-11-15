@@ -102,7 +102,7 @@ async function VerificationQueueContent({ searchParams }: PageProps) {
 
 export default async function VerificationPage(props: PageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-8 py-6">
       <PageHeader
         title="Verifikasi Kabid"
         subtitle="Antrean laporan yang menunggu pemeriksaan Kepala Bidang"

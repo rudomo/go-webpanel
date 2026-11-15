@@ -124,7 +124,9 @@ async function TeamContent() {
 
 export default function TeamPage(props: Record<string, never>) {
   return (
-    <>
+    // Jarak halaman sama dengan Laporan Masuk — layout panel tidak
+    // menambahkannya sendiri, jadi tanpa ini konten menempel ke sidebar.
+    <div className="px-8 py-6">
       <PageHeader
         title="Kelola Pemeriksa"
         subtitle="Tetapkan siapa yang boleh memverifikasi laporan di perangkat daerah Anda"
@@ -132,6 +134,6 @@ export default function TeamPage(props: Record<string, never>) {
       <Suspense fallback={<TableLoadingState />}>
         <TeamContent {...props} />
       </Suspense>
-    </>
+    </div>
   );
 }
