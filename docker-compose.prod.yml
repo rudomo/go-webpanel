@@ -20,6 +20,11 @@ services:
     image: ghcr.io/pringgojs/go-webpanel:${IMAGE_TAG:-main}
     pull_policy: always
     container_name: godash-webpanel
+    labels:
+      # Watchtower di LXC 142 berjalan dalam mode label sejak 15 Nov 2026:
+      # hanya container berlabel ini yang diperbarui otomatis. Tanpa label,
+      # panel berhenti menerima image baru dari GHCR tanpa galat apa pun.
+      - com.centurylinklabs.watchtower.enable=true
     restart: unless-stopped
 
     # ⚠️ Bind ke 127.0.0.1, BUKAN 0.0.0.0.
