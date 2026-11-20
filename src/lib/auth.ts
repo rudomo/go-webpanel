@@ -2,12 +2,19 @@ import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
 
-async function refreshAccessToken(token: {
+type RefreshableToken = {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: number;
+  error?: string;
   [key: string]: unknown;
-}) {
+};
+
+// Beberapa permintaan bisa tiba bersamaan ketika token habis. Keycloak memutar
+// refresh token, jadi permintaan kedua akan ditolak sebagai "Token is not active".
+const pendingRefreshes = new Map<string, Promise<RefreshableToken>>();
+
+async function refreshAccessToken(token: RefreshableToken): Promise<RefreshableToken> {
   try {
     const url = `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`;
 
@@ -22,27 +29,43 @@ async function refreshAccessToken(token: {
       }),
     });
 
-    const refreshed = await response.json();
+    const refreshed = (await response.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      error?: string;
+      error_description?: string;
+    };
 
     if (!response.ok) {
       throw new Error(refreshed.error_description ?? refreshed.error ?? "Token refresh failed");
-    }
-
-    if (process.env.NODE_ENV === "development") {
-      console.log("🔑 [DEV] Refreshed Keycloak JWT Token (Terminal):", refreshed.access_token);
     }
 
     return {
       ...token,
       accessToken: refreshed.access_token,
       refreshToken: refreshed.refresh_token ?? token.refreshToken,
-      expiresAt: Math.floor(Date.now() / 1000) + refreshed.expires_in,
+      expiresAt: Math.floor(Date.now() / 1000) + (refreshed.expires_in ?? 0),
       error: undefined,
     };
   } catch (error) {
     console.error("Gagal menyegarkan token:", error);
     return { ...token, error: "RefreshAccessTokenError" };
   }
+}
+
+function refreshAccessTokenOnce(token: RefreshableToken): Promise<RefreshableToken> {
+  const key = token.refreshToken;
+  if (!key) return refreshAccessToken(token);
+
+  const pending = pendingRefreshes.get(key);
+  if (pending) return pending;
+
+  const next = refreshAccessToken(token).finally(() => {
+    pendingRefreshes.delete(key);
+  });
+  pendingRefreshes.set(key, next);
+  return next;
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -66,10 +89,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
         token.expiresAt = account.expires_at;
-
-        if (process.env.NODE_ENV === "development") {
-          console.log("🔑 [DEV] Keycloak JWT Token (Terminal):", account.access_token);
-        }
 
         // Decode data dari access token dan id token
         try {
@@ -107,13 +126,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return null;
       }
 
+      // Refresh gagal — proxy sudah mengarahkan ke /login, jangan coba lagi
+      // pada setiap permintaan session berikutnya.
+      if (token.error === "RefreshAccessTokenError") {
+        return token;
+      }
+
       // Token belum expired — kembalikan apa adanya
       if (Date.now() < (token.expiresAt as number) * 1000) {
         return token;
       }
 
-      // Token expired — segarkan
-      return refreshAccessToken(token);
+      // Token expired — segarkan satu kali untuk semua permintaan bersamaan
+      return refreshAccessTokenOnce(token);
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken;

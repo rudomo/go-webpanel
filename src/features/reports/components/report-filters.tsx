@@ -48,6 +48,9 @@ export function ReportFilters({
       <div className="relative flex-1 w-48">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
         <Input
+          id="report-search"
+          name="search"
+          aria-label="Cari laporan"
           placeholder="Cari laporan..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}

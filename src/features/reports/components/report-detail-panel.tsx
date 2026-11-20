@@ -254,10 +254,16 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
       </div>
       {/* )} */}
 
-      {/* Foto Bukti */}
+      {/* Foto warga, lalu foto bukti yang diunggah petugas setelah laporan
+          diserahkan ke Kabid. Server mengirim foto itu dengan kind "evidence". */}
       <div className="mb-6">
         <ReportPhotos photos={report.photos} kind="warga" />
       </div>
+      {report.status === 'awaiting_verification' && (
+        <div className="mb-6">
+          <ReportPhotos photos={report.photos} kind="evidence" />
+        </div>
+      )}
 
       {/* Action */}
       {report.status === 'dispatched' && (
