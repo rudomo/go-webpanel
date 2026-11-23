@@ -9,6 +9,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { resetReportSelection } from '@/features/reports/selection';
 
 type NavItem = {
   title: string;
@@ -61,9 +62,12 @@ const navItems: NavItem[] = [
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   // Jumlah laporan menunggu verifikasi — hanya terisi untuk Kabid.
   pendingCount?: number | null;
+  // Nama OPD pemilik sesi. Ringkas dari laporan milik OPD itu, karena klaim
+  // Keycloak tidak membawa nama perangkat daerah.
+  opdName?: string | null;
 };
 
-export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
+export function AppSidebar({ pendingCount = null, opdName = null, ...props }: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
@@ -83,7 +87,7 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
       <div className="px-4 mb-6">
         <div className="bg-white/10 rounded-xl p-4">
           <p className="text-white/70 text-xs mb-1">Perangkat Daerah</p>
-          <p className="text-white font-bold text-sm">DPUPKP</p>
+          <p className="text-white font-bold text-sm">{opdName ?? '—'}</p>
         </div>
       </div>
 
@@ -100,7 +104,15 @@ export function AppSidebar({ pendingCount = null, ...props }: AppSidebarProps) {
                     isActive={isActive}
                     className="rounded-xl px-4 py-6 font-medium text-white/80 hover:bg-white/10 hover:text-white data-[active=true]:bg-sidebar-accent data-[active=true]:text-white data-[active=true]:shadow-inner data-[active=true]:border data-[active=true]:border-white/5"
                   >
-                    <Link href={item.url} className="flex items-center gap-3">
+                    <Link
+                      href={item.url}
+                      onClick={() => {
+                        // Buka ulang daftar = mulai dari awal, detail laporan
+                        // yang sedang dipilih harus ikut tertutup.
+                        if (item.url === '/reports') resetReportSelection();
+                      }}
+                      className="flex items-center gap-3"
+                    >
                       <item.icon className="size-5 shrink-0" />
                       <span>{item.title}</span>
                       {item.queueOnly && pendingCount !== null && pendingCount > 0 && (

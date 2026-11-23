@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { resetReportSelection } from "../selection";
 
 export function ReportTabs({ basePath = "/reports" }: { basePath?: string }) {
   const router = useRouter();
@@ -17,6 +18,9 @@ export function ReportTabs({ basePath = "/reports" }: { basePath?: string }) {
   ];
 
   const handleTabChange = (value: string) => {
+    // Status daftar berubah — tutup detail yang sedang dipilih supaya tabel
+    // kembali memakai lebar penuh, sama seperti saat menu dibuka ulang.
+    resetReportSelection();
     const params = new URLSearchParams(searchParams.toString());
     params.set("status", value);
     params.delete("page");

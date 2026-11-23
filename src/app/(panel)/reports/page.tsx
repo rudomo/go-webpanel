@@ -5,8 +5,6 @@ import { ErrorState } from "@/components/error-state";
 import { TableLoadingState } from "@/components/loading-state";
 import { ReportViewWrapper } from "@/features/reports/components/report-view-wrapper";
 import { PaginatedResponse, ReportListItem } from "@/features/reports/types";
-import { Card } from "@/components/ui/card";
-import { Inbox, Clock, CheckCircle2, TriangleAlert } from "lucide-react";
 
 type PageProps = {
   searchParams: Promise<{
@@ -16,46 +14,6 @@ type PageProps = {
     search?: string;
   }>;
 };
-
-// Stats Component
-function StatsGrid() {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
-      <Card className="p-5 flex flex-col rounded-xl border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-3 mb-2 text-gray-600">
-          <Inbox className="size-5 text-orange-500" />
-          <span className="text-sm">Perlu Tindakan</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 mb-1">12</h3>
-        <p className="text-xs text-gray-400">Belum ditanggapi</p>
-      </Card>
-      <Card className="p-5 flex flex-col rounded-xl border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-3 mb-2 text-gray-600">
-          <Clock className="size-5 text-blue-500" />
-          <span className="text-sm">Sedang Ditangani</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 mb-1">34</h3>
-        <p className="text-xs text-gray-400">Dalam pengerjaan</p>
-      </Card>
-      <Card className="p-5 flex flex-col rounded-xl border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-3 mb-2 text-gray-600">
-          <CheckCircle2 className="size-5 text-emerald-500" />
-          <span className="text-sm">Selesai Bulan Ini</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 mb-1">89</h3>
-        <p className="text-xs text-gray-400">Agustus 2026</p>
-      </Card>
-      <Card className="p-5 flex flex-col rounded-xl border border-gray-100 shadow-sm">
-        <div className="flex items-center gap-3 mb-2 text-gray-600">
-          <TriangleAlert className="size-5 text-red-500" />
-          <span className="text-sm">Lewat Batas Waktu</span>
-        </div>
-        <h3 className="text-3xl font-bold text-gray-900 mb-1">7</h3>
-        <p className="text-xs text-gray-400">Segera tangani</p>
-      </Card>
-    </div>
-  );
-}
 
 async function ReportListContent({ searchParams }: PageProps) {
   const session = await auth();
@@ -98,8 +56,6 @@ export default async function ReportsPage(props: PageProps) {
           </p>
         </div>
       </div>
-
-      <StatsGrid />
 
       <Suspense fallback={<TableLoadingState rows={8} />}>
         <ReportListContent searchParams={props.searchParams} />
