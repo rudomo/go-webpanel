@@ -77,7 +77,6 @@ src/
 ├─ lib/
 │  ├─ api.ts               klien HTTP (mode ganda, 30s, terjemahan galat)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, back-channel logout
-│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  └─ logout-blocklist.ts  daftar blokir sid (in-memory)
 ├─ proxy.ts                gerbang auth — pengganti middleware.ts di Next 16
 └─ features/
@@ -99,7 +98,7 @@ User           NextAuth(jwt cb)      Keycloak            API Nawasara
  │  login            │                    │                     │
  │── signIn() ──────►│── authorize ──────►│                     │
  │                   │◄── id/access token─│                     │
- │                   │ decode roles+sub+sid                     │
+ │                   │ decode sub+sid                           │
  │                   │ resolusi token di memori cookie          │
 petugas buka halaman │                    │                     │
  │── request ───────►│ token.expiresAt ?  │                     │
@@ -113,14 +112,13 @@ petugas buka halaman │                    │                     │
 - **Sesi**: strategi JWT, disimpan cookie terenkripsi sisi server (bukan
   `localStorage`).
 - **Callback `jwt`**: saat login, simpan `accessToken`, `refreshToken`,
-  `expiresAt`; decode peran dari `realm_access.roles` **dan**
-  `resource_access.<client>.roles`, `sub` sebagai `kcUserId`, dan `sid` dari
-  id token (untuk back-channel logout).
+  `expiresAt`; `sub` sebagai `kcUserId`, dan `sid` dari id token (untuk
+  back-channel logout). **Peran tidak dibaca dari token**: izin datang dari
+  `GET /me` (lihat §7).
 - **Penyegaran**: `refreshAccessToken()` memanggil token endpoint OIDC saat
   token hampir habis; gagal → `error = "RefreshAccessTokenError"` → user
   dipaksa login ulang.
-- **Callback `session`**: mengekspos `accessToken`, `user.id` (kcUserId),
-  `user.roles`.
+- **Callback `session`**: mengekspos `accessToken`, `user.id` (kcUserId).
 
 **Gerbang rute** (`src/proxy.ts`):
 
@@ -250,14 +248,26 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 
 ## 7. Otorisasi di UI
 
-`src/lib/roles.ts`:
+Izin dibaca dari server lewat `GET /api/v1/staff/aspirations/me`
+(`src/features/account/api.ts`), **bukan** dari peran di token Keycloak.
 
-- `canVerifyReports(roles)` benar jika salah satu peran ada di
-  `KABID_ROLES` (dipisah koma, bawaan `kabid`).
-- Dipakai untuk gerbang: menu **Verifikasi** di bilah sisi, badge jumlah
-  antrean (`layout (panel)`), dan aksi verifikasi di detail.
-- Peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
-  Keycloak dapat berbeda antar realm.
+- `fetchMe(token)` dibungkus `cache()` React: layout dan halaman dalam satu
+  render memakai satu permintaan. Gagal ditanya = `null` = "tidak tahu",
+  bukan "tidak berhak"; server tetap memeriksa izin di setiap aksi.
+- `canVerifyReports(me)` = izin `aspirations.report.verify`, persis yang
+  diperiksa server di `approve`/`reject`. Dipakai untuk aksi verifikasi di
+  detail.
+- `canManageVerifiers(me)` = izin `aspirations.verifier.manage`, untuk menu
+  **Kelola Pemeriksa**.
+- Menu **Verifikasi** tetap mengikuti antrean (`pendingCount > 0`).
+- `me.is_petugas === false` (ASN yang login tetapi belum diajukan) menampilkan
+  `NotOfficerNotice`, bukan panel yang setiap halamannya menjawab 403.
+- Nama OPD di bilah sisi dari `me.opd`, jabatan dari `me.simas` (informasi
+  saja, boleh `null`).
+
+Dulu panel membaca peran realm (`KABID_ROLES`, bawaan `kabid`), sedangkan
+server memeriksa peran Spatie `lapor-opd-kabid`. Keduanya dapat berbeda tanpa
+galat; itu sebabnya diganti (26 November 2026).
 
 Aturan "yang server tegakkan, panel ikuti" (mis. sembunyikan tombol verifikasi
 bila laporan ditangani sendiri) dirinci di `AGENTS.md` §8 dan `PRD.md` §5 —

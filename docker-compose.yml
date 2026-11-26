@@ -26,9 +26,6 @@ services:
       AUTH_KEYCLOAK_ISSUER: ${AUTH_KEYCLOAK_ISSUER:?isi AUTH_KEYCLOAK_ISSUER di .env}
       # Selaraskan dengan nilai build agar server-side API pakai URL sama
       API_BASE_URL: ${API_BASE_URL}
-      # Peran pemeriksa — runtime, bukan build. Prefix NEXT_PUBLIC_ akan
-      # membuatnya ter-inline ke image dan tidak bisa diubah di server.
-      KABID_ROLES: ${KABID_ROLES:-kabid}
       # Percaya host dari header proxy — wajib saat diakses via domain
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
     healthcheck:

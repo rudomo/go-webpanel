@@ -79,11 +79,11 @@ situ adalah siapa yang memeriksa hasil penanganan, dan peran itu tidak selalu
 dipegang Kepala Bidang di setiap OPD. Labelnya tetap menyebut "Kabid", karena
 itu istilah yang dipakai di kantor.
 
-⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nilai peran Keycloak
-`"kabid"` (`lib/roles.ts`) bukan pilihan penamaan panel ini — ia sudah
-terpasang di realm Keycloak. Menginggriskannya
-demi keseragaman membuat `canVerifyReports` mengembalikan false untuk semua
-orang, dan verifikator kehilangan menunya tanpa satu pun pesan galat.
+⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nama izin dari server
+(`aspirations.report.verify`, `aspirations.verifier.manage`, dibaca lewat
+`GET /me`) bukan pilihan penamaan panel ini. Menyalinnya dengan ejaan lain
+membuat `canVerifyReports` mengembalikan false untuk semua orang, dan
+verifikator kehilangan tombolnya tanpa satu pun pesan galat.
 
 ---
 
@@ -131,11 +131,10 @@ src/
 ├─ lib/                    utilitas lintas fitur
 │  ├─ api.ts               klien HTTP tunggal (server: URL penuh; client: path relatif via rewrite)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, blokir back-channel logout
-│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  └─ logout-blocklist.ts  daftar blokir session back-channel logout
 ├─ proxy.ts                gerbang auth — di Next 16 ini pengganti middleware.ts
 └─ types/
-   └─ next-auth.d.ts       perluasan tipe Session/JWT (accessToken, roles, sid, dsb.)
+   └─ next-auth.d.ts       perluasan tipe Session/JWT (accessToken, sid, dsb.)
 ```
 
 > ℹ️ **`src/proxy.ts` adalah `middleware.ts` versi Next 16.** Jangan membuat
@@ -255,7 +254,7 @@ harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Foto bukti wajib untuk kategori fisik             | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                |
 | Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                           |
-| Verifikasi hanya untuk peran Kabid                | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `KABID_ROLES` (bawaan `kabid`) |
+| Verifikasi hanya bagi pemegang izin               | Aksi verifikasi lewat `canVerifyReports(me)` dari `GET /me` (`src/features/account/api.ts`). JANGAN membaca peran dari token Keycloak: server memeriksa izin Spatie, dan keduanya dapat berbeda tanpa galat |
 | Laporan hanya terlihat OPD-nya                    | Jangan tampilkan penyaring OPD untuk operator                                                                                                   |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak

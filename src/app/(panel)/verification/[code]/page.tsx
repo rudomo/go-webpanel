@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
-import { canVerifyReports } from '@/lib/roles';
+import { canVerifyReports, fetchMe } from '@/features/account/api';
 import { fetchReportDetail } from '@/features/reports/api';
 import { ReportDetailView } from '@/features/reports/components/report-detail-view';
 import { ErrorState } from '@/components/error-state';
@@ -27,14 +27,19 @@ async function VerificationDetailContent({ params }: PageProps) {
 
   const { code } = await params;
 
-  let report: ReportDetail | null = null;
-  let errorMessage: string | null = null;
-
-  try {
-    report = await fetchReportDetail(token, code);
-  } catch (error) {
-    errorMessage = error instanceof Error ? error.message : 'Gagal memuat detail laporan dari server.';
-  }
+  // Sejajar: `fetchMe` gagal memulangkan null, tidak melempar, jadi tidak
+  // pernah menggagalkan pemuatan laporan.
+  const [me, detail] = await Promise.all([
+    fetchMe(token),
+    fetchReportDetail(token, code).then(
+      (result): { report: ReportDetail | null; errorMessage: string | null } => ({ report: result, errorMessage: null }),
+      (error: unknown) => ({
+        report: null,
+        errorMessage: error instanceof Error ? error.message : 'Gagal memuat detail laporan dari server.',
+      }),
+    ),
+  ]);
+  const { report, errorMessage } = detail;
 
   if (errorMessage) {
     return (
@@ -49,7 +54,7 @@ async function VerificationDetailContent({ params }: PageProps) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
   }
 
-  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
+  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerifyReports(me)} />;
 }
 
 export default async function VerificationDetailPage(props: PageProps) {

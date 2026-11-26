@@ -11,10 +11,6 @@ import { fetchVerifiers, type Verifier, type VerifierResult } from "../api";
  * dalam alur — orang yang memeriksa hasil penanganan — dan peran itu tidak
  * selalu dipegang Kepala Bidang di setiap OPD.
  *
- * ⚠️ Nilai peran di Keycloak tetap `kabid` (lihat `lib/roles.ts`). Itu bukan
- * pilihan penamaan kita, melainkan nama yang sudah terpasang di realm — dan
- * mengubahnya di sini membuat panel berhenti mengenali verifikator.
- *
  * Label yang dibaca petugas tetap menyebut "Kabid", karena itu istilah yang
  * dipakai di kantor.
  */

@@ -164,9 +164,9 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 - [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
 - [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
 
-> ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
-> verifikator — nama perannya dikonfigurasi lewat `KABID_ROLES`
-> (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
+> ℹ️ **Catatan implementasi**: menu Verifikasi tampil bila antrean berisi;
+> aksi verifikasi mengikuti izin `aspirations.report.verify` dari `GET /me`
+> (bukan peran token Keycloak). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya
 > sendiri (#16). Server menolaknya, tetapi panel jangan menawarkan tombol

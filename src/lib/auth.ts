@@ -95,15 +95,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const atPayload = JSON.parse(
             Buffer.from(account.access_token!.split(".")[1], "base64").toString(),
           );
-          token.roles = [
-            ...(atPayload.realm_access?.roles ?? []),
-            ...(atPayload.resource_access?.[process.env.AUTH_KEYCLOAK_ID!]
-              ?.roles ?? []),
-          ];
+          // Peran TIDAK dibaca dari token. Izin petugas ditentukan Nawasara
+          // dan dibaca lewat `GET /me` (features/account/api.ts); peran
+          // realm Keycloak dapat berbeda darinya tanpa ada galat.
           token.kcUserId = atPayload.sub;
           token.preferredUsername = atPayload.preferred_username; // Assume preferred_username is NIP
         } catch {
-          token.roles = [];
+          // Klaim pelengkap; sesi tetap jalan tanpanya.
         }
 
         // Tangkap sid dari id token untuk back-channel logout
@@ -145,7 +143,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.error = token.error;
       if (session.user) {
         session.user.id = token.kcUserId ?? "";
-        session.user.roles = token.roles ?? [];
         session.user.preferredUsername = token.preferredUsername;
       }
       return session;

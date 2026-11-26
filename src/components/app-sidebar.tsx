@@ -17,6 +17,8 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   // Hanya tampil bila ada laporan yang menunggu pemeriksaan.
   queueOnly?: boolean;
+  // Hanya tampil bila server memberi izin `aspirations.verifier.manage`.
+  manageOnly?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -42,32 +44,33 @@ const navItems: NavItem[] = [
     queueOnly: true,
   },
   {
-    // ⚠️ TIDAK disembunyikan menurut izin, berbeda dari menu Verifikasi.
+    // Disembunyikan menurut IZIN dari server (`/me`), bukan menurut nama peran
+    // di token Keycloak. Dulu panel tidak dapat mengetahui izin Spatie, jadi
+    // menu ini tampil bagi semua orang dan halamannya menjelaskan 403.
     //
-    // Izin `aspirations.verifier.manage` ditegakkan Spatie di server, dan
-    // token Keycloak hanya membawa PERAN — panel tidak dapat mengetahuinya
-    // tanpa bertanya. Menebaknya dari nama peran berarti dua salinan aturan
-    // yang lambat laun berbeda.
-    //
-    // Jadi menunya tetap tampil, dan halamannya sendiri yang menjelaskan
-    // dengan sopan bila server menjawab 403. Satu ketukan yang berakhir pada
-    // penjelasan lebih baik daripada menu yang hilang tanpa sebab bagi orang
-    // yang sebenarnya berhak.
+    // Bila `/me` gagal ditanya, menu tetap tampil seperti dulu: menghilangkan
+    // menu bagi orang yang sebenarnya berhak lebih buruk daripada satu ketukan
+    // yang berakhir pada penjelasan.
     title: 'Kelola Pemeriksa',
     url: '/team',
     icon: Users,
+    manageOnly: true,
   },
 ];
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   // Jumlah laporan menunggu verifikasi — hanya terisi untuk Kabid.
   pendingCount?: number | null;
-  // Nama OPD pemilik sesi. Ringkas dari laporan milik OPD itu, karena klaim
-  // Keycloak tidak membawa nama perangkat daerah.
+  // Nama OPD pemilik sesi, dari `/me`. null = belum tertaut OPD;
+  // undefined = `/me` gagal ditanya, jadi tidak diketahui.
   opdName?: string | null;
+  // Jabatan dari SIMAS. Informasi saja; null bila SIMAS belum punya datanya.
+  jabatan?: string | null;
+  // Izin Kelola Pemeriksa dari `/me`. null = tidak diketahui (menu tetap tampil).
+  canManageVerifiers?: boolean | null;
 };
 
-export function AppSidebar({ pendingCount = null, opdName = null, ...props }: AppSidebarProps) {
+export function AppSidebar({ pendingCount = null, opdName, jabatan = null, canManageVerifiers = null, ...props }: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
@@ -75,7 +78,15 @@ export function AppSidebar({ pendingCount = null, opdName = null, ...props }: Ap
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
 
   const hasPendingQueue = pendingCount !== null && pendingCount > 0;
-  const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
+  const visibleNavItems = navItems.filter(
+    (item) => (!item.queueOnly || hasPendingQueue) && (!item.manageOnly || canManageVerifiers !== false),
+  );
+  const initials = userName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word: string) => word[0]?.toUpperCase() ?? '')
+    .join('') || 'OP';
 
   return (
     <Sidebar {...props}>
@@ -87,7 +98,7 @@ export function AppSidebar({ pendingCount = null, opdName = null, ...props }: Ap
       <div className="px-4 mb-6">
         <div className="bg-white/10 rounded-xl p-4">
           <p className="text-white/70 text-xs mb-1">Perangkat Daerah</p>
-          <p className="text-white font-bold text-sm">{opdName ?? '—'}</p>
+          <p className="text-white font-bold text-sm">{opdName === undefined ? 'Tidak dapat dimuat' : (opdName ?? 'Belum tertaut OPD')}</p>
         </div>
       </div>
 
@@ -136,11 +147,11 @@ export function AppSidebar({ pendingCount = null, opdName = null, ...props }: Ap
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton size="lg" className="flex-1 data-[state=open]:bg-white/10 data-[state=open]:text-white rounded-xl text-white">
                     <Avatar className="h-8 w-8 rounded-lg">
-                      <AvatarFallback className="rounded-lg bg-white/20 text-white font-bold text-xs">OP</AvatarFallback>
+                      <AvatarFallback className="rounded-lg bg-white/20 text-white font-bold text-xs">{initials}</AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-left text-sm leading-tight text-white">
                       <span className="truncate font-semibold">{userName}</span>
-                      <span className="truncate text-xs text-white/70">{userEmail}</span>
+                      <span className="truncate text-xs text-white/70">{jabatan ?? userEmail}</span>
                     </div>
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
@@ -148,6 +159,7 @@ export function AppSidebar({ pendingCount = null, opdName = null, ...props }: Ap
                   <DropdownMenuLabel className="font-normal p-3">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-semibold leading-none">{userName}</p>
+                      {jabatan && <p className="text-xs leading-snug text-muted-foreground">{jabatan}</p>}
                       <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
                     </div>
                   </DropdownMenuLabel>
