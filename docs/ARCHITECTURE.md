@@ -17,6 +17,11 @@ untuk antarmuka. Panel **tidak menyentuh basis data** — seluruh data lewat API
 Nawasara, sehingga aturan bisnis (isolasi per-OPD, kewajiban bukti, larangan
 verifikasi-mandiri) tetap satu tempat di server.
 
+Backend acuannya adalah repo `nawasara-dev` (`D:\applications\Herd\nawasara-dev`),
+bukan repo lain di direktori yang sama. Bila endpoint atau aturan izin perlu
+dipastikan, baca kode di repo itu; tabel endpoint dalam dokumen ini hanya
+merangkum apa yang dipakai panel.
+
 ```
 Petugas OPD ─┐
              ├─► go-webpanel ──► API Nawasara (api/staff) ──► basis data
@@ -77,7 +82,7 @@ src/
 ├─ lib/
 │  ├─ api.ts               klien HTTP (mode ganda, 30s, terjemahan galat)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, back-channel logout
-│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
+│  ├─ roles.ts             canVerifyReports() — pembaca peran Kabid (cadangan, tidak dipakai panel)
 │  └─ logout-blocklist.ts  daftar blokir sid (in-memory)
 ├─ proxy.ts                gerbang auth — pengganti middleware.ts di Next 16
 └─ features/
@@ -121,6 +126,34 @@ petugas buka halaman │                    │                     │
   dipaksa login ulang.
 - **Callback `session`**: mengekspos `accessToken`, `user.id` (kcUserId),
   `user.roles`.
+- **Callback `signIn` (gerbang GO Dashboard)**: sebelum cookie sesi dibuat,
+  `src/lib/go-access.ts` menanyakan `GET /me` memakai access token SSO.
+  `data.roles` (Spatie) dicocokkan dengan `GO_ALLOWED_ROLES`; bila tidak ada
+  yang cocok, `data.simas.jabatan` dicocokkan dengan `GO_ALLOWED_JABATAN`.
+  Keduanya berupa daftar dipisah koma, case-insensitive. Tidak cocok **atau**
+  `/me` gagal ditanyakan → `return false`, Auth.js mengarahkan ke
+  `/login?error=AccessDenied`, dan halaman login menampilkan modal penolakan.
+  `pages.error` sengaja diarahkan ke `/login`; otherwise Auth.js memakai
+  halaman error bawaan `/api/auth/error` dan modal tidak pernah muncul.
+- **Pengecekan ulang**: gerbang tidak berhenti saat login. `src/proxy.ts`
+  menanyakan `/me` lagi pada tiap request panel (termasuk request RSC saat
+  navigasi klien). Role/jabatan yang berubah di backend membuat sesi dicabut
+  lewat `/api/auth/revoke-access`, lalu modal yang sama muncul di `/login`.
+  `signOut` di route handler hanya membatalkan cookie NextAuth; sesi SSO
+  Keycloak tidak diakhiri. Karena backend tidak menyediakan push, perubahan
+  belum terdeteksi pada tab yang benar-benar idle sampai ada request berikutnya.
+  Untuk request yang lolos, hasil `/me` diteruskan ke Server Component lewat
+  header **upstream** `x-go-panel-access-reason`, `x-go-panel-by-role`,
+  `x-go-panel-can-verify`, dan `x-go-panel-opd`
+  (`NextResponse.next({ request: { headers } })`), bukan header respons — jadi
+  tidak dikirim ke peramban dan ditimpa pada setiap request. `x-go-panel-opd`
+  di-`encodeURIComponent` karena berisi nama OPD dari `/me`. `byRole` menentukan
+  Laporan Warga: halaman `/reports` dialihkan ke
+  `/dashboard` bila pegawai hanya lolos lewat jabatan. Sebaliknya, Verifikasi
+  hanya untuk `reason === "jabatan"`; bila role dan jabatan sama-sama cocok,
+  reason tetap `role` dan `/verification` dialihkan ke `/dashboard`. Endpoint
+  detail `GET /api/reports/{code}` berada di luar matcher proxy, jadi gerbang
+  yang sama ditegakkan di dalam route handler tersebut.
 
 **Gerbang rute** (`src/proxy.ts`):
 
@@ -129,8 +162,11 @@ petugas buka halaman │                    │                     │
 - Matcher mengecualikan `/api`, `_next/*`, `favicon.ico` — route handler
   seperti `backchannel-logout` tetap terbuka tanpa auth.
 - Belum masuk → diarahkan ke `/login`; sudah masuk di `/login` → ke `/dashboard`;
-  `RefreshAccessTokenError` → paksa ke `/login`. Daftar laporan tidak lagi di
-  root — route `/` meredirect ke `/dashboard`, kotak masuk ada di `/reports`.
+  `RefreshAccessTokenError` → paksa ke `/login`; akses tidak lagi memenuhi
+  syarat → `/api/auth/revoke-access` → `/login?error=AccessDenied`.
+- Route `/` meredirect ke `/dashboard`. Kotak masuk ada di `/reports`, tetapi
+  hanya untuk `byRole`; bila tidak, URL tersebut dialihkan ke `/dashboard`.
+  Demikian pula `/verification` hanya untuk `reason === "jabatan"`.
 
 ---
 
@@ -252,12 +288,37 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 
 `src/lib/roles.ts`:
 
-- `canVerifyReports(roles)` benar jika salah satu peran ada di
+- `canVerifyReports(roles)` benar jika salah satu peran JWT ada di
   `KABID_ROLES` (dipisah koma, bawaan `kabid`).
-- Dipakai untuk gerbang: menu **Verifikasi** di bilah sisi, badge jumlah
-  antrean (`layout (panel)`), dan aksi verifikasi di detail.
-- Peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
+- **Tidak lagi dipakai panel.** Hak verifikasi kini diambil dari izin `/me`;
+  peran JWT tetap ada di sesi untuk keperluan lain, tetapi tidak membuka menu
+  maupun tombol verifikasi.
+- Nama peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
   Keycloak dapat berbeda antar realm.
+
+⚠️ Acuan peran/izin dan jabatan pemanggil yang sedang login adalah
+`GET /api/v1/staff/aspirations/me` (JWT pegawai, middleware `api.staff.identity`
+— ASN belum terdaftar sebagai petugas tetap mendapat 200 dengan
+`is_petugas: false`). Di sini `roles`/`permissions` berasal dari Spatie di
+basis data Nawasara, `opd`/`scope` dari keanggotaan, dan `simas.jabatan` dari
+direktori SIMAS; **bukan** klaim JWT.
+
+Panel memanggil endpoint ini di `signIn` dan di `proxy` (lihat §6), lalu
+meneruskan empat fakta ke Server Component lewat header upstream: `reason`
+(`role` bila role tercantum di `GO_ALLOWED_ROLES`, `jabatan` bila hanya jabatan
+yang tercantum di `GO_ALLOWED_JABATAN`), `byRole`, `canVerify`
+(`permissions` memuat `aspirations.report.verify`), dan `opd` (`data.opd.name`
+atau fallback `data.simas.skpd`).
+
+`src/app/(panel)/layout.tsx` memakai `reason === "jabatan"` untuk menampilkan
+menu **Verifikasi**; izin dan peran tidak membuka menu, dan badge jumlah antrean
+hanya penanda, bukan syarat menu. `byRole` mengatur menu **Laporan Warga**;
+tautan `/reports` di dashboard juga ikut disembunyikan bila `byRole` false.
+`opd` mengisi kartu **Perangkat Daerah** di sidebar untuk semua pegawai — termasuk
+yang lolos lewat jabatan — tanpa mengambil daftar laporan. Detail laporan
+memakai `canVerify` untuk tombol Setujui/Kembalikan, dengan tambahan verifikator
+yang ditunjuk di dalam komponen detail. Rujuk `StaffMeController.php` di repo
+`nawasara-dev` bila perlu memastikan bentuk respons atau perilaku izinnya.
 
 Aturan "yang server tegakkan, panel ikuti" (mis. sembunyikan tombol verifikasi
 bila laporan ditangani sendiri) dirinci di `AGENTS.md` §8 dan `PRD.md` §5 —

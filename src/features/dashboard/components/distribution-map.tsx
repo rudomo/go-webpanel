@@ -279,11 +279,13 @@ export function DistributionMapSection({
   reportPoints,
   truncated,
   opdName,
+  showReports,
 }: {
   points: DashboardMapPoint[];
   reportPoints: ReportMapPoint[];
   truncated: boolean;
   opdName: string | null;
+  showReports?: boolean;
 }) {
   return (
     <section
@@ -325,10 +327,15 @@ export function DistributionMapSection({
       )}
 
       <p className="mt-2 text-[11px] italic text-muted-foreground">
-        Menampilkan {points.length.toLocaleString('id-ID')} kecamatan pada periode ini.{' '}
-        <Link href="/reports" className="underline hover:text-foreground">
-          Laporan Masuk
-        </Link>
+        Menampilkan {points.length.toLocaleString('id-ID')} kecamatan pada periode ini.
+        {showReports && (
+          <>
+            {' '}
+            <Link href="/reports" className="underline hover:text-foreground">
+              Laporan Masuk
+            </Link>
+          </>
+        )}
       </p>
     </section>
   );

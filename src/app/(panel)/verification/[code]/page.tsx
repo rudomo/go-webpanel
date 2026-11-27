@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
-import { canVerifyReports } from '@/lib/roles';
+import { readGoAccessContext } from '@/lib/go-access-context';
 import { fetchReportDetail } from '@/features/reports/api';
 import { ReportDetailView } from '@/features/reports/components/report-detail-view';
 import { ErrorState } from '@/components/error-state';
@@ -18,7 +18,10 @@ type PageProps = {
 };
 
 async function VerificationDetailContent({ params }: PageProps) {
-  const session = await auth();
+  const [session, goAccess] = await Promise.all([
+    auth(),
+    readGoAccessContext(),
+  ]);
   const token = session?.accessToken;
 
   if (!token) {
@@ -49,7 +52,12 @@ async function VerificationDetailContent({ params }: PageProps) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
   }
 
-  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
+  // Akses halaman sudah dibatasi proxy hanya untuk reason "jabatan". Tombol
+  // tetap mengikuti izin /me; verifikator yang ditunjuk ditambahkan di dalam
+  // ReportDetailView. Peran JWT tidak lagi dipakai sebagai fallback.
+  const canVerify = goAccess.canVerify;
+
+  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerify} />;
 }
 
 export default async function VerificationDetailPage(props: PageProps) {

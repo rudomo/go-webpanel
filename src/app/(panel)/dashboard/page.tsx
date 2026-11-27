@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Inbox, LayoutDashboard } from 'lucide-react';
 import { auth } from '@/lib/auth';
+import { readGoAccessContext } from '@/lib/go-access-context';
 import { ErrorState } from '@/components/error-state';
 import { EmptyState } from '@/components/empty-state';
 import { RetryButton } from '@/components/retry-button';
@@ -38,7 +39,7 @@ function DashboardSkeleton() {
   );
 }
 
-async function DashboardContent({ searchParams }: PageProps) {
+async function DashboardContent({ searchParams, showReports }: PageProps & { showReports: boolean }) {
   const session = await auth();
   const token = session?.accessToken;
 
@@ -103,13 +104,14 @@ async function DashboardContent({ searchParams }: PageProps) {
               reportPoints={own.points}
               truncated={own.truncated}
               opdName={own.opdName}
+              showReports={showReports}
             />
           </div>
           <div className="xl:col-span-2 xl:min-h-0">
             <TopIssues issues={data.top_categories} />
           </div>
           <div className="xl:col-span-2 xl:min-h-0">
-            <AttentionList items={data.attention} />
+            <AttentionList items={data.attention} showReports={showReports} />
           </div>
         </div>
 
@@ -150,10 +152,15 @@ function DashboardHero({ period }: { period: string }) {
 }
 
 export default async function CountyDashboardPage(props: PageProps) {
+  const goAccess = await readGoAccessContext();
+
   return (
     <div className="px-8 py-6">
       <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardContent searchParams={props.searchParams} />
+        <DashboardContent
+          searchParams={props.searchParams}
+          showReports={goAccess.byRole}
+        />
       </Suspense>
     </div>
   );

@@ -134,6 +134,11 @@ Layar yang paling sering dibuka petugas.
 - [x] Penanda mencolok untuk yang **lewat batas waktu**
 - [x] Paginasi
 
+> ℹ️ **Akses kotak masuk**: menu, halaman `/reports`, dan `GET /api/reports/{code}`
+> hanya untuk pegawai yang lolos lewat `GO_ALLOWED_ROLES`. Pegawai yang lolos
+> lewat `GO_ALLOWED_JABATAN` dialihkan ke `/dashboard` bila membuka URL tersebut
+> langsung. Tautan ke `/reports` di dashboard ikut disembunyikan.
+
 ---
 
 ## Tahap 3 — Detail & Tindak Lanjut
@@ -164,9 +169,11 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 - [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
 - [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
 
-> ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
-> verifikator — nama perannya dikonfigurasi lewat `KABID_ROLES`
-> (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
+> ℹ️ **Catatan implementasi**: menu dan halaman Verifikasi hanya untuk pegawai
+> yang lolos **karena** `GO_ALLOWED_JABATAN` (`reason === "jabatan"`). Izin
+> `/me` dan peran `KABID_ROLES` tidak membuka menu; izin `/me` dipakai untuk
+> tombol Setujui/Kembalikan. Jika role dan jabatan sama-sama cocok, alasan
+> tetap `role` dan Verifikasi tidak tersedia. Jumlah antrean hanya penanda.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya
 > sendiri (#16). Server menolaknya, tetapi panel jangan menawarkan tombol

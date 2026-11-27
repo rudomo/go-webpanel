@@ -1,6 +1,13 @@
+import { cookies } from "next/headers";
 import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
+import { checkGoAccess } from "@/lib/go-access";
+import {
+  DENIED_IDENTITY_COOKIE,
+  DENIED_IDENTITY_COOKIE_OPTIONS,
+  encodeDeniedIdentity,
+} from "@/lib/go-denied-identity";
 
 type RefreshableToken = {
   accessToken?: string;
@@ -81,8 +88,44 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    // Tanpa ini, signIn callback yang menolak OAuth diarahkan ke halaman error
+    // bawaan /api/auth/error — modal penolakan di /login tidak akan muncul.
+    error: "/login",
   },
   callbacks: {
+    // Gerbang GO Dashboard: dijalankan sebelum sesi panel dibuat. Role dan
+    // jabatan ditanyakan ke /me memakai access token SSO — bukan klaim token,
+    // dan bukan keputusan yang dikirim ke peramban. Return false membuat
+    // Auth.js kembali ke /login?error=AccessDenied tanpa cookie sesi.
+    async signIn({ account }) {
+      const cookieStore = await cookies();
+
+      if (!account?.access_token) {
+        console.error("Login SSO ditolak: access token tidak tersedia.");
+        cookieStore.delete(DENIED_IDENTITY_COOKIE);
+        return false;
+      }
+
+      const result = await checkGoAccess(account.access_token);
+      if (!result.allowed) {
+        console.warn(`Akses GO Dashboard ditolak (${result.reason}).`);
+        // Identitas dikirim lewat cookie httpOnly, bukan query parameter,
+        // supaya NIP/nama/OPD tidak masuk riwayat atau log URL.
+        if (result.identity) {
+          cookieStore.set(
+            DENIED_IDENTITY_COOKIE,
+            encodeDeniedIdentity(result.identity),
+            DENIED_IDENTITY_COOKIE_OPTIONS,
+          );
+        } else {
+          cookieStore.delete(DENIED_IDENTITY_COOKIE);
+        }
+        return false;
+      }
+
+      cookieStore.delete(DENIED_IDENTITY_COOKIE);
+      return true;
+    },
     async jwt({ token, account }) {
       // Login pertama — simpan token dari Keycloak
       if (account) {

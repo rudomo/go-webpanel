@@ -1,18 +1,17 @@
 // Peran yang boleh memverifikasi laporan. Nama peran di Keycloak bisa berbeda
 // antar realm — konfigurasikan lewat KABID_ROLES, dipisah koma.
 //
-// ⚠️ Sengaja TANPA prefiks `NEXT_PUBLIC_`, dan itu bukan kelalaian.
-// `canVerifyReports()` hanya dipanggil dari Server Component
-// (`/verification/[code]`), tidak satu pun dari client. Prefiks `NEXT_PUBLIC_`
-// membuat Next.js meng-inline nilainya ke bundle saat build, yang berarti nilai
-// realm produksi ikut ter-bake ke dalam image dan mustahil diubah di server.
-// Tanpa prefiks itu, nilainya dibaca dari `process.env` saat runtime — satu
-// image bisa dipakai di environment mana saja.
+// ⚠️ Sengaja TANPA prefiks `NEXT_PUBLIC_`, dan itu bukan kelalaian. Fungsi ini
+// kini hanya cadangan — panel memakai izin `/me`, bukan peran JWT — tetapi bila
+// dipakai lagi tetap harus dari Server Component, bukan client. Prefiks
+// `NEXT_PUBLIC_` membuat Next.js meng-inline nilainya ke bundle saat build, yang
+// berarti nilai realm produksi ikut ter-bake ke dalam image dan mustahil diubah
+// di server. Tanpa prefiks itu, nilainya dibaca dari `process.env` saat runtime.
 //
 // ⚠️ Nilai bawaan `"kabid"` adalah nama peran YANG SUDAH TERPASANG di realm,
 // bukan pilihan penamaan panel ini. Jangan menginggriskannya sekadar demi
 // keseragaman: begitu tidak lagi cocok, `canVerifyReports` mengembalikan false
-// untuk semua orang dan seluruh verifikator kehilangan menunya tanpa galat.
+// untuk semua orang tanpa pesan galat.
 //
 // ⚠️ Jangan pernah mengirim nilai ini sebagai build arg docker: ia akan ikut
 // ter-inline ke image. Ia milik runtime, bukan build.

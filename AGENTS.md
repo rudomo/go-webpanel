@@ -23,6 +23,13 @@ Nawasara (paket `nawasara/aspirations`) — jangan dibuat ulang di sini. Yang ad
 di sini: petugas OPD menangani laporan, Kabid memverifikasi, dan dashboard
 kabupaten untuk pengawas yang tidak punya akun Nawasara.
 
+⚠️ **Backend acuan aplikasi ini: repo `nawasara-dev`** (bersanding dengan repo
+ini di `D:\applications\Herd\nawasara-dev`). Bila perlu memastikan endpoint,
+nama permission Spatie, atau perilaku otorisasi server, **baca kode di repo
+itu** — jangan menebak dari panel, docs, atau repo lain di direktori yang sama.
+Daftar endpoint di `docs/PRD.md` dan `AGENTS.md` hanya catatan pemakaian panel,
+bukan sumber kebenaran.
+
 ---
 
 ## Development Workflow
@@ -255,8 +262,10 @@ harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Foto bukti wajib untuk kategori fisik             | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                |
 | Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                           |
-| Verifikasi hanya untuk peran Kabid                | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `KABID_ROLES` (bawaan `kabid`) |
+| Verifikasi mengikuti hak pemeriksa                | Menu dan halaman Verifikasi hanya untuk pegawai yang lolos karena `GO_ALLOWED_JABATAN` (`reason === "jabatan"`); role-only yang membuka URL langsung dialihkan ke `/dashboard`. Izin `/me` dan peran JWT tidak membuka menu. Tombol Setujui/Kembalikan memakai izin `/me` atau verifikator yang ditunjuk. Badge antrean hanya penanda, bukan syarat menu |
 | Laporan hanya terlihat OPD-nya                    | Jangan tampilkan penyaring OPD untuk operator                                                                                                   |
+| Akses GO Dashboard hanya untuk role/jabatan tertentu | Cek saat `signIn` DAN tiap request panel lewat `src/proxy.ts`, memakai `src/lib/go-access.ts`; daftar dari `GO_ALLOWED_ROLES` lalu `GO_ALLOWED_JABATAN`. Ditolak → `/api/auth/revoke-access` → `/login?error=AccessDenied` + modal; cookie NextAuth dihapus, sesi SSO tetap |
+| Laporan Warga hanya untuk `GO_ALLOWED_ROLES` | Menu dan halaman `/reports` hanya untuk pegawai yang lolos lewat role. Jabatan-only dialihkan ke `/dashboard`; `GET /api/reports/{code}` menjawab 403. Tautan ke `/reports` di dashboard ikut disembunyikan |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak
 menampilkannya — petugas sudah mengetik tanggapan lalu pekerjaannya dibuang.
@@ -308,6 +317,7 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 
 | Metode | Path                                                   | Deskripsi / Otorisasi                                                                                         |
 | ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/staff/aspirations/me`                         | Acuan peran/izin dan jabatan pemanggil — JWT pegawai, middleware `api.staff.identity` (tanpa baris `users` pun 200). |
 | `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
 | `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
 | `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
@@ -317,6 +327,23 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.          |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
 
+> ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
+> Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,
+> `permissions` (hanya yang berawalan `aspirations.`), `opd`, `scope`
+> (`all`/`opd`/`none`), `is_verifier`, dan `simas` (`jabatan`,
+> `jenis_jabatan`, `skpd`, `unit`, `synced_at`). Sumbernya
+> berbeda: `roles`/`permissions` dari Spatie di basis data Nawasara (bukan
+> klaim JWT), `opd`/`scope` dari keanggotaan, jabatan dari direktori SIMAS.
+> `is_petugas` berarti punya `aspirations.report.view`. Endpoint ini sengaja
+> tanpa middleware izin supaya bisa dipakai untuk menanyakan izin. Panel kini
+> memakainya untuk gerbang GO Dashboard, kartu identitas modal, kartu
+> **Perangkat Daerah** di sidebar (`opd.name`, fallback `simas.skpd`), alasan
+> akses menu Verifikasi (hanya `jabatan`), dan tombol verifikasi
+> (`aspirations.report.verify`). Peran di sesi (`src/lib/roles.ts`) tetap
+> berasal dari JWT — jangan mengira keduanya selalu sama, dan jangan memakainya
+> untuk membuka menu Verifikasi. Rujukan implementasi: `packages/nawasara-aspirations/src/Http/Api/StaffMeController.php`
+> di repo `nawasara-dev`.
+>
 > ℹ️ **_Belum ada_ endpoint statistik.** Data dashboard kabupaten diagregasi di
 > panel dengan mengambil seluruh halaman `GET /reports` (`src/features/dashboard/api.ts`,
 > maks 30 halaman × 100). Jangan meniru pola ini; ganti dengan endpoint agregasi

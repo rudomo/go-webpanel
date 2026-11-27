@@ -51,9 +51,6 @@ export default async function ReportsPage(props: PageProps) {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Laporan Masuk</h2>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Skor kinerja OPD Anda: <span className="text-red-600 font-bold">61%</span> - rata-rata tanggapan 2.4 hari
-          </p>
         </div>
       </div>
 

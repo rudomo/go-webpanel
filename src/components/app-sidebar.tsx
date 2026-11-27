@@ -15,8 +15,10 @@ type NavItem = {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  // Hanya tampil bila ada laporan yang menunggu pemeriksaan.
-  queueOnly?: boolean;
+  // Hanya tampil bila pegawai masuk lewat GO_ALLOWED_ROLES.
+  reportsOnly?: boolean;
+  // Hanya tampil bila pegawai berhak memeriksa. Angka antrean tetap opsional.
+  verificationOnly?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -28,18 +30,21 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
+    // ⚠️ Ruang kerja OPD. Hanya untuk pegawai yang lolos lewat
+    // GO_ALLOWED_ROLES — jabatan-only tetap boleh dashboard/verifikasi.
     title: 'Laporan Warga',
     url: '/reports',
     icon: Inbox,
+    reportsOnly: true,
   },
   {
-    // ⚠️ Tampil HANYA bila server mengembalikan antrean yang masih berisi
-    // (`pendingCount > 0`). Antrean hanya terbuka bagi pemeriksa, jadi menu ini
-    // lenyap sendiri bagi yang bukan — tanpa menyalin aturan peran di panel.
+    // ⚠️ Tampil hanya bila alasan lolos gerbang adalah GO_ALLOWED_JABATAN.
+    // Izin /me dan peran JWT tidak membuka menu ini. Angka antrean hanya
+    // penanda — antrean kosong tidak berarti pegawai kehilangan akses.
     title: 'Verifikasi',
     url: '/verification',
     icon: ClipboardCheck,
-    queueOnly: true,
+    verificationOnly: true,
   },
   {
     // ⚠️ TIDAK disembunyikan menurut izin, berbeda dari menu Verifikasi.
@@ -60,22 +65,28 @@ const navItems: NavItem[] = [
 ];
 
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
-  // Jumlah laporan menunggu verifikasi — hanya terisi untuk Kabid.
+  // Jumlah laporan menunggu verifikasi — dipakai sebagai penanda bila ada.
   pendingCount?: number | null;
-  // Nama OPD pemilik sesi. Ringkas dari laporan milik OPD itu, karena klaim
-  // Keycloak tidak membawa nama perangkat daerah.
+  // Nama OPD pemilik sesi, diambil dari /me (opd.name atau simas.skpd).
   opdName?: string | null;
+  // Hak melihat menu Laporan Warga — hanya bila masuk lewat GO_ALLOWED_ROLES.
+  showReports?: boolean;
+  // Hak melihat menu Verifikasi, dihitung Server Component dari hasil /me.
+  showVerification?: boolean;
 };
 
-export function AppSidebar({ pendingCount = null, opdName = null, ...props }: AppSidebarProps) {
+export function AppSidebar({ pendingCount = null, opdName = null, showReports = false, showVerification = false, ...props }: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
   const userName = session?.user?.name ?? 'Operator OPD';
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
 
-  const hasPendingQueue = pendingCount !== null && pendingCount > 0;
-  const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      (!item.reportsOnly || showReports) &&
+      (!item.verificationOnly || showVerification),
+  );
 
   return (
     <Sidebar {...props}>
@@ -115,7 +126,7 @@ export function AppSidebar({ pendingCount = null, opdName = null, ...props }: Ap
                     >
                       <item.icon className="size-5 shrink-0" />
                       <span>{item.title}</span>
-                      {item.queueOnly && pendingCount !== null && pendingCount > 0 && (
+                      {item.verificationOnly && pendingCount !== null && pendingCount > 0 && (
                         <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-brand-accent px-2 py-0.5 text-xs font-bold text-brand-dark">{pendingCount > 99 ? '99+' : pendingCount}</span>
                       )}
                     </Link>

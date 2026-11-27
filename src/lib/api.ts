@@ -24,9 +24,11 @@ type FetchOptions = {
   body?: unknown;
   token?: string;
   signal?: AbortSignal;
+  // Pengecekan akses harus selalu membaca data terbaru dari backend.
+  cache?: RequestCache;
 };
 
-async function request<T>(path: string, { method = 'GET', body, token, signal }: FetchOptions = {}): Promise<T> {
+async function request<T>(path: string, { method = 'GET', body, token, signal, cache }: FetchOptions = {}): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -50,6 +52,7 @@ async function request<T>(path: string, { method = 'GET', body, token, signal }:
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: externalSignal,
+      cache,
     });
 
     if (!res.ok) {

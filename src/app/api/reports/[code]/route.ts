@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { checkGoAccess } from "@/lib/go-access";
 import { fetchReportDetail } from "@/features/reports/api";
 import type { ReportDetail } from "@/features/reports/types";
 
@@ -11,12 +12,29 @@ type RouteParams = {
 //
 // ⚠️ Token diambil server-side dari sesi — jangan sampai ke peramban.
 // Komponen client cukup fetch ke route ini (path relatif, tanpa token).
+// Karena /api di luar matcher proxy, izin Laporan Warga dicek di handler ini.
 export async function GET(_request: Request, { params }: RouteParams) {
   const session = await auth();
   const token = session?.accessToken;
 
   if (!token) {
     return NextResponse.json({ error: "Sesi tidak valid atau telah berakhir." }, { status: 401 });
+  }
+
+  // Route handler ini di luar matcher proxy, jadi gerbangnya dicek di sini.
+  // Pegawai yang hanya lolos lewat GO_ALLOWED_JABATAN tidak boleh mengambil
+  // detail laporan lewat panggilan API langsung.
+  const access = await checkGoAccess(token);
+  if (!access.allowed || !access.byRole) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "report_access_denied",
+          message: "Anda tidak memiliki akses ke Laporan Warga.",
+        },
+      },
+      { status: 403 },
+    );
   }
 
   const { code } = await params;

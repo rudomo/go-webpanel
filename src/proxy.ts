@@ -1,13 +1,38 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { checkGoAccess, type GoIdentity } from "@/lib/go-access";
+import {
+  DENIED_IDENTITY_COOKIE,
+  DENIED_IDENTITY_COOKIE_OPTIONS,
+  encodeDeniedIdentity,
+} from "@/lib/go-denied-identity";
 
-export default auth((req) => {
+function revokeAccess(nextUrl: URL, identity: GoIdentity | null) {
+  const response = NextResponse.redirect(
+    new URL("/api/auth/revoke-access", nextUrl),
+  );
+  // Sesi dicabut route handler, tetapi identitas yang ditolak tetap dibawa
+  // lewat cookie httpOnly agar modal di /login bisa menampilkannya.
+  if (identity) {
+    response.cookies.set(
+      DENIED_IDENTITY_COOKIE,
+      encodeDeniedIdentity(identity),
+      DENIED_IDENTITY_COOKIE_OPTIONS,
+    );
+  } else {
+    response.cookies.delete(DENIED_IDENTITY_COOKIE);
+  }
+  return response;
+}
+
+export default auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const hasTokenError = req.auth?.error === "RefreshAccessTokenError";
   const { nextUrl } = req;
   const isOnLogin = nextUrl.pathname === "/login";
 
-  // Token refresh gagal — paksa login ulang
+  // Token refresh gagal — paksa login ulang. Sesi memang sudah rusak, jadi
+  // tidak perlu menanyakan /me dengan token yang tidak bisa dipakai.
   if (isLoggedIn && hasTokenError && !isOnLogin) {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
@@ -20,6 +45,58 @@ export default auth((req) => {
   // Belum login, halaman selain /login ditolak
   if (!isLoggedIn && !isOnLogin) {
     return NextResponse.redirect(new URL("/login", nextUrl));
+  }
+
+  // Gerbang berjalan ulang tiap request panel (termasuk request RSC saat
+  // navigasi klien). Role/jabatan bisa berubah di backend tanpa sepengetahuan
+  // panel, jadi sesi yang sudah ada tidak boleh dianggap permanen.
+  if (isLoggedIn && !isOnLogin && !hasTokenError) {
+    const token = req.auth?.accessToken;
+    if (!token) {
+      return revokeAccess(nextUrl, null);
+    }
+
+    const result = await checkGoAccess(token);
+    if (!result.allowed) {
+      // Route handler menghapus cookie NextAuth lalu kembali ke /login dengan
+      // error=AccessDenied. Sesi Keycloak sengaja tidak diakhiri.
+      return revokeAccess(nextUrl, result.identity);
+    }
+
+    // Laporan Warga adalah ruang kerja OPD. Pegawai yang hanya lolos lewat
+    // jabatan boleh memakai dashboard/verifikasi, tetapi tidak boleh membuka
+    // daftar laporan — termasuk lewat URL yang diketik langsung.
+    const isReportsPage =
+      nextUrl.pathname === "/reports" ||
+      nextUrl.pathname.startsWith("/reports/");
+    if (isReportsPage && !result.byRole) {
+      return NextResponse.redirect(new URL("/dashboard", nextUrl));
+    }
+
+    // Verifikasi khusus pegawai yang lolos KARENA jabatannya. Bila role dan
+    // jabatan sama-sama cocok, reason tetap "role" — pegawai itu tidak mendapat
+    // menu/akses Verifikasi. Aturan ini ikut dievaluasi tiap request.
+    const isVerificationPage =
+      nextUrl.pathname === "/verification" ||
+      nextUrl.pathname.startsWith("/verification/");
+    if (isVerificationPage && result.reason !== "jabatan") {
+      return NextResponse.redirect(new URL("/dashboard", nextUrl));
+    }
+
+    // Hasil /me diteruskan ke Server Component lewat header UPSTREAM, bukan
+    // header respons — jadi tidak terlihat di peramban dan tidak bisa dipalsukan
+    // oleh klien karena ditimpa pada setiap request di sini.
+    const requestHeaders = new Headers(req.headers);
+    requestHeaders.set("x-go-panel-access-reason", result.reason);
+    requestHeaders.set("x-go-panel-by-role", result.byRole ? "1" : "0");
+    requestHeaders.set("x-go-panel-can-verify", result.canVerify ? "1" : "0");
+    // Nama OPD diambil dari /me, bukan ditebak dari daftar laporan. Enkode agar
+    // spasi dan karakter non-ASCII tidak merusak nilai header upstream.
+    requestHeaders.set(
+      "x-go-panel-opd",
+      encodeURIComponent(result.identity?.opd ?? ""),
+    );
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   return NextResponse.next();

@@ -2,7 +2,13 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import type { AttentionItem } from "../types";
 
-export function AttentionList({ items }: { items: AttentionItem[] }) {
+export function AttentionList({
+  items,
+  showReports,
+}: {
+  items: AttentionItem[];
+  showReports?: boolean;
+}) {
   return (
     <section
       aria-label="Laporan yang perlu perhatian"
@@ -55,12 +61,14 @@ export function AttentionList({ items }: { items: AttentionItem[] }) {
                       : `Lewat batas waktu ${item.overdue_days} hari`}
                   </p>
                 </div>
-                <Link
-                  href={`/reports?search=${encodeURIComponent(item.code)}`}
-                  className="shrink-0 inline-flex items-center rounded-md bg-background px-3 py-2 min-h-11 text-xs font-bold ring-1 ring-border hover:bg-muted"
-                >
-                  Lihat
-                </Link>
+                {showReports && (
+                  <Link
+                    href={`/reports?search=${encodeURIComponent(item.code)}`}
+                    className="shrink-0 inline-flex items-center rounded-md bg-background px-3 py-2 min-h-11 text-xs font-bold ring-1 ring-border hover:bg-muted"
+                  >
+                    Lihat
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

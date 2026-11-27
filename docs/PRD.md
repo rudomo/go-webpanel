@@ -30,8 +30,11 @@ aturan yang sama karena melewati jalur yang sama.
 | **Kabid (verifikator)** | Memeriksa hasil tindak lanjut lalu menyetujui atau mengembalikan |
 | **Inspektorat & pengawas** | Memantau kepatuhan SLA lintas-OPD lewat dashboard kabupaten |
 
-Peran verifikator tidak dikunci di kode — daftar peran Komidak di konfigurasi
-melalui `KABID_ROLES` (bawaan: `kabid`).
+Peran verifikator tidak dikunci di kode — daftar perannya dikonfigurasi lewat
+`KABID_ROLES` (bawaan: `kabid`), tetapi panel tidak lagi memakainya sebagai
+gerbang. Hak tombol verifikasi berasal dari izin `aspirations.report.verify` di
+`/me`; menu dan halaman Verifikasi hanya untuk pegawai yang lolos **karena**
+jabatannya tercantum di `GO_ALLOWED_JABATAN`.
 
 > ⚠️ **Bukan pengganti Nawasara.** Konfigurasi kebijakan, kelola kategori, dan
 > pemantauan untuk admin sudah ada di Nawasara (paket `nawasara/aspirations`,
@@ -118,6 +121,7 @@ Layar yang paling sering dibuka petugas. Route `/` (root panel) meredirect ke
 | B4 | Lencana status berlabel teks — **warna saja tidak cukup**. |
 | B5 | Penanda mencolok untuk laporan yang **lewat batas waktu**. |
 | B6 | Opsi kategori diturunkan dari laporan yang ada (diambil dari maksimal 3 halaman pertama) hingga server menyediakan endpoint kategori. |
+| B7 | Hanya pegawai yang lolos lewat `GO_ALLOWED_ROLES` yang melihat menu dan halaman ini. Jabatan-only dialihkan ke `/dashboard`, termasuk bila membuka `/reports` langsung; `GET /api/reports/{code}` menjawab 403. |
 
 ### 4.3 Detail & tindak lanjut (`/reports/{code}`)
 
@@ -140,7 +144,7 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | D2 | **Setujui** → memanggil `/approve` (catatan opsional); laporan selesai. |
 | D3 | **Kembalikan** → memanggil `/reject` dengan alasan wajib; laporan kembali ke petugas. |
 | D4 | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain. |
-| D5 | Menu, badge, dan semua tindakan verifikasi hanya muncul untuk peran Kabid (`canVerifyReports()`, peran dari `KABID_ROLES`). |
+| D5 | Menu dan halaman `/verification` hanya untuk pegawai yang lolos karena `GO_ALLOWED_JABATAN` (`reason === "jabatan"`). Izin `/me` dan peran JWT tidak membuka menu/akses; role-only yang membuka URL langsung dialihkan ke `/dashboard`. Badge antrean hanya penanda. Tombol Setujui/Kembalikan mengikuti izin `/me` atau verifikator yang ditunjuk. |
 | D6 | Pencarian pemeriksa memakai `GET /staff/aspirations/verifiers` dengan token petugas — server yang menyaring menurut OPD, dan tidak ada token statis di panel. |
 
 ### 4.5 Dashboard kabupaten (`/dashboard`)
@@ -173,7 +177,7 @@ mengikutinya supaya petugas tidak ditolak setelah bekerja:
 |---|---|
 | Foto bukti wajib untuk kategori fisik | Tandai wajib di formulir, cegah kirim tanpa foto |
 | Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri |
-| Verifikasi hanya untuk peran Kabid | Menu/badge/tindakan verifikasi lewat `canVerifyReports()` |
+| Verifikasi mengikuti hak pemeriksa | Menu/akses hanya dari alasan jabatan di `/me`; tombol dari izin `/me` atau verifikator yang ditunjuk |
 | Laporan hanya terlihat OPD-nya | Jangan tampilkan penyaring OPD untuk operator |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak
@@ -215,6 +219,7 @@ controller (`can()`), bukan di rute.
 
 | Metode | Path | Dipakai oleh |
 |---|---|---|
+| `GET` | `/api/v1/staff/aspirations/me` | Acuan peran/izin dan jabatan pemanggil (belum dipakai panel) |
 | `GET` | `/api/v1/staff/aspirations/reports` | Kotak masuk, dashboard (agregasi) |
 | `GET` | `/api/v1/staff/aspirations/reports/verification-queue` | Verifikasi Kabid |
 | `GET` | `/api/v1/staff/aspirations/reports/{code}` | Detail laporan + linimasa + foto |
