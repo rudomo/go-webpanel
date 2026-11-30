@@ -83,11 +83,6 @@ services:
       # Percaya header proxy. Cloudflared mengirim `X-Forwarded-Proto: https`.
       AUTH_TRUST_HOST: "true"
 
-      # Peran pemeriksa (Kabid). Prefix `NEXT_PUBLIC_` sengaja TIDAK
-      # dipakai: nilainya akan ter-inline ke image dan mustahil diubah
-      # di server.
-      KABID_ROLES: ${KABID_ROLES:-kabid}
-
       # Host yang boleh dilalui `/api/photos` — lindungi dari daftar agar
       # composite image tidak bisa ikut ke dalam build-arg di masa depan.
       # Kosong = proxy foto mati, dan panel menampilkan penjelasannya.

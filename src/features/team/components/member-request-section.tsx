@@ -17,6 +17,10 @@ type MemberRequestSectionProps = {
   token: string;
   requests: MemberRequest[];
   roles: Record<string, string>;
+  /** Diisi dari tombol "Ajukan" di daftar pegawai (`?ajukan=`). */
+  initialNip?: string;
+  /** Saran peran dari daftar pegawai (`?peran=`); diabaikan bila tak ada di `roles`. */
+  initialRole?: string;
 };
 
 const STATUS: Record<MemberRequest["status"], { label: string; variant: "secondary" | "default" | "destructive" }> = {
@@ -32,11 +36,13 @@ const STATUS: Record<MemberRequest["status"], { label: string; variant: "seconda
  * penyetuju melihat siapa orangnya. Setelah disetujui, pegawai tertaut ke OPD
  * ini dan mendapat perannya sekaligus.
  */
-export function MemberRequestSection({ token, requests, roles }: MemberRequestSectionProps) {
+export function MemberRequestSection({ token, requests, roles, initialNip = "", initialRole }: MemberRequestSectionProps) {
   const router = useRouter();
   const roleEntries = Object.entries(roles);
-  const [nip, setNip] = useState("");
-  const [role, setRole] = useState(roleEntries[0]?.[0] ?? "");
+  const [nip, setNip] = useState(initialNip);
+  const [role, setRole] = useState(
+    initialRole && Object.hasOwn(roles, initialRole) ? initialRole : (roleEntries[0]?.[0] ?? ""),
+  );
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -64,7 +70,7 @@ export function MemberRequestSection({ token, requests, roles }: MemberRequestSe
   };
 
   return (
-    <section className="mt-8 space-y-4">
+    <section id="ajukan-petugas" className="mt-8 scroll-mt-6 space-y-4">
       <div>
         <h2 className="flex items-center gap-2 text-base font-semibold">
           <UserPlus className="size-5 text-primary" aria-hidden="true" />
@@ -86,6 +92,8 @@ export function MemberRequestSection({ token, requests, roles }: MemberRequestSe
             onChange={(e) => setNip(e.target.value)}
             placeholder="18 digit NIP"
             maxLength={24}
+            // Datang dari tombol Ajukan: arahkan langsung ke formulir.
+            autoFocus={initialNip !== ""}
           />
           <p className="text-xs text-muted-foreground">Pegawai harus sudah pernah masuk ke Akun Kisara.</p>
         </div>
@@ -130,7 +138,7 @@ export function MemberRequestSection({ token, requests, roles }: MemberRequestSe
           {requests.map((r) => (
             <div key={r.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">{r.name ?? "—"}</p>
+                <p className="text-sm font-medium text-foreground">{r.name ?? "Tanpa nama"}</p>
                 <p className="font-mono text-xs text-muted-foreground">{r.nip}</p>
                 <p className="text-xs text-muted-foreground">
                   {r.role_label}

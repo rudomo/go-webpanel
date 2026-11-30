@@ -112,7 +112,6 @@ secret sama sekali.
 | `AUTH_KEYCLOAK_ISSUER` | Runtime | `.env` di server |
 | `AUTH_URL` | Runtime | `.env` di server |
 | `AUTH_TRUST_HOST` | Runtime | `.env` di server |
-| `KABID_ROLES` | Runtime | `.env` di server |
 
 > ⚠️ **Jangan pernah mengirim secret sebagai build arg Docker.**
 > `output: standalone` meng-inline environment server ke dalam bundle saat
@@ -293,7 +292,6 @@ Setelah `.env` terisi, variabel shell `AUTH_SECRET` boleh dilupakan.
 Dua variabel opsional — sudah punya nilai bawaan, boleh dikosongkan:
 
 ```dotenv
-KABID_ROLES=kabid   # peran pemeriksa; bawaan sudah benar
 IMAGE_TAG=main      # isi sha-xxxxxxx HANYA saat rollback
 ```
 

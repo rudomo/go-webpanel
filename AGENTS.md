@@ -46,12 +46,12 @@ Read the relevant requirements from:
 
 ## 1. Bahasa
 
-| Hal                                              | Bahasa      |
-| ------------------------------------------------ | ----------- |
-| Nama variabel, fungsi, komponen                  | **Inggris** |
-| **Nama berkas, folder, dan rute**                | **Inggris** |
-| Komentar                                         | Indonesia   |
-| Teks yang dilihat petugas                        | Indonesia   |
+| Hal                               | Bahasa      |
+| --------------------------------- | ----------- |
+| Nama variabel, fungsi, komponen   | **Inggris** |
+| **Nama berkas, folder, dan rute** | **Inggris** |
+| Komentar                          | Indonesia   |
+| Teks yang dilihat petugas         | Indonesia   |
 
 Sama dengan konvensi paket Nawasara dan aplikasi mobile.
 
@@ -86,11 +86,11 @@ situ adalah siapa yang memeriksa hasil penanganan, dan peran itu tidak selalu
 dipegang Kepala Bidang di setiap OPD. Labelnya tetap menyebut "Kabid", karena
 itu istilah yang dipakai di kantor.
 
-⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nilai peran Keycloak
-`"kabid"` (`lib/roles.ts`) bukan pilihan penamaan panel ini — ia sudah
-terpasang di realm Keycloak. Menginggriskannya
-demi keseragaman membuat `canVerifyReports` mengembalikan false untuk semua
-orang, dan verifikator kehilangan menunya tanpa satu pun pesan galat.
+⚠️ **Yang datang dari sistem lain tetap apa adanya.** Nama izin dari server
+(`aspirations.report.verify`, `aspirations.verifier.manage`, dibaca lewat
+`GET /me`) bukan pilihan penamaan panel ini. Menyalinnya dengan ejaan lain
+membuat `canVerifyReports` mengembalikan false untuk semua orang, dan
+verifikator kehilangan tombolnya tanpa satu pun pesan galat.
 
 ---
 
@@ -138,11 +138,10 @@ src/
 ├─ lib/                    utilitas lintas fitur
 │  ├─ api.ts               klien HTTP tunggal (server: URL penuh; client: path relatif via rewrite)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, blokir back-channel logout
-│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  └─ logout-blocklist.ts  daftar blokir session back-channel logout
 ├─ proxy.ts                gerbang auth — di Next 16 ini pengganti middleware.ts
 └─ types/
-   └─ next-auth.d.ts       perluasan tipe Session/JWT (accessToken, roles, sid, dsb.)
+   └─ next-auth.d.ts       perluasan tipe Session/JWT (accessToken, sid, dsb.)
 ```
 
 > ℹ️ **`src/proxy.ts` adalah `middleware.ts` versi Next 16.** Jangan membuat
@@ -258,14 +257,14 @@ terblokir, sesi dianggap null dan user dipaksa login ulang.
 Panel **bukan** penjaga aturan — server selalu memvalidasi ulang. Tetapi panel
 harus mengikuti supaya petugas tidak kena tolak setelah bekerja:
 
-| Aturan                                            | Yang panel lakukan                                                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Foto bukti wajib untuk kategori fisik             | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                |
-| Satu orang tidak boleh menutup laporannya sendiri | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                           |
-| Verifikasi mengikuti hak pemeriksa                | Menu dan halaman Verifikasi hanya untuk pegawai yang lolos karena `GO_ALLOWED_JABATAN` (`reason === "jabatan"`); role-only yang membuka URL langsung dialihkan ke `/dashboard`. Izin `/me` dan peran JWT tidak membuka menu. Tombol Setujui/Kembalikan memakai izin `/me` atau verifikator yang ditunjuk. Badge antrean hanya penanda, bukan syarat menu |
-| Laporan hanya terlihat OPD-nya                    | Jangan tampilkan penyaring OPD untuk operator                                                                                                   |
+| Aturan                                               | Yang panel lakukan                                                                                                                                                                                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Foto bukti wajib untuk kategori fisik                | Tandai wajib di formulir, cegah kirim tanpa foto                                                                                                                                                                                                                            |
+| Satu orang tidak boleh menutup laporannya sendiri    | Sembunyikan tombol verifikasi bila petugasnya sendiri                                                                                                                                                                                                                       |
+| Verifikasi hanya untuk peran Kabid                   | Menu/badge/menit verifikasi lewat `canVerifyReports()` (`src/lib/roles.ts`); peran dikonfigurasi env `KABID_ROLES` (bawaan `kabid`)                                                                                                                                         |
+| Laporan hanya terlihat OPD-nya                       | Jangan tampilkan penyaring OPD untuk operator                                                                                                                                                                                                                               |
 | Akses GO Dashboard hanya untuk role/jabatan tertentu | Cek saat `signIn` DAN tiap request panel lewat `src/proxy.ts`, memakai `src/lib/go-access.ts`; daftar dari `GO_ALLOWED_ROLES` lalu `GO_ALLOWED_JABATAN`. Ditolak → `/api/auth/revoke-access` → `/login?error=AccessDenied` + modal; cookie NextAuth dihapus, sesi SSO tetap |
-| Laporan Warga hanya untuk `GO_ALLOWED_ROLES` | Menu dan halaman `/reports` hanya untuk pegawai yang lolos lewat role. Jabatan-only dialihkan ke `/dashboard`; `GET /api/reports/{code}` menjawab 403. Tautan ke `/reports` di dashboard ikut disembunyikan |
+| Laporan Warga hanya untuk `GO_ALLOWED_ROLES`         | Menu dan halaman `/reports` hanya untuk pegawai yang lolos lewat role. Jabatan-only dialihkan ke `/dashboard`; `GET /api/reports/{code}` menjawab 403. Tautan ke `/reports` di dashboard ikut disembunyikan                                                                 |
 
 Menampilkan tombol yang pasti ditolak lebih buruk daripada tidak
 menampilkannya — petugas sudah mengetik tanggapan lalu pekerjaannya dibuang.
@@ -315,17 +314,17 @@ Lalu periksa dengan mata:
 
 Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie diperiksa di controller (`can()`), bukan di rute.
 
-| Metode | Path                                                   | Deskripsi / Otorisasi                                                                                         |
-| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Metode | Path                                                   | Deskripsi / Otorisasi                                                                                                |
+| ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/v1/staff/aspirations/me`                         | Acuan peran/izin dan jabatan pemanggil — JWT pegawai, middleware `api.staff.identity` (tanpa baris `users` pun 200). |
-| `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
-| `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
-| `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve`     | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence`    | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.          |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
+| `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                      |
+| `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                |
+| `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve`     | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence`    | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.             |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.             |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                 |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
 
 > ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
 > Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,

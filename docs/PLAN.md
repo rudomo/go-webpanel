@@ -22,16 +22,16 @@ sudah terpasang. `tsc` bersih, `npm run build` lolos.
 
 Delapan endpoint di belakang `api.staff`, prefiks `/api/v1/staff/aspirations`:
 
-| Metode | Path | Kegunaan |
-|---|---|---|
-| `GET` | `/reports` | Daftar laporan OPD saya |
-| `GET` | `/reports/{code}` | Detail + linimasa + foto |
-| `GET` | `/reports/verification-queue` | Antrean verifikasi Kabid |
-| `POST` | `/reports/{code}/start` | Mulai menangani |
-| `POST` | `/reports/{code}/submit` | Serahkan ke Kabid |
-| `POST` | `/reports/{code}/approve` | Kabid menyetujui |
-| `POST` | `/reports/{code}/reject` | Kabid mengembalikan |
-| `POST` | `/reports/{code}/evidence` | Unggah foto bukti |
+| Metode | Path                          | Kegunaan                 |
+| ------ | ----------------------------- | ------------------------ |
+| `GET`  | `/reports`                    | Daftar laporan OPD saya  |
+| `GET`  | `/reports/{code}`             | Detail + linimasa + foto |
+| `GET`  | `/reports/verification-queue` | Antrean verifikasi Kabid |
+| `POST` | `/reports/{code}/start`       | Mulai menangani          |
+| `POST` | `/reports/{code}/submit`      | Serahkan ke Kabid        |
+| `POST` | `/reports/{code}/approve`     | Kabid menyetujui         |
+| `POST` | `/reports/{code}/reject`      | Kabid mengembalikan      |
+| `POST` | `/reports/{code}/evidence`    | Unggah foto bukti        |
 
 > ⚠️ **Isolasi per-OPD dikerjakan server**, lewat global scope pada model —
 > bukan penyaring di panel. Jangan menambahkan penyaring OPD untuk operator;
@@ -44,11 +44,11 @@ mengirim `id`.
 
 Nawasara punya dua sistem otorisasi, dan panel ini memakai yang kedua:
 
-| | Token `nws_` | JWT staf |
-|---|---|---|
-| Middleware | `api.auth` | **`api.staff`** |
-| Hak akses | **scope** (`cctv.camera.read`) | **permission Spatie** |
-| Dipakai | integrasi antar-sistem | panel ini |
+|            | Token `nws_`                   | JWT staf              |
+| ---------- | ------------------------------ | --------------------- |
+| Middleware | `api.auth`                     | **`api.staff`**       |
+| Hak akses  | **scope** (`cctv.camera.read`) | **permission Spatie** |
+| Dipakai    | integrasi antar-sistem         | panel ini             |
 
 `AuthenticateStaffJwt` memetakan token ke baris `users` lalu memanggil
 `Auth::setUser()`. Sesudah itu `can()` dan `ScopedToOpd` bekerja persis seperti
@@ -66,10 +66,10 @@ aspirations.report.verify    // antrean & keputusan Kabid
 ✅ **Role sudah ada di produksi** (18 Agustus 2026), di-seed
 `Nawasara\Aspirations\Database\Seeders\PermissionSeeder`:
 
-| Role | Izin |
-|---|---|
-| `lapor-opd-operator` | `report.view`, `report.respond` |
-| `lapor-opd-kabid` | `report.view`, `report.respond`, `report.verify` |
+| Role                 | Izin                                             |
+| -------------------- | ------------------------------------------------ |
+| `lapor-opd-operator` | `report.view`, `report.respond`                  |
+| `lapor-opd-kabid`    | `report.view`, `report.respond`, `report.verify` |
 
 Operator **tidak** diberi `verify` dengan sengaja: `ReportWorkflow` menolak
 siapa pun yang menyetujui pekerjaannya sendiri (#16), jadi izin itu hanya akan
@@ -118,6 +118,7 @@ ia setujui sendiri.
 > ⚠️ **Back-channel logout hanya berlaku di production** — localhost tidak bisa
 > diakses dari Keycloak remote. Simpan untuk saat panel sudah di-deploy.
 > Konfigurasi di Keycloak admin:
+>
 > - Backchannel Logout URL: `https://<domain-panel>/api/auth/backchannel-logout`
 > - Backchannel Logout Session Required: aktif
 
@@ -169,11 +170,9 @@ Di sinilah pekerjaan OPD sesungguhnya terjadi.
 - [x] Kembalikan (`/reject`) — dengan alasan, laporan kembali ke petugas
 - [x] **Sembunyikan tombol verifikasi bila petugasnya diri sendiri**
 
-> ℹ️ **Catatan implementasi**: menu dan halaman Verifikasi hanya untuk pegawai
-> yang lolos **karena** `GO_ALLOWED_JABATAN` (`reason === "jabatan"`). Izin
-> `/me` dan peran `KABID_ROLES` tidak membuka menu; izin `/me` dipakai untuk
-> tombol Setujui/Kembalikan. Jika role dan jabatan sama-sama cocok, alasan
-> tetap `role` dan Verifikasi tidak tersedia. Jumlah antrean hanya penanda.
+> ℹ️ **Catatan implementasi**: menu Verifikasi hanya tampil bagi peran
+> verifikator — nama perannya dikonfigurasi lewat `KABID_ROLES`
+> (bawaan: `kabid`). Jumlah antrean ditampilkan sebagai penanda di bilah sisi.
 
 > ⚠️ Satu orang tidak boleh mengerjakan sekaligus menyetujui pekerjaannya
 > sendiri (#16). Server menolaknya, tetapi panel jangan menawarkan tombol
@@ -223,27 +222,27 @@ Untuk Inspektorat dan pengawas yang tidak punya akun Nawasara.
 
 ## Yang menghambat, dan siapa pemiliknya
 
-| Penghambat | Milik | Dampak |
-|---|---|---|
-| ~~**Client Keycloak panel belum ada**~~ | Diskominfo | ✅ Sudah dibuat |
+| Penghambat                              | Milik          | Dampak                                                                                                                                                                                                |
+| --------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~**Client Keycloak panel belum ada**~~ | Diskominfo     | ✅ Sudah dibuat                                                                                                                                                                                       |
 | **Role belum ditempel ke akun petugas** | Admin Nawasara | Panel menjawab 403 sampai ada yang diberi role. Sejak 6 Sep 2026 admin OPD dapat menetapkannya sendiri lewat `/team` — tetapi akun PERTAMA tetap perlu diberi `aspirations.verifier.manage` dari luar |
-| **Kredensial MinIO** | Diskominfo | Foto bukti tidak tampil (Tahap 3) |
-| **Mockup Tahap 2–4** | Tim rancang | Tata letak layar kerja belum disepakati |
-| ~~**Data laporan nyata**~~ | — | ✅ Produksi punya 14 laporan (6 Sep 2026), 2 kecamatan |
-| **Angka SLA final** | Rapat OPD | Batas waktu yang ditampilkan masih sementara |
-| ~~**Ringkasan dashboard**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — panel memakai `dashboard/summary` |
-| ~~**Pencarian verifikator**~~ | Tim Nawasara | ✅ Selesai 6 Sep 2026 — token statis dihapus |
+| **Kredensial MinIO**                    | Diskominfo     | Foto bukti tidak tampil (Tahap 3)                                                                                                                                                                     |
+| **Mockup Tahap 2–4**                    | Tim rancang    | Tata letak layar kerja belum disepakati                                                                                                                                                               |
+| ~~**Data laporan nyata**~~              | —              | ✅ Produksi punya 14 laporan (6 Sep 2026), 2 kecamatan                                                                                                                                                |
+| **Angka SLA final**                     | Rapat OPD      | Batas waktu yang ditampilkan masih sementara                                                                                                                                                          |
+| ~~**Ringkasan dashboard**~~             | Tim Nawasara   | ✅ Selesai 6 Sep 2026 — panel memakai `dashboard/summary`                                                                                                                                             |
+| ~~**Pencarian verifikator**~~           | Tim Nawasara   | ✅ Selesai 6 Sep 2026 — token statis dihapus                                                                                                                                                          |
 
 ---
 
 ## Yang sengaja TIDAK dikerjakan di sini
 
-| Hal | Alasan |
-|---|---|
-| Pengaturan kebijakan | Sudah ada di Nawasara → Ponorogo Hub → Pengaturan Lapor |
-| Kelola kategori | Sudah ada di Nawasara → Kategori Laporan |
-| Pemantauan admin | Sudah ada di Nawasara → Lapor Bunda |
-| Layanan lain (Warta, CCTV, WiFi) | Panel ini khusus penanganan laporan |
+| Hal                              | Alasan                                                  |
+| -------------------------------- | ------------------------------------------------------- |
+| Pengaturan kebijakan             | Sudah ada di Nawasara → Ponorogo Hub → Pengaturan Lapor |
+| Kelola kategori                  | Sudah ada di Nawasara → Kategori Laporan                |
+| Pemantauan admin                 | Sudah ada di Nawasara → Lapor Bunda                     |
+| Layanan lain (Warta, CCTV, WiFi) | Panel ini khusus penanganan laporan                     |
 
 Nawasara menangani konfigurasi dan pemantauan; panel ini menangani laporan.
 Membuat ulang salah satunya berarti dua tempat yang harus tetap benar selamanya.

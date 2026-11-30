@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { Users, ShieldAlert } from "lucide-react";
 import { auth } from "@/lib/auth";
-import { fetchOpdMembers, fetchMemberRequests, type MemberRequestResult } from "@/features/team/api";
+import { fetchOpdMembers, fetchMemberRequests, fetchOpdEmployees, type MemberRequestResult, type OpdEmployeeResult } from "@/features/team/api";
+import { OpdEmployeeDirectory } from "@/features/team/components/opd-employee-directory";
 import { MemberRequestSection } from "@/features/team/components/member-request-section";
 import { MemberTable } from "@/features/team/components/member-table";
 import { ErrorState } from "@/components/error-state";
@@ -26,7 +27,20 @@ import { PageHeader } from "@/components/page-header";
  * admin OPD dapat menarik siapa pun ke dalam OPD-nya, ia dapat menarik pegawai
  * OPD lain — dan bersamanya seluruh laporan yang terlihat olehnya.
  */
-async function TeamContent() {
+type SearchParams = { q?: string | string[]; page?: string | string[]; propose?: string | string[]; role?: string | string[] };
+
+function first(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+async function TeamContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const params = await searchParams;
+  const query = first(params.q).trim().slice(0, 100);
+  const page = Math.max(1, Number.parseInt(first(params.page), 10) || 1);
+  // Hanya NIP 18 digit yang diteruskan ke formulir; nilai lain diabaikan.
+  const proposeNip = /^\d{18}$/.test(first(params.propose)) ? first(params.propose) : "";
+  const proposeRole = first(params.role);
+
   const session = await auth();
   const token = session?.accessToken;
 
@@ -79,17 +93,31 @@ async function TeamContent() {
     );
   }
 
-  // Pengajuan petugas baru. Kegagalan memuatnya tidak boleh menutup daftar
-  // pemeriksa di atasnya — bagian ini cukup tidak ditampilkan.
-  let requests: MemberRequestResult | null = null;
-  try {
-    requests = await fetchMemberRequests(token);
-  } catch {
-    requests = null;
-  }
+  // Pengajuan petugas baru dan daftar pegawai SIMAS. Kegagalan memuat salah
+  // satunya tidak boleh menutup daftar pemeriksa di atasnya: bagian itu cukup
+  // tidak ditampilkan.
+  const [requests, employees] = await Promise.all([
+    fetchMemberRequests(token).catch((): MemberRequestResult | null => null),
+    fetchOpdEmployees(token, { q: query, page }).catch((): OpdEmployeeResult | null => null),
+  ]);
 
-  const requestSection = requests && Object.keys(requests.roles).length > 0 && (
-    <MemberRequestSection token={token} requests={requests.data} roles={requests.roles} />
+  const canPropose = !!requests && Object.keys(requests.roles).length > 0;
+
+  const directorySection = employees && employees.reason !== "not_linked_to_opd" && (
+    <OpdEmployeeDirectory result={employees} query={query} canPropose={canPropose} />
+  );
+
+  // key: tombol "Ajukan" berpindah lewat navigasi sisi klien, jadi formulir
+  // dipasang ulang supaya NIP dan peran yang baru benar-benar terisi.
+  const requestSection = requests && canPropose && (
+    <MemberRequestSection
+      key={`${proposeNip}:${proposeRole}`}
+      token={token}
+      requests={requests.data}
+      roles={requests.roles}
+      initialNip={proposeNip}
+      initialRole={proposeRole}
+    />
   );
 
   // OPD tanpa pegawai: justru saat inilah pengajuan paling dibutuhkan, jadi
@@ -102,6 +130,7 @@ async function TeamContent() {
           title="Belum ada pegawai di perangkat daerah ini"
           description="Ajukan pegawai di bawah ini. Setelah disetujui admin Registry, mereka muncul di daftar ini."
         />
+        {directorySection}
         {requestSection}
       </>
     );
@@ -117,12 +146,13 @@ async function TeamContent() {
 
       <MemberTable members={res.data} token={token} />
 
+      {directorySection}
       {requestSection}
     </>
   );
 }
 
-export default function TeamPage(props: Record<string, never>) {
+export default function TeamPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     // Jarak halaman sama dengan Laporan Masuk — layout panel tidak
     // menambahkannya sendiri, jadi tanpa ini konten menempel ke sidebar.
@@ -132,7 +162,7 @@ export default function TeamPage(props: Record<string, never>) {
         subtitle="Tetapkan siapa yang boleh memverifikasi laporan di perangkat daerah Anda"
       />
       <Suspense fallback={<TableLoadingState />}>
-        <TeamContent {...props} />
+        <TeamContent searchParams={searchParams} />
       </Suspense>
     </div>
   );

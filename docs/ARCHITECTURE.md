@@ -30,14 +30,14 @@ Warga (app) ─┘      (Next.js)        (Laravel + Spatie)
 
 Komponen yang dipakai:
 
-| Lapisan | Teknologi |
-|---|---|
-| Kerangka | Next.js 16 (App Router), React 19, TypeScript strict |
-| Masuk | NextAuth v5, provider Keycloak |
-| Tampilan | Tailwind CSS 4, shadcn/ui (radix-nova), ikon Lucide, font Source Sans 3 + Lexend |
-| Grafik | recharts |
-| Notifikasi | sonner |
-| Tema | next-themes (mode gelap, token CSS) |
+| Lapisan    | Teknologi                                                                        |
+| ---------- | -------------------------------------------------------------------------------- |
+| Kerangka   | Next.js 16 (App Router), React 19, TypeScript strict                             |
+| Masuk      | NextAuth v5, provider Keycloak                                                   |
+| Tampilan   | Tailwind CSS 4, shadcn/ui (radix-nova), ikon Lucide, font Source Sans 3 + Lexend |
+| Grafik     | recharts                                                                         |
+| Notifikasi | sonner                                                                           |
+| Tema       | next-themes (mode gelap, token CSS)                                              |
 
 ---
 
@@ -82,7 +82,7 @@ src/
 ├─ lib/
 │  ├─ api.ts               klien HTTP (mode ganda, 30s, terjemahan galat)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, back-channel logout
-│  ├─ roles.ts             canVerifyReports() — pembaca peran Kabid (cadangan, tidak dipakai panel)
+│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  └─ logout-blocklist.ts  daftar blokir sid (in-memory)
 ├─ proxy.ts                gerbang auth — pengganti middleware.ts di Next 16
 └─ features/
@@ -104,7 +104,7 @@ User           NextAuth(jwt cb)      Keycloak            API Nawasara
  │  login            │                    │                     │
  │── signIn() ──────►│── authorize ──────►│                     │
  │                   │◄── id/access token─│                     │
- │                   │ decode roles+sub+sid                     │
+ │                   │ decode sub+sid                           │
  │                   │ resolusi token di memori cookie          │
 petugas buka halaman │                    │                     │
  │── request ───────►│ token.expiresAt ?  │                     │
@@ -118,42 +118,14 @@ petugas buka halaman │                    │                     │
 - **Sesi**: strategi JWT, disimpan cookie terenkripsi sisi server (bukan
   `localStorage`).
 - **Callback `jwt`**: saat login, simpan `accessToken`, `refreshToken`,
-  `expiresAt`; decode peran dari `realm_access.roles` **dan**
-  `resource_access.<client>.roles`, `sub` sebagai `kcUserId`, dan `sid` dari
-  id token (untuk back-channel logout).
+  `expiresAt`; `sub` sebagai `kcUserId`, dan `sid` dari id token (untuk
+  back-channel logout). **Peran tidak dibaca dari token**: izin datang dari
+  `GET /me` (lihat §7).
 - **Penyegaran**: `refreshAccessToken()` memanggil token endpoint OIDC saat
   token hampir habis; gagal → `error = "RefreshAccessTokenError"` → user
   dipaksa login ulang.
 - **Callback `session`**: mengekspos `accessToken`, `user.id` (kcUserId),
   `user.roles`.
-- **Callback `signIn` (gerbang GO Dashboard)**: sebelum cookie sesi dibuat,
-  `src/lib/go-access.ts` menanyakan `GET /me` memakai access token SSO.
-  `data.roles` (Spatie) dicocokkan dengan `GO_ALLOWED_ROLES`; bila tidak ada
-  yang cocok, `data.simas.jabatan` dicocokkan dengan `GO_ALLOWED_JABATAN`.
-  Keduanya berupa daftar dipisah koma, case-insensitive. Tidak cocok **atau**
-  `/me` gagal ditanyakan → `return false`, Auth.js mengarahkan ke
-  `/login?error=AccessDenied`, dan halaman login menampilkan modal penolakan.
-  `pages.error` sengaja diarahkan ke `/login`; otherwise Auth.js memakai
-  halaman error bawaan `/api/auth/error` dan modal tidak pernah muncul.
-- **Pengecekan ulang**: gerbang tidak berhenti saat login. `src/proxy.ts`
-  menanyakan `/me` lagi pada tiap request panel (termasuk request RSC saat
-  navigasi klien). Role/jabatan yang berubah di backend membuat sesi dicabut
-  lewat `/api/auth/revoke-access`, lalu modal yang sama muncul di `/login`.
-  `signOut` di route handler hanya membatalkan cookie NextAuth; sesi SSO
-  Keycloak tidak diakhiri. Karena backend tidak menyediakan push, perubahan
-  belum terdeteksi pada tab yang benar-benar idle sampai ada request berikutnya.
-  Untuk request yang lolos, hasil `/me` diteruskan ke Server Component lewat
-  header **upstream** `x-go-panel-access-reason`, `x-go-panel-by-role`,
-  `x-go-panel-can-verify`, dan `x-go-panel-opd`
-  (`NextResponse.next({ request: { headers } })`), bukan header respons — jadi
-  tidak dikirim ke peramban dan ditimpa pada setiap request. `x-go-panel-opd`
-  di-`encodeURIComponent` karena berisi nama OPD dari `/me`. `byRole` menentukan
-  Laporan Warga: halaman `/reports` dialihkan ke
-  `/dashboard` bila pegawai hanya lolos lewat jabatan. Sebaliknya, Verifikasi
-  hanya untuk `reason === "jabatan"`; bila role dan jabatan sama-sama cocok,
-  reason tetap `role` dan `/verification` dialihkan ke `/dashboard`. Endpoint
-  detail `GET /api/reports/{code}` berada di luar matcher proxy, jadi gerbang
-  yang sama ditegakkan di dalam route handler tersebut.
 
 **Gerbang rute** (`src/proxy.ts`):
 
@@ -187,8 +159,8 @@ Keycloak ──POST logout_token (form-data)──► /api/auth/backchannel-logo
 - Callback `jwt` mengecek `isBlocked(sid)` — bila terblokir, sesi dianggap
   null dan user dipaksa masuk ulang.
 - **Konfigurasi Keycloak admin wajib**: Backchannel Logout URL →
-  `https://<domain-panel>/api/auth/backchannel-logout`, dan *Backchannel
-  Logout Session Required* aktif.
+  `https://<domain-panel>/api/auth/backchannel-logout`, dan _Backchannel
+  Logout Session Required_ aktif.
 - ⚠️ Blocklist & penyapuan **in-memory** — cukup untuk satu instance. Untuk
   clustered, ganti dengan Redis/database bersama.
 
@@ -288,12 +260,11 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 
 `src/lib/roles.ts`:
 
-- `canVerifyReports(roles)` benar jika salah satu peran JWT ada di
+- `canVerifyReports(roles)` benar jika salah satu peran ada di
   `KABID_ROLES` (dipisah koma, bawaan `kabid`).
-- **Tidak lagi dipakai panel.** Hak verifikasi kini diambil dari izin `/me`;
-  peran JWT tetap ada di sesi untuk keperluan lain, tetapi tidak membuka menu
-  maupun tombol verifikasi.
-- Nama peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
+- Dipakai untuk gerbang: menu **Verifikasi** di bilah sisi, badge jumlah
+  antrean (`layout (panel)`), dan aksi verifikasi di detail.
+- Peran tidak dikunci di kode — dikonfigurasi lewat env karena nama peran
   Keycloak dapat berbeda antar realm.
 
 ⚠️ Acuan peran/izin dan jabatan pemanggil yang sedang login adalah
@@ -360,14 +331,14 @@ if (errorMessage) return <><ErrorState message={errorMessage} /><RetryButton /><
 
 ## 10. Utang teknis & batasan
 
-| Hal | Keadaan | Arah |
-|---|---|---|
-| Endpoint statistik | Belum ada → dashboard mengambil seluruh halaman `GET /reports` (30×100) | Ganti dengan endpoint agregasi |
-| Opsi kategori | Diturunkan dari scan 3 halaman pertama list | Ganti dengan endpoint kategori bila tersedia |
-| Server MinIO | Belum berdiri | Foto bukti tidak tampil; unggah gagal sampai ada (kredensial via Vault) |
-| Blocklist logout | In-memory, satu instance | Redis/database untuk clustered |
-| Verifikasi token logout | Payload JWT **belum** diverifikasi signature (hanya iss/aud/exp/events) | TODO: verifikasi JWKS untuk produksi |
-| Token ke browser | Hanya untuk unggah bukti (`report-detail-view`) | Pertimbangkan upload via server action |
+| Hal                     | Keadaan                                                                 | Arah                                                                    |
+| ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Endpoint statistik      | Belum ada → dashboard mengambil seluruh halaman `GET /reports` (30×100) | Ganti dengan endpoint agregasi                                          |
+| Opsi kategori           | Diturunkan dari scan 3 halaman pertama list                             | Ganti dengan endpoint kategori bila tersedia                            |
+| Server MinIO            | Belum berdiri                                                           | Foto bukti tidak tampil; unggah gagal sampai ada (kredensial via Vault) |
+| Blocklist logout        | In-memory, satu instance                                                | Redis/database untuk clustered                                          |
+| Verifikasi token logout | Payload JWT **belum** diverifikasi signature (hanya iss/aud/exp/events) | TODO: verifikasi JWKS untuk produksi                                    |
+| Token ke browser        | Hanya untuk unggah bukti (`report-detail-view`)                         | Pertimbangkan upload via server action                                  |
 
 ---
 
