@@ -15,8 +15,12 @@ type NavItem = {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  // Hanya tampil bila ada laporan yang menunggu pemeriksaan.
-  queueOnly?: boolean;
+  // Hanya tampil bila pegawai masuk lewat GO_ALLOWED_ROLES.
+  reportsOnly?: boolean;
+  // Hanya tampil bila pegawai lolos KARENA jabatannya (menu Verifikasi).
+  verificationOnly?: boolean;
+  // Hanya tampil bila server memberi izin `aspirations.verifier.manage`.
+  manageOnly?: boolean;
 };
 
 const navItems: NavItem[] = [
@@ -62,20 +66,48 @@ const navItems: NavItem[] = [
 type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
   // Jumlah laporan menunggu verifikasi — dipakai sebagai penanda bila ada.
   pendingCount?: number | null;
-  // Nama OPD pemilik sesi. Ringkas dari laporan milik OPD itu, karena klaim
-  // Keycloak tidak membawa nama perangkat daerah.
+  // Nama OPD pemilik sesi. null = belum tertaut OPD; undefined = /me gagal
+  // ditanya, jadi tidak diketahui.
   opdName?: string | null;
+  // Jabatan dari SIMAS. Informasi saja; null bila SIMAS belum punya datanya.
+  jabatan?: string | null;
+  // Hak melihat menu Laporan Warga — hanya bila masuk lewat GO_ALLOWED_ROLES.
+  showReports?: boolean;
+  // Hak melihat menu Verifikasi, dihitung Server Component dari hasil /me.
+  showVerification?: boolean;
+  // Izin Kelola Pemeriksa dari /me. null = tidak diketahui (menu tetap tampil).
+  canManageVerifiers?: boolean | null;
 };
 
-export function AppSidebar({ pendingCount = null, opdName = null, ...props }: AppSidebarProps) {
+export function AppSidebar({
+  pendingCount = null,
+  opdName,
+  jabatan = null,
+  showReports = false,
+  showVerification = false,
+  canManageVerifiers = null,
+  ...props
+}: AppSidebarProps) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
   const userName = session?.user?.name ?? 'Operator OPD';
   const userEmail = session?.user?.email ?? 'petugas@ponorogo.go.id';
 
-  const hasPendingQueue = pendingCount !== null && pendingCount > 0;
-  const visibleNavItems = navItems.filter((item) => !item.queueOnly || hasPendingQueue);
+  const visibleNavItems = navItems.filter(
+    (item) =>
+      (!item.reportsOnly || showReports) &&
+      (!item.verificationOnly || showVerification) &&
+      (!item.manageOnly || canManageVerifiers !== false),
+  );
+
+  const initials =
+    userName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word: string) => word[0]?.toUpperCase() ?? '')
+      .join('') || 'OP';
 
   return (
     <Sidebar {...props}>

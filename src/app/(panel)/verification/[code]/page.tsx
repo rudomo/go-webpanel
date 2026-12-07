@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
-import { canVerifyReports } from '@/lib/roles';
+import { readGoAccessContext } from '@/lib/go-access-context';
 import { fetchReportDetail } from '@/features/reports/api';
 import { ReportDetailView } from '@/features/reports/components/report-detail-view';
 import { ErrorState } from '@/components/error-state';
@@ -27,18 +27,15 @@ async function VerificationDetailContent({ params }: PageProps) {
 
   const { code } = await params;
 
-  // Sejajar: `fetchMe` gagal memulangkan null, tidak melempar, jadi tidak
-  // pernah menggagalkan pemuatan laporan.
-  const [me, detail] = await Promise.all([
-    fetchMe(token),
-    fetchReportDetail(token, code).then(
-      (result): { report: ReportDetail | null; errorMessage: string | null } => ({ report: result, errorMessage: null }),
-      (error: unknown) => ({
-        report: null,
-        errorMessage: error instanceof Error ? error.message : 'Gagal memuat detail laporan dari server.',
-      }),
-    ),
-  ]);
+  // Detail laporan tetap dimuat walau /me sesaat tidak terjangkau: hak
+  // verifikasi sudah dibawa proxy dari pemeriksaan /me yang sama.
+  const detail = await fetchReportDetail(token, code).then(
+    (result): { report: ReportDetail | null; errorMessage: string | null } => ({ report: result, errorMessage: null }),
+    (error: unknown) => ({
+      report: null,
+      errorMessage: error instanceof Error ? error.message : 'Gagal memuat detail laporan dari server.',
+    }),
+  );
   const { report, errorMessage } = detail;
 
   if (errorMessage) {
@@ -54,7 +51,10 @@ async function VerificationDetailContent({ params }: PageProps) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
   }
 
-  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={canVerifyReports(session?.user?.roles)} />;
+  // Akses halaman sudah dibatasi proxy hanya untuk reason "jabatan". Tombol
+  // tetap mengikuti izin /me; verifikator yang ditunjuk ditambahkan di dalam
+  // ReportDetailView. Peran JWT tidak lagi dipakai sebagai fallback.
+  return <ReportDetailView report={report} token={token} viewerEmail={session?.user?.email ?? null} viewerName={session?.user?.name ?? null} canVerify={goAccess.canVerify} />;
 }
 
 export default async function VerificationDetailPage(props: PageProps) {

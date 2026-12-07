@@ -138,11 +138,7 @@ src/
 ├─ lib/                    utilitas lintas fitur
 │  ├─ api.ts               klien HTTP tunggal (server: URL penuh; client: path relatif via rewrite)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, blokir back-channel logout
-<<<<<<< HEAD
-=======
-│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
 │  ├─ jabatan.ts           parse + cocokkan GO_ALLOWED_JABATAN (awalan, case-insensitive)
->>>>>>> dev
 │  └─ logout-blocklist.ts  daftar blokir session back-channel logout
 ├─ proxy.ts                gerbang auth — di Next 16 ini pengganti middleware.ts
 └─ types/
@@ -322,7 +318,6 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | Metode | Path                                                   | Deskripsi / Otorisasi                                                                                                |
 | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/v1/staff/aspirations/me`                         | Acuan peran/izin dan jabatan pemanggil — JWT pegawai, middleware `api.staff.identity` (tanpa baris `users` pun 200). |
-<<<<<<< HEAD
 | `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                      |
 | `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                |
 | `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
@@ -331,18 +326,8 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.             |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                 |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
-=======
-| `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
-| `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
-| `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve`     | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence`    | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.          |
-| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
-| `GET`  | `/api/v1/staff/registry/me`                            | Identitas pemanggil dari Registry: `nip`, `name`, `opd`, `simas` — JWT pegawai, middleware `api.staff.identity`. |
+| `GET`  | `/api/v1/staff/registry/me`                            | Identitas pemanggil dari Registry: `nip`, `name`, `opd`, `simas` — JWT pegawai, middleware `api.staff.identity`.    |
 | `GET`  | `/api/v1/staff/registry/opd/employees?q=&page=`        | Rekan satu OPD pemanggil dari direktori SIMAS (25/halaman). Dipakai memilih calon pemeriksa; panel menyaring jabatan dengan `GO_ALLOWED_JABATAN`. |
->>>>>>> dev
 
 > ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
 > Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,
