@@ -4,7 +4,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, User, Loader2, X } from "lucide-react";
 import {
   fetchOpdEmployees,
-  fetchVerifiers,
   type OpdEmployee,
   type OpdEmployeeResult,
   type Verifier,
@@ -15,19 +14,16 @@ import {
  *
  * Namanya "validator", bukan "kabid": yang dicari di sini adalah PERANNYA
  * dalam alur — orang yang memeriksa hasil penanganan — dan peran itu tidak
- * selalu dipegang Kepala Bidang di setiap OPD.
+ * selalu dipegang Kepala Bidang di setiap OPD. Label yang dibaca petugas
+ * tetap menyebut "Kabid", karena itu istilah yang dipakai di kantor.
  *
- * Label yang dibaca petugas tetap menyebut "Kabid", karena itu istilah yang
- * dipakai di kantor.
+ * ## Sumber & alur
  *
- * ## Dua langkah, dua endpoint
- *
- * 1. Daftar nama dari direktori SIMAS (`/api/opd/employees`), disaring
- *    jabatannya di server menurut `GO_ALLOWED_JABATAN`. Endpoint ini hanya
- *    memberi NIP.
- * 2. Saat dipilih, NIP diresolusikan lewat `/verifiers` untuk memperoleh
- *    `users.id` — nilai yang dituntut `POST /submit` — sekaligus memastikan
- *    orang itu memang berhak memverifikasi.
+ * 1. Daftar nama dari Registry SIMAS (`/api/opd/employees`), disaring
+ *    jabatannya di server menurut `GO_ALLOWED_JABATAN`. Ini sumber daftar.
+ * 2. Saat dipilih, NIP diresolusikan ke `users.id` (dibutuhkan `POST /submit`)
+ *    lewat endpoint resolve. Kewenangan pemeriksa pada alur ini ditentukan
+ *    oleh jabatan (GO_ALLOWED_JABATAN), bukan izin verifikasi Spatie.
  */
 type ValidatorSearchProps = {
   /** Verifikator yang sedang terpilih. Dikelola induk — jadi satu-satunya
@@ -35,9 +31,9 @@ type ValidatorSearchProps = {
    *  yang bisa tertinggal. */
   value: Verifier | null;
   onChange: (user: Verifier | null) => void;
-  /** Token petugas — dipakai untuk resolusi NIP ke `users.id`. */
-  token: string;
-  /** Kode laporan, supaya server dapat mengecualikan penangannya sendiri. */
+  /** Dipertahankan untuk kompatibilitas pemanggil; tidak dipakai lagi karena
+   *  daftar sudah disaring jabatan di server (/api/opd/employees). */
+  token?: string;
   reportCode?: string;
 };
 
@@ -62,17 +58,14 @@ function emptyReasonText(
 export function ValidatorSearch({
   value,
   onChange,
-  token,
-  reportCode,
 }: ValidatorSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<OpdEmployee[]>([]);
   const [reason, setReason] = useState<OpdEmployeeResult["reason"]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // NIP yang sedang diresolusikan ke `users.id`; sekaligus penanda baris mana
-  // yang menampilkan spinner.
-  const [resolving, setResolving] = useState<string | null>(null);
+  // NIP yang sedang diproses; dipertahankan untuk penanda baris (aria-busy).
+  const [resolving] = useState<string | null>(null);
   const [selectError, setSelectError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,9 +100,7 @@ export function ValidatorSearch({
       if (requestId !== requestRef.current) return;
       setResults([]);
       setReason(undefined);
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat daftar pegawai.",
-      );
+      setError(err instanceof Error ? err.message : "Gagal memuat daftar pegawai.");
       setOpen(true);
     } finally {
       if (requestId === requestRef.current) setLoading(false);
@@ -136,47 +127,29 @@ export function ValidatorSearch({
     }
   };
 
-  const handleSelect = async (employee: OpdEmployee) => {
+  const handleSelect = (employee: OpdEmployee) => {
     if (resolving) return;
 
     setSelectError(null);
-    setResolving(employee.nip);
-    try {
-      // NIP dicari di `/verifiers`: endpoint itulah yang mengenal `users.id`
-      // sekaligus memastikan orangnya berhak memverifikasi.
-      const res = await fetchVerifiers(token, employee.nip, reportCode);
-      // Respons `/verifiers` belum memuat NIP, jadi nama dipakai sebagai
-      // pembeda bila server mengembalikan lebih dari satu baris. Pencarian
-      // NIP hampir selalu menyisakan satu orang.
-      const wantedName = employee.name.trim().toLowerCase();
-      const match =
-        res.data.find((u) => (u.nip ?? "").trim() === employee.nip.trim()) ??
-        res.data.find(
-          (u) => u.name.trim().toLowerCase() === wantedName,
-        ) ??
-        (res.data.length === 1 ? res.data[0] : undefined);
 
-      if (!match) {
-        setSelectError(
-          `${employee.name} tampil dari data jabatan, tetapi belum ditetapkan sebagai pemeriksa di Nawasara. Hubungi admin untuk menetapkannya.`,
-        );
-        return;
-      }
+    // Daftar sudah berasal dari Registry SIMAS dan sudah disaring jabatan
+    // (GO_ALLOWED_JABATAN) di server. Itu dasar kewenangan pemeriksa pada
+    // alur ini, jadi pegawai yang dipilih langsung diterima.
+    // NIP dikirim saat submit; server yang meresolusikan NIP -> users.id.
+    const selected: Verifier = {
+      id: employee.nip,
+      name: employee.name,
+      email: null,
+      opd_name: employee.unit,
+      membership: "member",
+      nip: employee.nip,
+    };
 
-      setQuery(employee.name);
-      setResults([]);
-      setReason(undefined);
-      setOpen(false);
-      onChange(match);
-    } catch (err) {
-      setSelectError(
-        err instanceof Error
-          ? err.message
-          : "Gagal memeriksa status pemeriksa pegawai ini.",
-      );
-    } finally {
-      setResolving(null);
-    }
+    setQuery(employee.name);
+    setResults([]);
+    setReason(undefined);
+    setOpen(false);
+    onChange(selected);
   };
 
   const handleClear = () => {

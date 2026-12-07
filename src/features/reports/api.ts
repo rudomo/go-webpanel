@@ -106,7 +106,7 @@ export function startReport(token: string, code: string, body: string = START_ME
 export function submitReport(
   token: string,
   code: string,
-  payload: { verifier_id: string; body: string },
+  payload: { verifier_id?: string; verifier_nip?: string; body: string },
 ) {
   return api.post(`/reports/${encodeURIComponent(code)}/submit`, payload, {
     token,
@@ -165,8 +165,11 @@ export async function submitWithEvidence(
   code: string,
   input: { verifierId: string; note: string; file: File; caption?: string },
 ): Promise<{ photo: ReportPhoto | null }> {
+  // verifikator dipilih dari Registry SIMAS (disaring GO_ALLOWED_JABATAN)
+  // sehingga identitas yang pasti adalah NIP. Server meresolusikan NIP ->
+  // users.id; verifier_id tetap diterima server untuk kompatibilitas.
   const submit = () =>
-    submitReport(token, code, { verifier_id: input.verifierId, body: input.note.trim() });
+    submitReport(token, code, { verifier_nip: input.verifierId, body: input.note.trim() });
 
   const lastEvidence = (detail: ReportDetail | null) => {
     const photos = (detail?.photos ?? []).filter((p) => p.kind === "evidence" && p.url);
@@ -304,7 +307,7 @@ function errorCodeFrom(text: string): string | null {
 export type Verifier = {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   nip?: string | null;
 
   /** Nama OPD-nya. Null bila pegawai itu belum tertaut ke OPD mana pun. */
@@ -364,6 +367,7 @@ export async function fetchVerifiers(
   };
 }
 
+
 /**
  * Satu baris direktori SIMAS dari `GET /api/v1/staff/registry/opd/employees`.
  *
@@ -411,8 +415,8 @@ export type OpdEmployeeResult = {
  * perlu — dan tidak boleh — memegang token hanya untuk mencari nama.
  *
  * Hasilnya masih berupa NIP. Resolusi NIP → `verifier_id` dilakukan lewat
- * `fetchVerifiers()` saat pegawai dipilih, karena `POST /submit` menuntut
- * `users.id`, bukan NIP.
+ * `resolveVerifierByNip()` saat pegawai dipilih, karena `POST /submit`
+ * menuntut `users.id`, bukan NIP.
  */
 export async function fetchOpdEmployees(
   search: string,
