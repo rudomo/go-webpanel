@@ -8,9 +8,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescript
 import { LoginBackground } from '@/components/login-background';
 import { ThemeToggle } from '@/components/theme-toggle';
 import type { GoIdentity } from '@/lib/go-access';
-import type { DeniedDiagnostic } from '@/lib/go-denied-identity';
 
-export function LoginForm({ deniedIdentity, deniedDiagnostic, allowedRoles, allowedJabatan }: { deniedIdentity: GoIdentity | null; deniedDiagnostic?: DeniedDiagnostic | null; allowedRoles?: string; allowedJabatan?: string }) {
+export function LoginForm({ deniedIdentity }: { deniedIdentity: GoIdentity | null }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const error = searchParams.get('error');
@@ -61,17 +60,8 @@ export function LoginForm({ deniedIdentity, deniedDiagnostic, allowedRoles, allo
                 Masuk dengan SSO
               </Button>
 
-              <p className="text-center text-xs text-muted-foreground">Gunakan akun pegawai Pemkab Ponorogo gooooooo</p>
+              <p className="text-center text-xs text-muted-foreground">Gunakan akun pegawai Pemkab Ponorogo</p>
             </div>
-          </div>
-        </div>
-
-        {/* Info konfigurasi akses (untuk diagnosa production). */}
-        <div className="mt-4 rounded-xl border border-border/60 bg-card/60 px-4 py-3 text-xs text-muted-foreground backdrop-blur">
-          <p className="font-medium text-foreground">Konfigurasi akses (server)</p>
-          <div className="mt-1.5 space-y-1">
-            <p><span className="text-muted-foreground">GO_ALLOWED_ROLES:</span> <span className="font-mono text-foreground break-all">{allowedRoles?.trim() ? allowedRoles : '(kosong / tidak terbaca)'}</span></p>
-            <p><span className="text-muted-foreground">GO_ALLOWED_JABATAN:</span> <span className="font-mono text-foreground break-all">{allowedJabatan?.trim() ? allowedJabatan : '(kosong / tidak terbaca)'}</span></p>
           </div>
         </div>
       </div>
@@ -109,35 +99,7 @@ export function LoginForm({ deniedIdentity, deniedDiagnostic, allowedRoles, allo
             </dl>
           )}
 
-          {/* Diagnostik aman untuk admin (tanpa token/isi respons backend).
-              Ditampilkan supaya penyebab AccessDenied bisa diketahui tanpa log server. */}
-          {deniedDiagnostic && (
-            <div className="mx-auto mt-4 max-w-sm rounded-xl border border-border bg-muted/30 px-4 py-3 text-left text-xs">
-              <p className="font-medium text-foreground">Detail teknis (untuk admin)</p>
-              <dl className="mt-2 space-y-1.5 text-muted-foreground">
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="shrink-0">Reason</dt>
-                  <dd className="font-mono text-foreground text-right">{deniedDiagnostic.reason}</dd>
-                </div>
-                {deniedDiagnostic.detail && (
-                  <div className="flex items-start justify-between gap-4">
-                    <dt className="shrink-0">Detail</dt>
-                    <dd className="font-mono text-foreground text-right">{deniedDiagnostic.detail}</dd>
-                  </div>
-                )}
-                {deniedDiagnostic.message && (
-                  <div className="flex items-start justify-between gap-4">
-                    <dt className="shrink-0">Pesan</dt>
-                    <dd className="text-foreground text-right break-words">{deniedDiagnostic.message}</dd>
-                  </div>
-                )}
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="shrink-0">Waktu</dt>
-                  <dd className="font-mono text-foreground text-right">{new Date(deniedDiagnostic.at).toLocaleString('id-ID')}</dd>
-                </div>
-              </dl>
-            </div>
-          )}
+
 
           <AlertDialogFooter className="mx-0 mb-0 border-t-0 bg-transparent p-0 sm:justify-center">
             {/* Hanya aksi pengguna yang membersihkan query param. Jangan
