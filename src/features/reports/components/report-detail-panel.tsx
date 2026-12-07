@@ -158,7 +158,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
       toast.error('Mohon lengkapi formulir.');
       return;
     }
-    
+
     // Clear errors if valid
     setErrors({});
 
@@ -285,12 +285,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
 
       {/* Dialog for Submit */}
       <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
-        <DialogContent 
-          className="sm:max-w-lg rounded-2xl border-0 shadow-2xl p-0 overflow-hidden"
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onInteractOutside={(e) => e.preventDefault()}
-          onEscapeKeyDown={(e) => e.preventDefault()}
-        >
+        <DialogContent className="sm:max-w-lg rounded-2xl border-0 shadow-2xl p-0 overflow-hidden" onOpenAutoFocus={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
           <DialogHeader className="p-6 pb-2 border-b">
             <DialogTitle className="text-xl text-brand-dark">Serahkan Laporan</DialogTitle>
             <DialogDescription>Lengkapi data penanganan untuk verifikasi Kabid.</DialogDescription>
@@ -307,46 +302,39 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
                   disabled={preparingPhoto}
                   onChange={(e) => {
                     void handlePickPhoto(e.target.files?.[0] ?? null);
-                    if (e.target.files?.[0]) setErrors(prev => ({ ...prev, photo: undefined }));
+                    if (e.target.files?.[0]) setErrors((prev) => ({ ...prev, photo: undefined }));
                   }}
                 />
-                <label
-                  htmlFor="evidence-file"
-                  className="flex h-full w-full cursor-pointer items-center justify-between px-3 text-sm text-muted-foreground hover:bg-muted/50"
-                >
-                  <span className="truncate">
-                    {evidenceFile ? evidenceFile.name : 'Pilih berkas foto...'}
-                  </span>
-                  <span className="bg-muted px-3 py-1 rounded-md text-xs font-medium text-foreground">
-                    Pilih
-                  </span>
+                <label htmlFor="evidence-file" className="flex h-full w-full cursor-pointer items-center justify-between px-3 text-sm text-muted-foreground hover:bg-muted/50">
+                  <span className="truncate">{evidenceFile ? evidenceFile.name : 'Pilih berkas foto...'}</span>
+                  <span className="bg-muted px-3 py-1 rounded-md text-xs font-medium text-foreground">Pilih</span>
                 </label>
               </div>
               {errors.photo && <p className="text-xs text-destructive">{errors.photo}</p>}
             </div>
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-gray-700">Kepala Bidang (Kabid) Verifikator</Label>
-              <ValidatorSearch 
-                value={validator} 
-                token={session?.accessToken ?? ''} 
-                reportCode={report.code} 
+              <Label className="text-sm font-semibold text-gray-700">Verifikator</Label>
+              <ValidatorSearch
+                value={validator}
+                token={session?.accessToken ?? ''}
+                reportCode={report.code}
                 onChange={(v) => {
-                    setValidator(v);
-                    if (v) setErrors(prev => ({ ...prev, validator: undefined }));
-                }} 
+                  setValidator(v);
+                  if (v) setErrors((prev) => ({ ...prev, validator: undefined }));
+                }}
               />
               {errors.validator && <p className="text-xs text-destructive">{errors.validator}</p>}
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-gray-700">Catatan Penanganan</Label>
-              <Textarea 
-                placeholder="Tuliskan hasil tindak lanjut..." 
-                value={submitNote} 
+              <Textarea
+                placeholder="Tuliskan hasil tindak lanjut..."
+                value={submitNote}
                 onChange={(e) => {
-                    setSubmitNote(e.target.value);
-                    if (e.target.value.trim()) setErrors(prev => ({ ...prev, note: undefined }));
-                }} 
-                className="rounded-lg min-h-[100px]" 
+                  setSubmitNote(e.target.value);
+                  if (e.target.value.trim()) setErrors((prev) => ({ ...prev, note: undefined }));
+                }}
+                className="rounded-lg min-h-[100px]"
               />
               {errors.note && <p className="text-xs text-destructive">{errors.note}</p>}
             </div>

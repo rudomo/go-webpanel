@@ -153,22 +153,11 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">Foto bukti penanganan berhasil diunggah</p>
-                <a
-                  href={uploadedEvidence.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block truncate font-mono text-xs text-emerald-800 underline underline-offset-2 dark:text-emerald-300"
-                  title={uploadedEvidence.url}
-                >
+                <a href={uploadedEvidence.url} target="_blank" rel="noopener noreferrer" className="block truncate font-mono text-xs text-emerald-800 underline underline-offset-2 dark:text-emerald-300" title={uploadedEvidence.url}>
                   {uploadedEvidence.url}
                 </a>
               </div>
-              <button
-                type="button"
-                onClick={() => setUploadedEvidence(null)}
-                className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900"
-                aria-label="Tutup konfirmasi unggah foto bukti"
-              >
+              <button type="button" onClick={() => setUploadedEvidence(null)} className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900" aria-label="Tutup konfirmasi unggah foto bukti">
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
@@ -215,9 +204,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                   </Button>
                 )}
                 {/* Laporan salah tujuan — hanya sebelum diserahkan ke Kabid (aturan server). */}
-                {(report.status === 'dispatched' || report.status === 'in_progress') && (
-                  <RerouteDialog token={token} reportCode={report.code} currentOpdName={report.opd_name} />
-                )}
+                {(report.status === 'dispatched' || report.status === 'in_progress') && <RerouteDialog token={token} reportCode={report.code} currentOpdName={report.opd_name} />}
               </div>
             </div>
 
@@ -244,11 +231,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                 <Calendar className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-xs text-muted-foreground font-medium">Batas Waktu (SLA)</p>
-                  <p className="font-semibold text-foreground mt-0.5">
-                    {report.sla?.due_at
-                      ? formatDate(report.sla.due_at)
-                      : 'Tidak ada batas'}
-                  </p>
+                  <p className="font-semibold text-foreground mt-0.5">{report.sla?.due_at ? formatDate(report.sla.due_at) : 'Tidak ada batas'}</p>
                 </div>
               </div>
             </div>
@@ -289,9 +272,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
             </div>
           )}
           {/* Server menolak catatan pada laporan yang sudah ditutup. */}
-          {report.status !== 'resolved' && report.status !== 'rejected' && (
-            <InternalNoteForm token={token} reportCode={report.code} />
-          )}
+          {report.status !== 'resolved' && report.status !== 'rejected' && <InternalNoteForm token={token} reportCode={report.code} />}
           {hasTimeline && report.location && <ReportMap latitude={report.location.latitude} longitude={report.location.longitude} address={report.location.address} />}
         </div>
       </div>
@@ -327,7 +308,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
               <Input id="modal-photo" type="file" accept="image/*" disabled={preparingPhoto} onChange={(e) => void handlePickPhoto(e.target.files?.[0] ?? null)} className="rounded-xl cursor-pointer" />
               {preparingPhoto && <p className="text-xs text-muted-foreground">Menyiapkan foto…</p>}
               {evidenceFile && !preparingPhoto && (
-                <p className="text-xs text-muted-foreground">Siap diunggah: {evidenceFile.name} ({mb(evidenceFile.size)})</p>
+                <p className="text-xs text-muted-foreground">
+                  Siap diunggah: {evidenceFile.name} ({mb(evidenceFile.size)})
+                </p>
               )}
             </div>
             {uploadedEvidence?.url && (
@@ -337,19 +320,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                   Foto bukti berhasil diunggah
                 </p>
                 <a href={uploadedEvidence.url} target="_blank" rel="noopener noreferrer" className="block">
-                  <img
-                    src={uploadedEvidence.url}
-                    alt="Foto bukti penanganan yang baru diunggah"
-                    className="h-32 w-full rounded-lg border bg-background object-cover"
-                  />
+                  <img src={uploadedEvidence.url} alt="Foto bukti penanganan yang baru diunggah" className="h-32 w-full rounded-lg border bg-background object-cover" />
                 </a>
-                <a
-                  href={uploadedEvidence.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block truncate font-mono text-[11px] text-emerald-800 underline underline-offset-2 dark:text-emerald-300"
-                  title={uploadedEvidence.url}
-                >
+                <a href={uploadedEvidence.url} target="_blank" rel="noopener noreferrer" className="block truncate font-mono text-[11px] text-emerald-800 underline underline-offset-2 dark:text-emerald-300" title={uploadedEvidence.url}>
                   {uploadedEvidence.url}
                 </a>
               </div>
@@ -362,7 +335,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
               <Input id="modal-caption" maxLength={500} placeholder="Contoh: Perbaikan jalan berlubang selesai..." value={evidenceCaption} onChange={(e) => setEvidenceCaption(e.target.value)} className="rounded-xl" />
             </div>
             <div className="space-y-2">
-              <Label>Kepala Bidang (Kabid) Verifikator</Label>
+              <Label>Verifikator</Label>
               <ValidatorSearch value={validator} token={token} reportCode={report.code} onChange={setValidator} />
             </div>
             <div className="space-y-2">

@@ -278,9 +278,16 @@ hitung ini tidak boleh menjatuhkan layout (penanda adalah pelengkap).
 - **`/api/auth/backchannel-logout`** — bagian 4.
 - ~~`/api/keycloak-users`~~ — **dihapus 6 September 2026.** Digantikan
   `GET /staff/aspirations/verifiers`, yang memakai token petugas dan disaring
-  server menurut OPD-nya. Token statis `KABID_API_TOKEN` ikut dibuang
-  `/api/v1/keycloak/users`, paging paralel batch-10, cache in-memory 5 menit,
-  filter nama/NIP/email; minimal 2 karakter input.
+  server menurut OPD-nya. Token statis `KABID_API_TOKEN` ikut dibuang.
+- **`/api/opd/employees`** — calon pemeriksa laporan. Token diambil dari sesi
+  server, lalu `GET /api/v1/staff/registry/opd/employees` dipanggil atas nama
+  petugas. `GO_ALLOWED_JABATAN` disaring di sini dengan pencocokan **awalan**
+  (jabatan SIMAS panjang), halaman berikutnya ikut dipindai bila hasil
+  tersaring kosong, dan diri sendiri dibuang. Hasilnya masih NIP;
+  `POST /submit` menuntut `users.id`, jadi NIP diresolusikan lewat
+  `/staff/aspirations/verifiers` saat pegawai dipilih.
+- **`/api/reports/{code}` dan `/api/reports/{code}/evidence`** — detail dan
+  unggah bukti, token tetap di server.
 
 ---
 

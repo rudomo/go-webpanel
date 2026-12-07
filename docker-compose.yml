@@ -29,6 +29,11 @@ services:
       # Peran pemeriksa — runtime, bukan build. Prefix NEXT_PUBLIC_ akan
       # membuatnya ter-inline ke image dan tidak bisa diubah di server.
       KABID_ROLES: ${KABID_ROLES:-kabid}
+      # Gerbang akses GO Dashboard dan penyaring calon pemeriksa. Keduanya
+      # dibaca SAAT RUNTIME; tanpa GO_ALLOWED_JABATAN daftar calon pemeriksa
+      # kosong dan panel menampilkan pesan konfigurasi.
+      GO_ALLOWED_ROLES: ${GO_ALLOWED_ROLES:-}
+      GO_ALLOWED_JABATAN: ${GO_ALLOWED_JABATAN:-}
       # Percaya host dari header proxy — wajib saat diakses via domain
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
     healthcheck:
