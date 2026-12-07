@@ -363,3 +363,92 @@ export async function fetchVerifiers(
     reason: res.meta?.reason as VerifierResult["reason"],
   };
 }
+
+/**
+ * Satu baris direktori SIMAS dari `GET /api/v1/staff/registry/opd/employees`.
+ *
+ * Bentuknya sengaja dibaca longgar: server boleh menambah kolom atau
+ * mengirim null. Field `nip` adalah kuncinya — bukan `id`, karena endpoint
+ * ini tidak mengirim ID.
+ */
+export type OpdEmployee = {
+  nip: string;
+  name: string;
+  jabatan: string | null;
+  jenis_jabatan: string | null;
+  is_struktural: boolean;
+  unit: string | null;
+  synced_at: string | null;
+};
+
+export type OpdEmployeeResult = {
+  data: OpdEmployee[];
+
+  /**
+   * Alasan daftar kosong:
+   * - `not_linked_to_opd` — akun belum tertaut ke OPD mana pun;
+   * - `jabatan_not_configured` — `GO_ALLOWED_JABATAN` belum diisi di server;
+   * - `no_match` — tidak ada pegawai yang jabatannya cocok / kata kuncinya.
+   */
+  reason?:
+    | "not_linked_to_opd"
+    | "jabatan_not_configured"
+    | "no_match";
+
+  meta?: {
+    opd?: string | null;
+    current_page?: number;
+    last_page?: number;
+    total?: number;
+  };
+};
+
+/**
+ * Calon pemeriksa dari direktori SIMAS, sudah disaring jabatannya di server.
+ *
+ * ⚠️ **Tanpa token.** Route handler panel yang mengambil token dari cookie
+ * sesi, lalu memanggil Registry atas nama petugas. Komponen client tidak
+ * perlu — dan tidak boleh — memegang token hanya untuk mencari nama.
+ *
+ * Hasilnya masih berupa NIP. Resolusi NIP → `verifier_id` dilakukan lewat
+ * `fetchVerifiers()` saat pegawai dipilih, karena `POST /submit` menuntut
+ * `users.id`, bukan NIP.
+ */
+export async function fetchOpdEmployees(
+  search: string,
+  page = 1,
+): Promise<OpdEmployeeResult> {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("q", search.trim());
+  if (page > 1) params.set("page", String(page));
+
+  const query = params.toString();
+  const res = await fetch(`/api/opd/employees${query ? `?${query}` : ""}`, {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    let message = `Gagal memuat daftar pegawai (${res.status}).`;
+    try {
+      const body = (await res.json()) as { message?: unknown };
+      if (typeof body.message === "string" && body.message.trim()) {
+        message = body.message.trim();
+      }
+    } catch {
+      // Pesan bawaan sudah cukup.
+    }
+    throw new Error(message);
+  }
+
+  const body = (await res.json()) as {
+    data?: OpdEmployee[];
+    meta?: OpdEmployeeResult["meta"] & { reason?: OpdEmployeeResult["reason"] };
+  };
+
+  return {
+    data: body.data ?? [],
+    reason: body.meta?.reason,
+    meta: body.meta,
+  };
+}

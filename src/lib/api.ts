@@ -4,7 +4,11 @@ const isServer = typeof window === "undefined";
 const BASE_URL = isServer
   ? (process.env.API_BASE_URL ?? "http://localhost:8000")
   : "";
-const PREFIX = '/api/v1/staff/aspirations';
+// Dua kelompok endpoint staf: aspirasi (laporan) dan registry (direktori
+// pegawai/OPD). Keduanya memakai token pegawai yang sama, tetapi prefix-nya
+// berbeda — lihat `registryApi` di bawah.
+const ASPIRATIONS_PREFIX = '/api/v1/staff/aspirations';
+const REGISTRY_PREFIX = '/api/v1/staff/registry';
 const TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
@@ -28,7 +32,7 @@ type FetchOptions = {
   cache?: RequestCache;
 };
 
-async function request<T>(path: string, { method = 'GET', body, token, signal, cache }: FetchOptions = {}): Promise<T> {
+async function request<T>(prefix: string, path: string, { method = 'GET', body, token, signal, cache }: FetchOptions = {}): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -47,7 +51,7 @@ async function request<T>(path: string, { method = 'GET', body, token, signal, c
   const externalSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
 
   try {
-    const res = await fetch(`${BASE_URL}${PREFIX}${path}`, {
+    const res = await fetch(`${BASE_URL}${prefix}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -84,16 +88,25 @@ async function request<T>(path: string, { method = 'GET', body, token, signal, c
   }
 }
 
-export const api = {
-  get<T>(path: string, opts?: Omit<FetchOptions, 'method' | 'body'>) {
-    return request<T>(path, { ...opts, method: 'GET' });
-  },
+function createClient(prefix: string) {
+  return {
+    get<T>(path: string, opts?: Omit<FetchOptions, 'method' | 'body'>) {
+      return request<T>(prefix, path, { ...opts, method: 'GET' });
+    },
 
-  post<T>(path: string, body?: unknown, opts?: Omit<FetchOptions, 'method'>) {
-    return request<T>(path, { ...opts, method: 'POST', body });
-  },
+    post<T>(path: string, body?: unknown, opts?: Omit<FetchOptions, 'method'>) {
+      return request<T>(prefix, path, { ...opts, method: 'POST', body });
+    },
 
-  delete<T>(path: string, opts?: Omit<FetchOptions, 'method' | 'body'>) {
-    return request<T>(path, { ...opts, method: 'DELETE' });
-  },
-};
+    delete<T>(path: string, opts?: Omit<FetchOptions, 'method' | 'body'>) {
+      return request<T>(prefix, path, { ...opts, method: 'DELETE' });
+    },
+  };
+}
+
+// Laporan & verifikasi (paket `nawasara/aspirations`).
+export const api = createClient(ASPIRATIONS_PREFIX);
+
+// Direktori pegawai/OPD (paket `nawasara/registry`). Dipakai server-side,
+// mis. untuk mencari rekan satu OPD berdasarkan jabatan.
+export const registryApi = createClient(REGISTRY_PREFIX);

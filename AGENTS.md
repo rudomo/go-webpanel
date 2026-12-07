@@ -129,7 +129,7 @@ src/
 ├─ app/                    rute (App Router)
 │  ├─ (auth)/              halaman masuk (/login)
 │  ├─ (panel)/             setelah masuk: / → redirect /dashboard, /reports (detail sebaris), /verification, /dashboard
-│  └─ api/                 route handler: auth/[...nextauth], auth/backchannel-logout, keycloak-users
+│  └─ api/                 route handler: auth/[...nextauth], auth/backchannel-logout, reports, opd/employees, photos
 ├─ components/             komponen milik aplikasi
 │  └─ ui/                  shadcn — jangan taruh komponen sendiri di sini
 ├─ features/               satu folder per urusan
@@ -138,6 +138,11 @@ src/
 ├─ lib/                    utilitas lintas fitur
 │  ├─ api.ts               klien HTTP tunggal (server: URL penuh; client: path relatif via rewrite)
 │  ├─ auth.ts              NextAuth + Keycloak, refresh token, blokir back-channel logout
+<<<<<<< HEAD
+=======
+│  ├─ roles.ts             canVerifyReports() — gerbang peran Kabid
+│  ├─ jabatan.ts           parse + cocokkan GO_ALLOWED_JABATAN (awalan, case-insensitive)
+>>>>>>> dev
 │  └─ logout-blocklist.ts  daftar blokir session back-channel logout
 ├─ proxy.ts                gerbang auth — di Next 16 ini pengganti middleware.ts
 └─ types/
@@ -317,6 +322,7 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | Metode | Path                                                   | Deskripsi / Otorisasi                                                                                                |
 | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/api/v1/staff/aspirations/me`                         | Acuan peran/izin dan jabatan pemanggil — JWT pegawai, middleware `api.staff.identity` (tanpa baris `users` pun 200). |
+<<<<<<< HEAD
 | `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                      |
 | `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                |
 | `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
@@ -325,6 +331,18 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.             |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                 |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
+=======
+| `GET`  | `/api/v1/staff/aspirations/reports`                    | Daftar laporan OPD — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
+| `GET`  | `/api/v1/staff/aspirations/reports/verification-queue` | Antrean verifikasi Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
+| `GET`  | `/api/v1/staff/aspirations/reports/{code}`             | Detail laporan + linimasa + foto — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/approve`     | Kabid menyetujui laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.         |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/evidence`    | Unggah foto bukti tanggapan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/reject`      | Kabid mengembalikan laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.      |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.          |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.        |
+| `GET`  | `/api/v1/staff/registry/me`                            | Identitas pemanggil dari Registry: `nip`, `name`, `opd`, `simas` — JWT pegawai, middleware `api.staff.identity`. |
+| `GET`  | `/api/v1/staff/registry/opd/employees?q=&page=`        | Rekan satu OPD pemanggil dari direktori SIMAS (25/halaman). Dipakai memilih calon pemeriksa; panel menyaring jabatan dengan `GO_ALLOWED_JABATAN`. |
+>>>>>>> dev
 
 > ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
 > Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,
@@ -349,8 +367,14 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 > bila server menyediakannya.
 >
 > ℹ️ Trail akun di server tidak terkait dengan `id` di mobil/panel. Pencarian
-> pegawai untuk pemilihan Kabid memakai route handler `/api/keycloak-users`
-> dengan token `KABID_API_TOKEN` yang dipegang server — jangan pindahkan ke client.
+> calon pemeriksa kini memakai `GET /api/v1/staff/registry/opd/employees` lewat
+> route handler internal `/api/opd/employees` (token diambil dari sesi server,
+> `GO_ALLOWED_JABATAN` menyaring jabatan dengan pencocokan awalan). Karena
+> Registry hanya memberi NIP, saat pegawai dipilih NIP diresolusikan lewat
+> `GET /api/v1/staff/aspirations/verifiers` untuk memperoleh `users.id` yang
+> dituntut `/submit` sekaligus memastikan orangnya berhak memverifikasi.
+> `KABID_API_TOKEN` dan route `/api/keycloak-users` sudah tidak dipakai — jangan
+> dihidupkan kembali.
 
 ---
 
