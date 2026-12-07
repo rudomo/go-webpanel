@@ -18,10 +18,18 @@ export default async function LoginPage() {
   const deniedDiagnostic = decodeDeniedDiagnostic(
     cookieStore.get(DENIED_DIAGNOSTIC_COOKIE)?.value,
   );
+  // Untuk diagnosa konfigurasi akses di production (nilai non-rahasia).
+  const allowedRoles = process.env.GO_ALLOWED_ROLES ?? "";
+  const allowedJabatan = process.env.GO_ALLOWED_JABATAN ?? "";
 
   return (
     <Suspense>
-      <LoginForm deniedIdentity={deniedIdentity} deniedDiagnostic={deniedDiagnostic} />
+      <LoginForm
+        deniedIdentity={deniedIdentity}
+        deniedDiagnostic={deniedDiagnostic}
+        allowedRoles={allowedRoles}
+        allowedJabatan={allowedJabatan}
+      />
     </Suspense>
   );
 }

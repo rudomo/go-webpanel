@@ -10,7 +10,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import type { GoIdentity } from '@/lib/go-access';
 import type { DeniedDiagnostic } from '@/lib/go-denied-identity';
 
-export function LoginForm({ deniedIdentity, deniedDiagnostic }: { deniedIdentity: GoIdentity | null; deniedDiagnostic?: DeniedDiagnostic | null }) {
+export function LoginForm({ deniedIdentity, deniedDiagnostic, allowedRoles, allowedJabatan }: { deniedIdentity: GoIdentity | null; deniedDiagnostic?: DeniedDiagnostic | null; allowedRoles?: string; allowedJabatan?: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const error = searchParams.get('error');
@@ -63,6 +63,15 @@ export function LoginForm({ deniedIdentity, deniedDiagnostic }: { deniedIdentity
 
               <p className="text-center text-xs text-muted-foreground">Gunakan akun pegawai Pemkab Ponorogo gooooooo</p>
             </div>
+          </div>
+        </div>
+
+        {/* Info konfigurasi akses (untuk diagnosa production). */}
+        <div className="mt-4 rounded-xl border border-border/60 bg-card/60 px-4 py-3 text-xs text-muted-foreground backdrop-blur">
+          <p className="font-medium text-foreground">Konfigurasi akses (server)</p>
+          <div className="mt-1.5 space-y-1">
+            <p><span className="text-muted-foreground">GO_ALLOWED_ROLES:</span> <span className="font-mono text-foreground break-all">{allowedRoles?.trim() ? allowedRoles : '(kosong / tidak terbaca)'}</span></p>
+            <p><span className="text-muted-foreground">GO_ALLOWED_JABATAN:</span> <span className="font-mono text-foreground break-all">{allowedJabatan?.trim() ? allowedJabatan : '(kosong / tidak terbaca)'}</span></p>
           </div>
         </div>
       </div>
