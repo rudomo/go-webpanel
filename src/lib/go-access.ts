@@ -34,6 +34,11 @@ export type GoAccessResult = {
   // Izin verifikasi menurut server (`aspirations.report.verify`). Panel
   // memakai ini untuk mengaktifkan tombol Setujui/Kembalikan.
   canVerify: boolean;
+  // Kode diagnostik aman untuk ditampilkan di layar login saat akses ditolak.
+  // Tidak berisi token, isi respons backend, atau rahasia.
+  detail?: "allowlist_empty" | "no_matching_role_or_jabatan" | "me_request_failed" | "missing_access_token";
+  // Pesan teknis singkat (tanpa token/rahasia) untuk membantu diagnosa di layar login.
+  message?: string;
 };
 
 // Daftar di .env.local ditulis sebagai teks dipisah koma, lalu diurai menjadi
@@ -107,12 +112,18 @@ export function evaluateGoAccess(
     };
   }
 
+  const jabatan = asText(account?.simas?.jabatan) || "-";
+  const roleList = roles
+    .filter((r): r is string => typeof r === "string" && r.trim().length > 0)
+    .join(", ") || "-";
   return {
     allowed: false,
     reason: "denied",
     identity,
     byRole: false,
     canVerify,
+    detail: "no_matching_role_or_jabatan",
+    message: `jabatan=${jabatan}; roles=${roleList}`,
   };
 }
 
@@ -130,6 +141,7 @@ export async function checkGoAccess(token: string): Promise<GoAccessResult> {
       identity: null,
       byRole: false,
       canVerify: false,
+      detail: "allowlist_empty",
     };
   }
 
@@ -142,16 +154,16 @@ export async function checkGoAccess(token: string): Promise<GoAccessResult> {
     return evaluateGoAccess(me?.data, allowedRoles, allowedJabatan);
   } catch (error) {
     // Jangan mencatat token atau isi respons backend, cukup alasan teknisnya.
-    console.error(
-      "Gagal memeriksa akses GO Dashboard:",
-      error instanceof Error ? error.message : error,
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Gagal memeriksa akses GO Dashboard:", message);
     return {
       allowed: false,
       reason: "error",
       identity: null,
       byRole: false,
       canVerify: false,
+      detail: "me_request_failed",
+      message,
     };
   }
 }

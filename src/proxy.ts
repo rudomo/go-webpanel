@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { checkGoAccess, type GoIdentity } from "@/lib/go-access";
+import { checkGoAccess, type GoAccessResult, type GoIdentity } from "@/lib/go-access";
 import {
+  DENIED_DIAGNOSTIC_COOKIE,
   DENIED_IDENTITY_COOKIE,
   DENIED_IDENTITY_COOKIE_OPTIONS,
+  encodeDeniedDiagnostic,
   encodeDeniedIdentity,
 } from "@/lib/go-denied-identity";
 
-function revokeAccess(nextUrl: URL, identity: GoIdentity | null) {
+function revokeAccess(nextUrl: URL, identity: GoIdentity | null, access?: GoAccessResult) {
   const response = NextResponse.redirect(
     new URL("/api/auth/revoke-access", nextUrl),
   );
@@ -21,6 +23,13 @@ function revokeAccess(nextUrl: URL, identity: GoIdentity | null) {
     );
   } else {
     response.cookies.delete(DENIED_IDENTITY_COOKIE);
+  }
+  if (access) {
+    response.cookies.set(
+      DENIED_DIAGNOSTIC_COOKIE,
+      encodeDeniedDiagnostic({ reason: access.reason, detail: access.detail, message: access.message, at: new Date().toISOString() }),
+      DENIED_IDENTITY_COOKIE_OPTIONS,
+    );
   }
   return response;
 }
@@ -53,14 +62,14 @@ export default auth(async (req) => {
   if (isLoggedIn && !isOnLogin && !hasTokenError) {
     const token = req.auth?.accessToken;
     if (!token) {
-      return revokeAccess(nextUrl, null);
+      return revokeAccess(nextUrl, null, { allowed: false, reason: "error", identity: null, byRole: false, canVerify: false, detail: "missing_access_token", message: "Access token sesi tidak tersedia." });
     }
 
     const result = await checkGoAccess(token);
     if (!result.allowed) {
       // Route handler menghapus cookie NextAuth lalu kembali ke /login dengan
       // error=AccessDenied. Sesi Keycloak sengaja tidak diakhiri.
-      return revokeAccess(nextUrl, result.identity);
+      return revokeAccess(nextUrl, result.identity, result);
     }
 
     // Laporan Warga adalah ruang kerja OPD. Pegawai yang hanya lolos lewat

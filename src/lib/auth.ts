@@ -4,8 +4,10 @@ import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
 import { checkGoAccess } from "@/lib/go-access";
 import {
+  DENIED_DIAGNOSTIC_COOKIE,
   DENIED_IDENTITY_COOKIE,
   DENIED_IDENTITY_COOKIE_OPTIONS,
+  encodeDeniedDiagnostic,
   encodeDeniedIdentity,
 } from "@/lib/go-denied-identity";
 
@@ -103,6 +105,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!account?.access_token) {
         console.error("Login SSO ditolak: access token tidak tersedia.");
         cookieStore.delete(DENIED_IDENTITY_COOKIE);
+        cookieStore.set(
+          DENIED_DIAGNOSTIC_COOKIE,
+          encodeDeniedDiagnostic({ reason: "error", detail: "missing_access_token", message: "Access token SSO tidak tersedia.", at: new Date().toISOString() }),
+          DENIED_IDENTITY_COOKIE_OPTIONS,
+        );
         return false;
       }
 
@@ -120,10 +127,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         } else {
           cookieStore.delete(DENIED_IDENTITY_COOKIE);
         }
+        cookieStore.set(
+          DENIED_DIAGNOSTIC_COOKIE,
+          encodeDeniedDiagnostic({ reason: result.reason, detail: result.detail, message: result.message, at: new Date().toISOString() }),
+          DENIED_IDENTITY_COOKIE_OPTIONS,
+        );
         return false;
       }
 
       cookieStore.delete(DENIED_IDENTITY_COOKIE);
+      cookieStore.delete(DENIED_DIAGNOSTIC_COOKIE);
       return true;
     },
     async jwt({ token, account }) {
