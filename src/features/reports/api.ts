@@ -103,14 +103,65 @@ export function startReport(token: string, code: string, body: string = START_ME
  * Kabid tidak membaca apa yang dikerjakan, dan warga melihat nama status
  * mentah di linimasanya.
  */
-export function submitReport(
+export async function submitReport(
   token: string,
   code: string,
-  payload: { verifier_id?: string; verifier_nip?: string; body: string },
+  payload: { verifier_nip: string; body: string },
 ) {
-  return api.post(`/reports/${encodeURIComponent(code)}/submit`, payload, {
-    token,
-  });
+  // Verifikator dipilih dari Registry SIMAS (disaring jabatan). Kirim NIP.
+  // Backend acuan (nawasara-dev) menerima `verifier_nip` dan meresolusikan
+  // NIP -> user. Backend aktif yang lebih lama bisa memakai nama field lain
+  // (`verifier` / `verifier_id`) atau mewajibkan ID user — jadi kirim alias
+  // aman dan coba resolusi ID user lewat daftar /verifiers (bukan endpoint
+  // /verifiers/resolve) hanya bila server menolak karena field verifikator.
+  const nip = payload.verifier_nip.trim();
+  if (!nip) {
+    throw new Error("Verifikator belum dipilih.");
+  }
+
+  const body = payload.body;
+
+  const post = (extra: Record<string, string | number>) =>
+    api.post(
+      `/reports/${encodeURIComponent(code)}/submit`,
+      { verifier_nip: nip, verifier: nip, nip, ...extra, body },
+      { token },
+    );
+
+  try {
+    return await post({});
+  } catch (error) {
+    const message = error instanceof Error ? error.message.toLowerCase() : "";
+    const verifierRequired =
+      message.includes("verifier") && (message.includes("required") || message.includes("wajib"));
+
+    if (!verifierRequired) throw error;
+
+    // Fallback untuk backend lama yang mewajibkan verifier_id (users.id):
+    // cari user di daftar verifiers berdasarkan NIP/nama lalu kirim ID-nya.
+    // Ini bukan endpoint /verifiers/resolve.
+    const resolvedId = await lookupVerifierId(token, nip, code);
+    if (!resolvedId) throw error;
+
+    return await post({ verifier_id: resolvedId });
+  }
+}
+
+async function lookupVerifierId(token: string, nip: string, reportCode: string): Promise<string | number | null> {
+  try {
+    const params = new URLSearchParams();
+    params.set("search", nip);
+    params.set("report", reportCode);
+    const res = await api.get<{ data?: Array<{ id?: string | number; nip?: string | null; username?: string | null }> }>(
+      `/verifiers?${params.toString()}`,
+      { token },
+    );
+    const rows = res.data ?? [];
+    const match = rows.find((r) => String(r.nip ?? "") === nip || String(r.username ?? "") === nip) ?? rows[0];
+    return match?.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -163,13 +214,15 @@ type ReportPhoto = NonNullable<ReportDetail["photos"]>[number];
 export async function submitWithEvidence(
   token: string,
   code: string,
-  input: { verifierId: string; note: string; file: File; caption?: string },
+  input: { verifierNip: string; note: string; file: File; caption?: string },
 ): Promise<{ photo: ReportPhoto | null }> {
-  // verifikator dipilih dari Registry SIMAS (disaring GO_ALLOWED_JABATAN)
-  // sehingga identitas yang pasti adalah NIP. Server meresolusikan NIP ->
-  // users.id; verifier_id tetap diterima server untuk kompatibilitas.
+  // Verifikator dipilih dari Registry SIMAS (disaring GO_ALLOWED_JABATAN).
+  // Kirim NIP; backend meresolusikan NIP -> pemeriksa.
   const submit = () =>
-    submitReport(token, code, { verifier_nip: input.verifierId, body: input.note.trim() });
+    submitReport(token, code, {
+      verifier_nip: input.verifierNip,
+      body: input.note.trim(),
+    });
 
   const lastEvidence = (detail: ReportDetail | null) => {
     const photos = (detail?.photos ?? []).filter((p) => p.kind === "evidence" && p.url);
@@ -366,6 +419,8 @@ export async function fetchVerifiers(
     reason: res.meta?.reason as VerifierResult["reason"],
   };
 }
+
+
 
 
 /**

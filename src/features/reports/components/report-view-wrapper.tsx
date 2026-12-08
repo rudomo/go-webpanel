@@ -55,7 +55,7 @@ export function ReportViewWrapper({ reports, meta }: { reports: ReportListItem[]
           {/* Key mengikuti kode laporan supaya animasi enter diputar ulang setiap
               kali baris lain dipilih, bukan hanya sekali saat komponen mount. */}
           <div key={activeReport.code} className="h-full animate-in fade-in-0 slide-in-from-right-8 duration-300 ease-out motion-reduce:animate-none">
-            <ReportDetailPanel reportCode={activeReport.code} />
+            <ReportDetailPanel reportCode={activeReport.code} onClose={() => setActiveReport(null)} />
           </div>
         </div>
       )}

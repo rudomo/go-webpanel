@@ -111,7 +111,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
         // meneruskan laporan petugas lain) — lihat submitWithEvidence().
         try {
           const { photo } = await submitWithEvidence(token, report.code, {
-            verifierId: validator.id,
+            verifierNip: validator.nip ?? validator.id,
             note: submitNote,
             file: evidenceFile,
             caption: evidenceCaption,
@@ -122,8 +122,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
           throw error;
         }
       } else {
+        // Kirim NIP; backend meresolusikan NIP -> pemeriksa.
         await submitReport(token, report.code, {
-          verifier_id: validator.id,
+          verifier_nip: validator.nip ?? validator.id,
           body: submitNote.trim(),
         });
       }
@@ -336,7 +337,13 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
             </div>
             <div className="space-y-2">
               <Label>Verifikator</Label>
-              <ValidatorSearch value={validator} token={token} reportCode={report.code} onChange={setValidator} />
+              <ValidatorSearch
+                key={submitDialogOpen ? `open-${report.code}` : 'closed'}
+                value={validator}
+                token={token}
+                reportCode={report.code}
+                onChange={setValidator}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="modal-note">Catatan Penanganan / Tanggapan</Label>

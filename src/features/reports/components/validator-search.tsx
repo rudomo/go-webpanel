@@ -64,7 +64,7 @@ export function ValidatorSearch({
   const [reason, setReason] = useState<OpdEmployeeResult["reason"]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // NIP yang sedang diproses; dipertahankan untuk penanda baris (aria-busy).
+  // Dipertahankan untuk penanda baris (aria-busy) bila nanti dibutuhkan.
   const [resolving] = useState<string | null>(null);
   const [selectError, setSelectError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -132,10 +132,9 @@ export function ValidatorSearch({
 
     setSelectError(null);
 
-    // Daftar sudah berasal dari Registry SIMAS dan sudah disaring jabatan
-    // (GO_ALLOWED_JABATAN) di server. Itu dasar kewenangan pemeriksa pada
-    // alur ini, jadi pegawai yang dipilih langsung diterima.
-    // NIP dikirim saat submit; server yang meresolusikan NIP -> users.id.
+    // Semua hasil pencarian (Registry SIMAS, disaring GO_ALLOWED_JABATAN di
+    // server) dianggap berhak dipilih. Tidak ada resolve ke endpoint verifiers.
+    // NIP dikirim saat submit; backend yang meresolusikan NIP -> pemeriksa.
     const selected: Verifier = {
       id: employee.nip,
       name: employee.name,

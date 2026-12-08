@@ -21,7 +21,7 @@ import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
+export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string; onClose?: () => void }) {
   const { data: session, update } = useSession();
   const router = useRouter();
   const [report, setReport] = useState<ReportDetail | null>(null);
@@ -81,8 +81,10 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
     try {
       await startReport(session.accessToken, reportCode);
       toast.success('Penanganan laporan dimulai');
+      // Tutup panel dulu agar daftar kembali penuh; lalu segarkan daftar supaya
+      // laporan yang sudah "Sedang Ditangani" hilang dari tab "Laporan Masuk".
+      onClose?.();
       router.refresh();
-      await loadReport(session.accessToken);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal memulai penanganan');
       setLoading(false);
@@ -168,7 +170,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
       // Unggah bukti + serahkan, termasuk jalur cadangan untuk akun yang belum
       // punya tanggapan di laporan ini — lihat submitWithEvidence().
       const { photo } = await submitWithEvidence(session.accessToken, report.code, {
-        verifierId: validator!.id,
+        verifierNip: validator!.nip ?? validator!.id,
         note: submitNote,
         file: evidenceFile!,
         caption: evidenceCaption,
@@ -315,6 +317,7 @@ export function ReportDetailPanel({ reportCode }: { reportCode: string }) {
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-gray-700">Verifikator</Label>
               <ValidatorSearch
+                key={submitDialogOpen ? `open-${report.code}` : 'closed'}
                 value={validator}
                 token={session?.accessToken ?? ''}
                 reportCode={report.code}

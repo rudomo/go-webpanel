@@ -77,7 +77,15 @@ async function request<T>(prefix: string, path: string, { method = 'GET', body, 
       return undefined as T;
     }
 
-    return (await res.json()) as T;
+    // Sebagian endpoint sukses mengembalikan body kosong / bukan JSON.
+    // Jangan jadikan itu galat palsu — yang penting statusnya sudah OK.
+    const text = await res.text();
+    if (!text.trim()) return undefined as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      return undefined as T;
+    }
   } catch (error) {
     if (error instanceof Error && (error.name === 'AbortError' || error.message.includes('aborted'))) {
       throw new Error('Waktu permintaan habis (timeout). Server backend lambat merespons.');
