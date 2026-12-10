@@ -86,27 +86,14 @@ export async function POST(
     // barisnya ada di sini — tanpa ini, panel hanya bisa melaporkan 500.
     console.error(`[evidence] ${upstream.status} dari server:`, text.slice(0, 2000));
 
-    // Backend lama menempelkan foto bukti ke tanggapan TERAKHIR petugas dan
-    // menerima `Response` bertipe non-nullable. Laporan contoh — atau laporan
-    // yang belum pernah disentuh petugas ini — tidak punya tanggapan itu,
-    // sehingga `null` dilempar sebagai TypeError dan jatuh sebagai 500 polos
-    // (`{"message":"Server Error"}`). Panel menandainya terpisah supaya bisa
-    // mencoba jalur "serahkan dulu, lalu unggah" alih-alih menyerah.
-    //
-    // ⚠️ Sejak nawasara/aspirations v0.9.13 (5 Nov 2026) server tidak lagi
-    // melempar 500 untuk kasus ini, melainkan 422 `response_required`. Panel
-    // hanya mengenali 500, sehingga jalur cadangannya mati: petugas yang
-    // menangani laporan yang DIMULAI ORANG LAIN (mis. admin OPD) tidak bisa
-    // mengunggah bukti, dan laporannya tidak bisa diserahkan. Keduanya kini
-    // dikenali sebagai kasus yang sama.
-    const anchorMissing =
-      (upstream.status === 500 && /"message"\s*:\s*"Server Error"/.test(text)) ||
-      (upstream.status === 422 && errorCode(text) === "response_required");
-
+    // Kode galat server diteruskan apa adanya (mis. `evidence_closed` bila
+    // laporan sudah tidak sedang ditangani). Jalur khusus untuk foto dari akun
+    // yang belum punya tanggapan sudah dihapus: sejak nawasara/aspirations
+    // v0.9.22 (BUG-010) server menerima foto itu.
     return NextResponse.json(
       {
         error: {
-          code: anchorMissing ? "evidence_anchor_missing" : "upload_rejected",
+          code: errorCode(text) ?? "upload_rejected",
           message: messageFrom(text) ?? `Unggah ditolak server (${upstream.status}).`,
         },
       },

@@ -106,9 +106,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
     try {
       setLoading(true);
       if (evidenceFile) {
-        // Unggah + serahkan lewat satu jalur bersama, termasuk cadangan untuk
-        // akun yang belum punya tanggapan di laporan ini (admin OPD yang
-        // meneruskan laporan petugas lain) — lihat submitWithEvidence().
+        // Unggah + serahkan lewat satu jalur bersama — lihat submitWithEvidence().
         try {
           const { photo } = await submitWithEvidence(token, report.code, {
             verifierNip: validator.nip ?? validator.id,

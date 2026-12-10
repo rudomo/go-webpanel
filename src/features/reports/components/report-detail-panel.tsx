@@ -167,8 +167,7 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
     try {
       setSubmitting(true);
 
-      // Unggah bukti + serahkan, termasuk jalur cadangan untuk akun yang belum
-      // punya tanggapan di laporan ini — lihat submitWithEvidence().
+      // Unggah bukti lalu serahkan — lihat submitWithEvidence().
       const { photo } = await submitWithEvidence(session.accessToken, report.code, {
         verifierNip: validator!.nip ?? validator!.id,
         note: submitNote,

@@ -109,8 +109,8 @@ pegawai ke OPD berarti menarik seluruh laporan yang dilihatnya.
 - Isi `body` pada Mulai Penanganan dan Serahkan ke Kabid adalah **tanggapan
   publik** — tampil di linimasa aplikasi warga. Jangan mengirim nama status.
 - Unggah bukti + serahkan hanya lewat `submitWithEvidence()` di
-  `features/reports/api.ts`. Di sana ada jalur cadangan untuk akun yang belum
-  punya tanggapan di laporan itu (server menjawab 422 `response_required`).
+  `features/reports/api.ts`: unggah dulu, baru serahkan. Foto bukti hanya
+  diterima server selama laporan sedang ditangani (`in_progress`).
 
 ### Alihkan ke OPD lain (keputusan 15 Nov 2026)
 

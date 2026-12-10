@@ -206,16 +206,17 @@ type ReportPhoto = NonNullable<ReportDetail["photos"]>[number];
  * Unggah foto bukti lalu serahkan ke Kabid — SATU-SATUNYA jalur serah-terima.
  *
  * Dipakai kedua tampilan laporan. Sebelumnya masing-masing menulis urutannya
- * sendiri, dan hanya satu yang punya jalur cadangan di bawah; admin yang
- * membuka laporan lewat tampilan lain tetap gagal mengunggah.
+ * sendiri, dan keduanya lambat laun berbeda.
  *
  * Urutan: unggah dulu, baru serahkan — gagal unggah membatalkan serah-terima,
  * karena foto bukti satu-satunya barang yang diperiksa Kabid.
  *
- * Kecuali bila server menolak karena akun ini BELUM PUNYA TANGGAPAN di laporan
- * itu (`evidence_anchor_missing`: laporan dimulai petugas lain, mis. admin OPD
- * yang meneruskan). Foto bukti ditempelkan ke tanggapan terakhir pengunggah,
- * jadi laporan diserahkan DULU (membuat tanggapan), lalu unggah diulang.
+ * ⚠️ Tidak ada lagi jalur "serahkan dulu, unggah belakangan". Dulu Nawasara
+ * menolak foto dari akun yang belum punya tanggapan di laporan itu (422
+ * `response_required`, mis. laporan dimulai admin OPD), dan jalur itu
+ * menambalnya. Sejak nawasara/aspirations v0.9.22 (BUG-010) server menerima
+ * foto tersebut, dan hanya selama laporan `in_progress`: mengunggah sesudah
+ * menyerahkan kini justru DITOLAK (`evidence_closed`).
  */
 export async function submitWithEvidence(
   token: string,
@@ -235,27 +236,18 @@ export async function submitWithEvidence(
     return photos[photos.length - 1] ?? null;
   };
 
+  let updated: ReportDetail | null;
   try {
-    const updated = await uploadEvidence(code, input.file, input.caption);
-    await submit();
-    return { photo: lastEvidence(updated) };
+    updated = await uploadEvidence(code, input.file, input.caption);
   } catch (error) {
-    if (!(error instanceof EvidenceUploadError) || error.code !== "evidence_anchor_missing") {
-      if (error instanceof EvidenceUploadError) {
-        throw new Error(`Foto bukti gagal diunggah (${error.message}). Laporan belum diserahkan.`);
-      }
-      throw error;
+    if (error instanceof EvidenceUploadError) {
+      throw new Error(`Foto bukti gagal diunggah (${error.message}). Laporan belum diserahkan.`);
     }
+    throw error;
   }
 
   await submit();
-  try {
-    const updated = await uploadEvidence(code, input.file, input.caption);
-    return { photo: lastEvidence(updated) };
-  } catch (retryError) {
-    const reason = retryError instanceof Error ? retryError.message : "tidak diketahui";
-    throw new Error(`Laporan sudah diserahkan, tetapi foto bukti gagal diunggah (${reason}).`);
-  }
+  return { photo: lastEvidence(updated) };
 }
 
 export function approveReport(token: string, code: string, note?: string) {
@@ -340,9 +332,8 @@ function messageFrom(text: string): string | null {
 /**
  * Galat unggah bukti yang membawa kode galat dari route panel.
  *
- * Kode itu yang membedakan "server menolak karena belum ada tanggapan petugas"
- * (`evidence_anchor_missing`, kuirk backend lama) dari kegagalan sungguhan —
- * lihat `handleSubmitToValidator`.
+ * Kodenya diteruskan dari server (mis. `evidence_closed`, `upload_rejected`),
+ * supaya pemanggil dapat membedakan penyebab tanpa mengurai kalimatnya.
  */
 export class EvidenceUploadError extends Error {
   readonly code: string | null;
