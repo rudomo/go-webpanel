@@ -68,7 +68,12 @@ async function request<T>(prefix: string, path: string, { method = 'GET', body, 
         parsed = text;
       }
 
-      const message = typeof parsed === 'object' && parsed !== null && 'message' in parsed ? String((parsed as { message: unknown }).message) : text || `Permintaan gagal (${res.status})`;
+      // Nawasara menjawab penolakan alur sebagai `{error: {code, message}}`,
+      // bukan `{message}`. Tanpa membaca keduanya, petugas melihat JSON mentah
+      // alih-alih kalimat yang ditulis server untuknya.
+      const body = typeof parsed === 'object' && parsed !== null ? (parsed as { message?: unknown; error?: { message?: unknown } }) : null;
+      const serverMessage = body?.error?.message ?? body?.message;
+      const message = typeof serverMessage === 'string' && serverMessage.trim() ? serverMessage : text || `Permintaan gagal (${res.status})`;
 
       throw new ApiError(res.status, message, parsed);
     }

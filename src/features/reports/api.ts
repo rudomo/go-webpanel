@@ -157,7 +157,13 @@ async function lookupVerifierId(token: string, nip: string, reportCode: string):
       { token },
     );
     const rows = res.data ?? [];
-    const match = rows.find((r) => String(r.nip ?? "") === nip || String(r.username ?? "") === nip) ?? rows[0];
+    // `/verifiers` tidak mengirim `nip` maupun `username`, jadi pencocokan
+    // persis hampir selalu gagal. Baris pertama hanya dipakai bila ia
+    // SATU-SATUNYA hasil: mengambil "yang pertama" dari beberapa nama berarti
+    // menyerahkan laporan ke Kabid yang tidak dipilih petugas.
+    const match =
+      rows.find((r) => String(r.nip ?? "") === nip || String(r.username ?? "") === nip) ??
+      (rows.length === 1 ? rows[0] : undefined);
     return match?.id ?? null;
   } catch {
     return null;
