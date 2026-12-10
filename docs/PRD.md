@@ -135,16 +135,6 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 
 ### 4.4 Verifikasi Kabid (`/verification`)
 
-<<<<<<< HEAD
-| ID  | Kebutuhan                                                                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Menampilkan antrean verifikasi dari `/verification-queue` (20 per halaman).                                                                                   |
-| D2  | **Setujui** → memanggil `/approve` (catatan opsional); laporan selesai.                                                                                       |
-| D3  | **Kembalikan** → memanggil `/reject` dengan alasan wajib; laporan kembali ke petugas.                                                                         |
-| D4  | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain.                                                      |
-| D5  | Menu, badge, dan semua tindakan verifikasi hanya muncul untuk peran Kabid (`canVerifyReports()`, peran dari `KABID_ROLES`).                                   |
-| D6  | Pencarian pemeriksa memakai `GET /staff/aspirations/verifiers` dengan token petugas — server yang menyaring menurut OPD, dan tidak ada token statis di panel. |
-=======
 | ID | Kebutuhan |
 |---|---|
 | D1 | Menampilkan antrean verifikasi dari `/verification-queue` (20 per halaman). |
@@ -153,7 +143,6 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | D4 | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain. |
 | D5 | Menu dan halaman `/verification` hanya untuk pegawai yang lolos karena `GO_ALLOWED_JABATAN` (`reason === "jabatan"`). Izin `/me` dan peran JWT tidak membuka menu/akses; role-only yang membuka URL langsung dialihkan ke `/dashboard`. Badge antrean hanya penanda. Tombol Setujui/Kembalikan mengikuti izin `/me` atau verifikator yang ditunjuk. |
 | D6 | Pencarian pemeriksa memakai `GET /staff/registry/opd/employees` (direktori SIMAS satu OPD) lewat route handler `/api/opd/employees`. Panel menyaring jabatan dengan `GO_ALLOWED_JABATAN` (awalan, case-insensitive), lalu NIP diresolusikan lewat `GET /staff/aspirations/verifiers` untuk memperoleh `users.id`. Tidak ada token statis di panel. |
->>>>>>> dev
 
 ### 4.5 Dashboard kabupaten (`/dashboard`)
 
@@ -239,18 +228,11 @@ controller (`can()`), bukan di rute.
 
 Rute internal panel:
 
-<<<<<<< HEAD
-| Metode | Path                                             | Kegunaan                                             |
-| ------ | ------------------------------------------------ | ---------------------------------------------------- |
-| `POST` | `/api/auth/backchannel-logout`                   | Notifikasi logout dari Keycloak                      |
-| `GET`  | `/staff/aspirations/verifiers?search=…&report=…` | Calon pemeriksa, disaring server menurut OPD petugas |
-=======
 | Metode | Path | Kegunaan |
 |---|---|---|
 | `POST` | `/api/auth/backchannel-logout` | Notifikasi logout dari Keycloak |
 | `GET` | `/api/opd/employees?q=…&page=…` | Calon pemeriksa: rekan satu OPD dengan jabatan yang cocok `GO_ALLOWED_JABATAN` (token diambil dari sesi server) |
 | `GET` | `/staff/aspirations/verifiers?search=…&report=…` | Resolusi NIP → `users.id` sekaligus memastikan hak verifikasi |
->>>>>>> dev
 
 > Trail akun di server tidak berkaitan dengan `id` di aplikasi mobile/panel.
 
