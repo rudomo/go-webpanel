@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -15,6 +16,14 @@ type RerouteDialogProps = {
   token: string;
   reportCode: string;
   currentOpdName?: string | null;
+  /**
+   * Dipanggil setelah laporan berhasil dialihkan, sebelum kembali ke daftar.
+   * Panel samping Laporan Warga memakainya untuk menutup dirinya: laporan itu
+   * kini milik OPD lain dan detailnya tidak dapat dimuat lagi.
+   */
+  onRerouted?: () => void;
+  /** Kelas tambahan untuk tombol pemicunya, mis. `w-full` di panel samping. */
+  className?: string;
 };
 
 /**
@@ -27,7 +36,7 @@ type RerouteDialogProps = {
  * Setelah dialihkan, laporan tidak lagi terlihat oleh OPD ini, jadi petugas
  * dikembalikan ke daftar laporan.
  */
-export function RerouteDialog({ token, reportCode, currentOpdName }: RerouteDialogProps) {
+export function RerouteDialog({ token, reportCode, currentOpdName, onRerouted, className }: RerouteDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [opds, setOpds] = useState<OpdOption[] | null>(null);
@@ -59,6 +68,7 @@ export function RerouteDialog({ token, reportCode, currentOpdName }: RerouteDial
       await rerouteReport(token, reportCode, target.id, reason);
       toast.success(`Laporan dialihkan ke ${target.name}. Warga sudah diberi tahu.`);
       setOpen(false);
+      onRerouted?.();
       router.push('/reports');
       router.refresh();
     } catch (error) {
@@ -74,7 +84,7 @@ export function RerouteDialog({ token, reportCode, currentOpdName }: RerouteDial
         type="button"
         variant="outline"
         onClick={() => setOpen(true)}
-        className="gap-2 rounded-xl h-11 px-6 cursor-pointer"
+        className={cn('gap-2 rounded-xl h-11 px-6 cursor-pointer', className)}
       >
         <ArrowRightLeft className="size-4" aria-hidden="true" />
         Alihkan ke OPD Lain

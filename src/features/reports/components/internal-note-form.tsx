@@ -13,6 +13,12 @@ const MAX = 2000;
 
 type InternalNoteFormProps = {
   token: string;
+  /**
+   * Dipanggil setelah catatan tersimpan. Panel samping Laporan Warga memuat
+   * detailnya sendiri di klien, jadi `router.refresh()` tidak memperbaruinya —
+   * panel itu memuat ulang lewat callback ini.
+   */
+  onSaved?: () => void;
   reportCode: string;
 };
 
@@ -23,7 +29,7 @@ type InternalNoteFormProps = {
  * tanggapan yang menyertai "Mulai Penanganan" dan "Serahkan ke Kabid", yang
  * tampil di aplikasi warga.
  */
-export function InternalNoteForm({ token, reportCode }: InternalNoteFormProps) {
+export function InternalNoteForm({ token, reportCode, onSaved }: InternalNoteFormProps) {
   const router = useRouter();
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -40,6 +46,7 @@ export function InternalNoteForm({ token, reportCode }: InternalNoteFormProps) {
       await addInternalNote(token, reportCode, note);
       setNote('');
       toast.success('Catatan internal tersimpan.');
+      onSaved?.();
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Catatan gagal disimpan.');

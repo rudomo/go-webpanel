@@ -17,6 +17,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ReportPhotos } from './report-photos';
 import { ValidatorSearch } from './validator-search';
 import { Verifier } from '@/features/reports/api';
+import { ReportTimeline } from './report-timeline';
+import { InternalNoteForm } from './internal-note-form';
+import { RerouteDialog } from './reroute-dialog';
 import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -266,6 +269,22 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
         </div>
       )}
 
+      {/* Linimasa dan catatan internal — sama dengan tampilan penuh. Panel ini
+          yang dibuka dari menu Laporan Warga, jadi tanpa keduanya admin OPD
+          tidak pernah melihat riwayat maupun dapat berkoordinasi. */}
+      <div className="mb-6">
+        <ReportTimeline timeline={report.timeline} opdName={report.opd_name} />
+      </div>
+      {session?.accessToken && report.status !== 'resolved' && report.status !== 'rejected' && (
+        <div className="mb-6">
+          <InternalNoteForm
+            token={session.accessToken}
+            reportCode={report.code}
+            onSaved={() => session.accessToken && loadReport(session.accessToken, { silent: true })}
+          />
+        </div>
+      )}
+
       {/* Action */}
       {report.status === 'dispatched' && (
         <div className="mt-auto">
@@ -282,6 +301,18 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
             Serahkan ke Kabid
           </Button>
         </div>
+      )}
+      {/* Laporan salah tujuan — hanya sebelum diserahkan ke Kabid (aturan
+          server). Dulu hanya ada di tampilan penuh /verification, sehingga
+          admin OPD yang bekerja dari Laporan Warga tidak pernah menemukannya. */}
+      {session?.accessToken && (report.status === 'dispatched' || report.status === 'in_progress') && (
+        <RerouteDialog
+          token={session.accessToken}
+          reportCode={report.code}
+          currentOpdName={report.opd_name}
+          onRerouted={onClose}
+          className="w-full mb-3"
+        />
       )}
 
       {/* Dialog for Submit */}
