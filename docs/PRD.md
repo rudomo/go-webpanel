@@ -142,7 +142,7 @@ Tempat pekerjaan OPD sesungguhnya terjadi.
 | D3 | **Kembalikan** → memanggil `/reject` dengan alasan wajib; laporan kembali ke petugas. |
 | D4 | Laporan yang ditangani sendiri tidak menampilkan tombol verifikasi — petugas diminta meminta Kabid lain. |
 | D5 | Menu dan halaman `/verification` hanya untuk pegawai yang lolos karena `GO_ALLOWED_JABATAN` (`reason === "jabatan"`). Izin `/me` dan peran JWT tidak membuka menu/akses; role-only yang membuka URL langsung dialihkan ke `/dashboard`. Badge antrean hanya penanda. Tombol Setujui/Kembalikan mengikuti izin `/me` atau verifikator yang ditunjuk. |
-| D6 | Pencarian pemeriksa memakai `GET /staff/registry/opd/employees` (direktori SIMAS satu OPD) lewat route handler `/api/opd/employees`. Panel menyaring jabatan dengan `GO_ALLOWED_JABATAN` (awalan, case-insensitive), lalu NIP diresolusikan lewat `GET /staff/aspirations/verifiers` untuk memperoleh `users.id`. Tidak ada token statis di panel. |
+| D6 | Pemilih verifikator pada modal serah-terima menampilkan **pegawai dinas yang sama yang sudah dijadikan pemeriksa** (ditetapkan lewat menu Kelola Pemeriksa), diambil dari `GET /staff/aspirations/opd/members` lalu disaring `is_verifier=true` (sumber yang sama dengan Kelola Pemeriksa). Bukan lagi daftar jabatan SIMAS/`GO_ALLOWED_JABATAN`. Catatan: endpoint ini butuh izin `aspirations.verifier.manage` (risiko 403 untuk non-admin). |
 
 ### 4.5 Dashboard kabupaten (`/dashboard`)
 

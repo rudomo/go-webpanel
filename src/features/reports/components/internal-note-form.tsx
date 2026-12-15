@@ -2,12 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { addInternalNote } from '../api';
+import { withTokenRefresh } from '@/lib/client-session';
 
 const MAX = 2000;
 
@@ -31,8 +33,15 @@ type InternalNoteFormProps = {
  */
 export function InternalNoteForm({ token, reportCode, onSaved }: InternalNoteFormProps) {
   const router = useRouter();
+  const { data: session, update } = useSession();
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const refreshToken = async (): Promise<string | null> => {
+    const newSession = await update({ refreshAccessToken: true });
+    if (newSession?.error === 'RefreshAccessTokenError') return null;
+    return newSession?.accessToken ?? null;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +52,8 @@ export function InternalNoteForm({ token, reportCode, onSaved }: InternalNoteFor
 
     try {
       setSaving(true);
-      await addInternalNote(token, reportCode, note);
+      const activeToken = session?.accessToken ?? token;
+      await withTokenRefresh(activeToken, refreshToken, (t) => addInternalNote(t, reportCode, note));
       setNote('');
       toast.success('Catatan internal tersimpan.');
       onSaved?.();

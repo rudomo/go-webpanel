@@ -139,7 +139,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       cookieStore.delete(DENIED_DIAGNOSTIC_COOKIE);
       return true;
     },
-    async jwt({ token, account }) {
+    async jwt({ token, account, trigger, session }) {
       // Login pertama — simpan token dari Keycloak
       if (account) {
         token.accessToken = account.access_token;
@@ -184,6 +184,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // pada setiap permintaan session berikutnya.
       if (token.error === "RefreshAccessTokenError") {
         return token;
+      }
+
+      // Pemanggilan client bisa meminta refresh paksa setelah menerima 401
+      // (token tidak valid/kedaluwarsa di sisi server sebelum expiresAt lokal).
+      const wantsRefresh =
+        trigger === "update" &&
+        (session as { refreshAccessToken?: boolean } | null | undefined)?.refreshAccessToken === true;
+      if (wantsRefresh && token.refreshToken) {
+        return refreshAccessTokenOnce(token);
       }
 
       // Token belum expired — kembalikan apa adanya

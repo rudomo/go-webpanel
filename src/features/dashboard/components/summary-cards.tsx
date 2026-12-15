@@ -1,7 +1,7 @@
 import {
   CheckCircle2,
   Clock,
-  FileText,
+  Inbox,
   Star,
   TrendingDown,
   TrendingUp,
@@ -112,11 +112,16 @@ export function SummaryCards({ summary }: { summary: DashboardSummary }) {
       className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
     >
       <SummaryCard
-        icon={FileText}
-        value={summary.total.toLocaleString("id-ID")}
+        icon={Inbox}
+        value={(summary.dispatched ?? 0).toLocaleString("id-ID")}
         label="Laporan Masuk"
-        sub={changeSub ?? "Periode terpilih"}
-        tone="primary"
+        // "Masuk" = sudah diteruskan ke dinas ini, tapi belum mulai ditangani.
+        sub={
+          (summary.dispatched ?? 0) > 0
+            ? "Belum ditangani"
+            : "Semua sudah ditangani"
+        }
+        tone={(summary.dispatched ?? 0) > 0 ? "primary" : "chart2"}
       />
       <SummaryCard
         icon={CheckCircle2}

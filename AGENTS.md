@@ -327,7 +327,7 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/start`       | Mulai menangani laporan — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.                 |
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
 | `GET`  | `/api/v1/staff/registry/me`                            | Identitas pemanggil dari Registry: `nip`, `name`, `opd`, `simas` — JWT pegawai, middleware `api.staff.identity`.    |
-| `GET`  | `/api/v1/staff/registry/opd/employees?q=&page=`        | Rekan satu OPD pemanggil dari direktori SIMAS (25/halaman). Dipakai memilih calon pemeriksa; panel menyaring jabatan dengan `GO_ALLOWED_JABATAN`. |
+| `GET`  | `/api/v1/staff/registry/opd/employees?q=&page=`        | Rekan satu OPD pemanggil dari direktori SIMAS (25/halaman). Dipakai halaman Kelola Pemeriksa (pengajuan petugas/pemeriksa); panel menyaring jabatan dengan `GO_ALLOWED_JABATAN`. |
 
 > ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
 > Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,
@@ -351,13 +351,11 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 > maks 30 halaman × 100). Jangan meniru pola ini; ganti dengan endpoint agregasi
 > bila server menyediakannya.
 >
-> ℹ️ Trail akun di server tidak terkait dengan `id` di mobil/panel. Pencarian
-> calon pemeriksa kini memakai `GET /api/v1/staff/registry/opd/employees` lewat
-> route handler internal `/api/opd/employees` (token diambil dari sesi server,
-> `GO_ALLOWED_JABATAN` menyaring jabatan dengan pencocokan awalan). Karena
-> Registry hanya memberi NIP, saat pegawai dipilih NIP diresolusikan lewat
-> `GET /api/v1/staff/aspirations/verifiers` untuk memperoleh `users.id` yang
-> dituntut `/submit` sekaligus memastikan orangnya berhak memverifikasi.
+> ℹ️ Pemilih verifikator pada modal serah-terima memakai daftar pemeriksa yang
+> sudah ditetapkan (`GET /api/v1/staff/aspirations/verifiers`, lewat
+> `fetchVerifiers()` di `src/features/reports/api.ts`) — bukan lagi daftar
+> jabatan SIMAS/`GO_ALLOWED_JABATAN`. Endpoint `/api/opd/employees` tetap
+> dipakai halaman Kelola Pemeriksa untuk pengajuan petugas/pemeriksa.
 > `KABID_API_TOKEN` dan route `/api/keycloak-users` sudah tidak dipakai — jangan
 > dihidupkan kembali.
 

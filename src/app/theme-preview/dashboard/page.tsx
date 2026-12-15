@@ -20,11 +20,12 @@ export const metadata = {
   description: "Demo dashboard kabupaten dengan tema Sage Warm — data contoh.",
 };
 
-// Semua angka di bawah data contoh untuk mellihat permukaan tema, bukan dari
+// Semua angka di bawah data contoh untuk melihat permukaan tema, bukan dari
 // server. Label dan format mengikuti dashboard produksi supaya tampilannya
 // memang seperti yang akan dilihat pengawas.
 const MOCK_SUMMARY: DashboardSummary = {
   total: 1284,
+  dispatched: 32,
   in_progress: 96,
   resolved: 1062,
   overdue: 17,

@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { ReportDetail, ReportPhoto, STATUS_LABEL } from '../types';
 import { startReport, submitWithEvidence, submitReport, approveReport, rejectReport, type Verifier } from '../api';
+import { withTokenRefresh } from '@/lib/client-session';
 import { MAX_UPLOAD_BYTES, mb, prepareEvidencePhoto } from '../image';
 import { formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -32,7 +34,15 @@ type ReportDetailViewProps = {
 
 export function ReportDetailView({ report, token, viewerEmail, viewerName, canVerify }: ReportDetailViewProps) {
   const router = useRouter();
+  const { data: session, update } = useSession();
   const [loading, setLoading] = useState(false);
+
+  const activeToken = session?.accessToken ?? token;
+  const refreshToken = async (): Promise<string | null> => {
+    const newSession = await update({ refreshAccessToken: true });
+    if (newSession?.error === 'RefreshAccessTokenError') return null;
+    return newSession?.accessToken ?? null;
+  };
 
   // Form states
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
@@ -55,7 +65,7 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
   const handleStart = async () => {
     try {
       setLoading(true);
-      await startReport(token, report.code);
+      await withTokenRefresh(activeToken, refreshToken, (t) => startReport(t, report.code));
       toast.success('Penanganan laporan dimulai');
       router.refresh();
     } catch (error) {
@@ -98,34 +108,49 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
       toast.error('Kategori ini wajib menyertakan foto bukti penanganan.');
       return;
     }
+    const selfEmail = (viewerEmail ?? "").trim().toLowerCase();
+    const selfName = (viewerName ?? "").trim().toLowerCase();
+    const isSelfSelected = Boolean(
+      validator &&
+        ((selfEmail && (validator.email ?? "").trim().toLowerCase() === selfEmail) ||
+          (selfName && (validator.name ?? "").trim().toLowerCase() === selfName)),
+    );
     if (!submitNote.trim() || !validator) {
       toast.error('Catatan tanggapan dan verifikator wajib diisi.');
+      return;
+    }
+    if (isSelfSelected) {
+      toast.error('Anda tidak dapat menunjuk diri sendiri sebagai pemeriksa.');
       return;
     }
 
     try {
       setLoading(true);
-      if (evidenceFile) {
-        // Unggah + serahkan lewat satu jalur bersama — lihat submitWithEvidence().
-        try {
-          const { photo } = await submitWithEvidence(token, report.code, {
-            verifierNip: validator.nip ?? validator.id,
-            note: submitNote,
-            file: evidenceFile,
-            caption: evidenceCaption,
+      await withTokenRefresh(activeToken, refreshToken, async (t) => {
+        if (evidenceFile) {
+          // Unggah + serahkan lewat satu jalur bersama — lihat submitWithEvidence().
+          try {
+            const { photo } = await submitWithEvidence(t, report.code, {
+              verifierId: validator.id,
+              verifierNip: validator.nip ?? undefined,
+              note: submitNote,
+              file: evidenceFile,
+              caption: evidenceCaption,
+            });
+            setUploadedEvidence(photo);
+          } catch (error) {
+            setUploadedEvidence(null);
+            throw error;
+          }
+        } else {
+          // Aspirasi (tanpa requires_evidence) boleh tanpa foto bukti.
+          await submitReport(t, report.code, {
+            verifier_id: validator.id,
+            verifier_nip: validator.nip ?? undefined,
+            body: submitNote.trim(),
           });
-          setUploadedEvidence(photo);
-        } catch (error) {
-          setUploadedEvidence(null);
-          throw error;
         }
-      } else {
-        // Kirim NIP; backend meresolusikan NIP -> pemeriksa.
-        await submitReport(token, report.code, {
-          verifier_nip: validator.nip ?? validator.id,
-          body: submitNote.trim(),
-        });
-      }
+      });
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitNote('');
       setValidator(null);
@@ -254,7 +279,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
           </div>
 
           {/* 4. Pemeriksaan Kabid — hanya saat menunggu verifikasi */}
-          {report.status === 'awaiting_verification' && effectiveCanVerify && <VerificationSection report={report} token={token} viewerEmail={viewerEmail} />}
+          {report.status === 'awaiting_verification' && effectiveCanVerify && (
+            <VerificationSection report={report} token={activeToken} viewerEmail={viewerEmail} />
+          )}
 
           {/* 5 & 6. Foto Laporan Warga + Foto Bukti Penanganan */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
@@ -303,7 +330,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="modal-photo">Foto Bukti Penanganan</Label>
+              <Label htmlFor="modal-photo">
+                Foto Bukti Penanganan {!requiresEvidence && <span className="font-normal text-muted-foreground">(Opsional)</span>}
+              </Label>
               <Input id="modal-photo" type="file" accept="image/*" disabled={preparingPhoto} onChange={(e) => void handlePickPhoto(e.target.files?.[0] ?? null)} className="rounded-xl cursor-pointer" />
               {preparingPhoto && <p className="text-xs text-muted-foreground">Menyiapkan foto…</p>}
               {evidenceFile && !preparingPhoto && (
@@ -340,6 +369,8 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                 value={validator}
                 token={token}
                 reportCode={report.code}
+                excludeEmail={viewerEmail}
+                excludeName={viewerName}
                 onChange={setValidator}
               />
             </div>
@@ -370,11 +401,18 @@ type VerificationSectionProps = {
 
 function VerificationSection({ report, token, viewerEmail }: VerificationSectionProps) {
   const router = useRouter();
+  const { update } = useSession();
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [approveNote, setApproveNote] = useState('');
   const [rejectReason, setRejectReason] = useState('');
+
+  const refreshToken = async (): Promise<string | null> => {
+    const newSession = await update({ refreshAccessToken: true });
+    if (newSession?.error === 'RefreshAccessTokenError') return null;
+    return newSession?.accessToken ?? null;
+  };
 
   // Satu orang tidak boleh menutup laporannya sendiri — tombolnya
   // disembunyikan, bukan ditampilkan lalu ditolak server.
@@ -387,7 +425,9 @@ function VerificationSection({ report, token, viewerEmail }: VerificationSection
   const handleApprove = async () => {
     try {
       setBusy('approve');
-      await approveReport(token, report.code, approveNote.trim() || undefined);
+      await withTokenRefresh(token, refreshToken, (t) =>
+        approveReport(t, report.code, approveNote.trim() || undefined),
+      );
       toast.success('Laporan disetujui dan dinyatakan selesai');
       setApproveNote('');
       setApproveOpen(false);
@@ -403,7 +443,9 @@ function VerificationSection({ report, token, viewerEmail }: VerificationSection
     if (!rejectReason.trim()) return;
     try {
       setBusy('reject');
-      await rejectReport(token, report.code, rejectReason.trim());
+      await withTokenRefresh(token, refreshToken, (t) =>
+        rejectReport(t, report.code, rejectReason.trim()),
+      );
       toast.success('Laporan dikembalikan ke petugas');
       setRejectReason('');
       setRejectOpen(false);

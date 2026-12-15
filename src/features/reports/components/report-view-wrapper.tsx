@@ -39,7 +39,7 @@ export function ReportViewWrapper({ reports, meta }: { reports: ReportListItem[]
       {/* Detail hanya dipasang setelah laporan dipilih, supaya tabel memakai
           lebar penuh saat menu Laporan Warga pertama dibuka. */}
       {activeReport && (
-        <div className="relative lg:col-span-5 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col h-[700px]">
+        <div className="relative lg:col-span-5 bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col">
           {/* Tutup detail secara sengaja: kembalikan tabel ke lebar penuh. */}
           <button
             type="button"
@@ -54,7 +54,7 @@ export function ReportViewWrapper({ reports, meta }: { reports: ReportListItem[]
           </button>
           {/* Key mengikuti kode laporan supaya animasi enter diputar ulang setiap
               kali baris lain dipilih, bukan hanya sekali saat komponen mount. */}
-          <div key={activeReport.code} className="h-full animate-in fade-in-0 slide-in-from-right-8 duration-300 ease-out motion-reduce:animate-none">
+          <div key={activeReport.code} className="animate-in fade-in-0 slide-in-from-right-8 duration-300 ease-out motion-reduce:animate-none">
             <ReportDetailPanel reportCode={activeReport.code} onClose={() => setActiveReport(null)} />
           </div>
         </div>

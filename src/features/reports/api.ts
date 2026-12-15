@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type {
   PaginatedResponse,
   ReportCategory,
@@ -106,25 +106,34 @@ export function startReport(token: string, code: string, body: string = START_ME
 export async function submitReport(
   token: string,
   code: string,
-  payload: { verifier_nip: string; body: string },
+  payload: { verifier_nip?: string | null; verifier_id?: string | number | null; body: string },
 ) {
-  // Verifikator dipilih dari Registry SIMAS (disaring jabatan). Kirim NIP.
-  // Backend acuan (nawasara-dev) menerima `verifier_nip` dan meresolusikan
-  // NIP -> user. Backend aktif yang lebih lama bisa memakai nama field lain
-  // (`verifier` / `verifier_id`) atau mewajibkan ID user — jadi kirim alias
-  // aman dan coba resolusi ID user lewat daftar /verifiers (bukan endpoint
-  // /verifiers/resolve) hanya bila server menolak karena field verifikator.
-  const nip = payload.verifier_nip.trim();
-  if (!nip) {
+  // Pemeriksa dipilih dari daftar pemeriksa yang sudah ditetapkan (menu
+  // Kelola Pemeriksa / endpoint verifiers). Kirim ID user bila ada; kirim NIP
+  // juga bila ada agar backend yang meresolusikan NIP tetap kompatibel.
+  // Alias field dipertahankan untuk backend lama (verifier / nip).
+  const verifierId = payload.verifier_id ?? undefined;
+  const nip = (payload.verifier_nip ?? "").trim();
+  if (!verifierId && !nip) {
     throw new Error("Verifikator belum dipilih.");
   }
 
   const body = payload.body;
+  const base: Record<string, string | number> = { body };
+  if (nip) {
+    base.verifier_nip = nip;
+    base.verifier = nip;
+    base.nip = nip;
+  }
+  if (verifierId !== undefined && verifierId !== null && String(verifierId) !== "") {
+    base.verifier_id = verifierId;
+    if (!base.verifier) base.verifier = String(verifierId);
+  }
 
   const post = (extra: Record<string, string | number>) =>
     api.post(
       `/reports/${encodeURIComponent(code)}/submit`,
-      { verifier_nip: nip, verifier: nip, nip, ...extra, body },
+      { ...base, ...extra },
       { token },
     );
 
@@ -135,15 +144,15 @@ export async function submitReport(
     const verifierRequired =
       message.includes("verifier") && (message.includes("required") || message.includes("wajib"));
 
-    if (!verifierRequired) throw error;
+    // Bila sudah punya ID, atau tidak ada NIP untuk diresolusikan, teruskan galat.
+    if (!verifierRequired || verifierId || !nip) throw error;
 
     // Fallback untuk backend lama yang mewajibkan verifier_id (users.id):
     // cari user di daftar verifiers berdasarkan NIP/nama lalu kirim ID-nya.
-    // Ini bukan endpoint /verifiers/resolve.
     const resolvedId = await lookupVerifierId(token, nip, code);
     if (!resolvedId) throw error;
 
-    return await post({ verifier_id: resolvedId });
+    return await post({ verifier_id: resolvedId, verifier: String(resolvedId) });
   }
 }
 
@@ -221,13 +230,21 @@ type ReportPhoto = NonNullable<ReportDetail["photos"]>[number];
 export async function submitWithEvidence(
   token: string,
   code: string,
-  input: { verifierNip: string; note: string; file: File; caption?: string },
+  input: {
+    verifierNip?: string | null;
+    verifierId?: string | number | null;
+    note: string;
+    file: File;
+    caption?: string;
+  },
 ): Promise<{ photo: ReportPhoto | null }> {
-  // Verifikator dipilih dari Registry SIMAS (disaring GO_ALLOWED_JABATAN).
-  // Kirim NIP; backend meresolusikan NIP -> pemeriksa.
+  // Pemeriksa dipilih dari daftar pemeriksa yang sudah ditetapkan (Kelola
+  // Pemeriksa). Kirim ID user bila ada; NIP tetap diteruskan bila tersedia
+  // untuk kompatibilitas backend yang meresolusikan NIP.
   const submit = () =>
     submitReport(token, code, {
-      verifier_nip: input.verifierNip,
+      verifier_nip: input.verifierNip ?? undefined,
+      verifier_id: input.verifierId ?? undefined,
       body: input.note.trim(),
     });
 
@@ -280,30 +297,39 @@ export async function uploadEvidence(
   file: File,
   caption?: string,
 ): Promise<ReportDetail | null> {
-  const form = new FormData();
-  form.append("photo", file);
+  const buildForm = () => {
+    const form = new FormData();
+    form.append("photo", file);
 
-  // ⚠️ Dikirim meski server BELUM menyimpannya — lihat
-  // `docs/teknis/rencana/keterangan-foto-bukti-untuk-nawasara.md`.
-  // Laravel mengabaikan kolom tak dikenal tanpa mengeluh, jadi ini aman
-  // dikirim sekarang dan langsung bekerja begitu server menerimanya.
-  if (caption?.trim()) form.append("caption", caption.trim());
+    // ⚠️ Dikirim meski server BELUM menyimpannya — lihat
+    // `docs/teknis/rencana/keterangan-foto-bukti-untuk-nawasara.md`.
+    // Laravel mengabaikan kolom tak dikenal tanpa mengeluh, jadi ini aman
+    // dikirim sekarang dan langsung bekerja begitu server menerimanya.
+    if (caption?.trim()) form.append("caption", caption.trim());
 
-  // ⚠️ `source` menyatakan dari mana fotonya berasal, dan server menerima
-  // `camera`/`gallery`/`unknown`. Panel dipakai di komputer kantor: petugas
-  // memilih berkas, bukan memotret. Mengirim `gallery` apa adanya lebih jujur
-  // daripada membiarkan server menebaknya sebagai `unknown`, dan membedakan
-  // bukti yang diunggah petugas dari foto kamera warga di aplikasi.
-  form.append("source", "gallery");
+    // ⚠️ `source` menyatakan dari mana fotonya berasal, dan server menerima
+    // `camera`/`gallery`/`unknown`. Panel dipakai di komputer kantor: petugas
+    // memilih berkas, bukan memotret. Mengirim `gallery` apa adanya lebih jujur
+    // daripada membiarkan server menebaknya sebagai `unknown`, dan membedakan
+    // bukti yang diunggah petugas dari foto kamera warga di aplikasi.
+    form.append("source", "gallery");
+    return form;
+  };
 
-  const res = await fetch(`/api/reports/${encodeURIComponent(code)}/evidence`, {
-    method: "POST",
-    body: form,
-  });
+  const send = () =>
+    fetch(`/api/reports/${encodeURIComponent(code)}/evidence`, {
+      method: "POST",
+      body: buildForm(),
+    });
 
+  const res = await send();
   const text = await res.text().catch(() => "");
 
   if (!res.ok) {
+    if (res.status === 401) {
+      // Biarkan pemanggil melakukan refresh sesi + retry (withTokenRefresh).
+      throw new ApiError(401, messageFrom(text) ?? "Sesi berakhir. Silakan masuk kembali.", text);
+    }
     throw new EvidenceUploadError(
       messageFrom(text) ?? `Unggah gagal (${res.status})`,
       errorCodeFrom(text),
@@ -384,37 +410,53 @@ export type VerifierResult = {
 /**
  * Calon pemeriksa untuk sebuah laporan.
  *
- * ⚠️ **Server yang menyaring, bukan panel.** Aturannya empat — wajib dipilih,
- * bukan diri sendiri, harus aktif, dan se-OPD bila keduanya punya keanggotaan —
- * dan seluruhnya ditegakkan ulang saat menyimpan
- * (`ReportWorkflow::assertVerifierUsable`). Menyalin aturan itu ke panel berarti
- * dua salinan yang lambat laun berbeda; petugas lalu memilih nama yang pasti
- * ditolak, dan baru tahu setelah mengunggah bukti dan menulis catatan.
+ * Sumbernya `/opd/members` (sama dengan menu Kelola Pemeriksa) lalu disaring
+ * ke pegawai yang `is_verifier === true`. Ini sengaja agar daftar verifikator
+ * modal submit konsisten dengan penetapan Kelola Pemeriksa.
  *
- * ⚠️ **Memakai token petugas.** Versi sebelumnya memanggil `/keycloak/users`
- * lewat route handler internal dengan token statis di `.env`, yang berarti
- * siapa pun yang dapat membuka panel dapat menelusuri seluruh direktori pegawai
- * se-kabupaten.
+ * ⚠️ Endpoint `/opd/members` digembok izin `aspirations.verifier.manage` di
+ * server. Akibatnya user non-admin (tanpa izin kelola pemeriksa) bisa mendapat
+ * 403 — risiko diterima (opsi A). Untuk user yang diizinkan, endpoint ini
+ * adalah sumber yang paling konsisten dengan Kelola Pemeriksa.
  */
 export async function fetchVerifiers(
   token: string,
   search: string,
-  reportCode?: string,
+  _reportCode?: string,
 ): Promise<VerifierResult> {
-  const params = new URLSearchParams();
-  if (search.trim()) params.set("search", search.trim());
-  if (reportCode) params.set("report", reportCode);
+  const res = await api.get<{
+    data?: Array<{ id?: string | number; name?: string; email?: string | null; is_verifier?: boolean }>;
+    meta?: { reason?: string };
+  }>(`/opd/members`, { token, cache: "no-store" });
 
-  const query = params.toString();
-  const res = await api.get<VerifierResult & { meta?: { reason?: string } }>(
-    `/verifiers${query ? `?${query}` : ""}`,
-    { token },
-  );
+  const q = search.trim().toLowerCase();
+  const verifiers = (res.data ?? [])
+    .filter((m) => m.is_verifier === true)
+    .filter((m) => {
+      if (!q) return true;
+      const hay = `${m.name ?? ""} ${m.email ?? ""}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .map((m) => ({
+      id: String(m.id ?? ""),
+      name: (m.name ?? "").trim() || "Tanpa nama",
+      email: m.email ?? null,
+      nip: null,
+      opd_name: null,
+      membership: "member" as const,
+    }));
 
-  return {
-    data: res.data ?? [],
-    reason: res.meta?.reason as VerifierResult["reason"],
-  };
+  let reason: VerifierResult["reason"];
+  if (verifiers.length === 0) {
+    const anyVerifier = (res.data ?? []).some((m) => m.is_verifier === true);
+    reason = res.meta?.reason === "not_linked_to_opd"
+      ? "not_linked_to_opd"
+      : anyVerifier
+        ? "no_match"
+        : "no_verifier_in_opd";
+  }
+
+  return { data: verifiers, reason };
 }
 
 

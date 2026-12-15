@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { fetchReportDetail, startReport, submitWithEvidence } from '@/features/reports/api';
+import { fetchReportDetail, startReport, submitReport, submitWithEvidence } from '@/features/reports/api';
 import { ApiError } from '@/lib/api';
+import { withTokenRefresh } from '@/lib/client-session';
 import { ReportDetail, STATUS_LABEL, ReportPhoto } from '../types';
-import { Badge } from '@/components/ui/badge';
-import { MapPin, ThumbsUp, AlertTriangle, Camera, Send, ChevronDown, Play, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { MapPin, ThumbsUp, Send, Play, AlertCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -38,24 +38,23 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
   const [evidenceCaption, setEvidenceCaption] = useState('');
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [uploadedEvidence, setUploadedEvidence] = useState<ReportPhoto | null>(null);
+
+  async function refreshToken(): Promise<string | null> {
+    const newSession = await update({ refreshAccessToken: true });
+    if (newSession?.error === 'RefreshAccessTokenError') return null;
+    return newSession?.accessToken ?? null;
+  }
 
   async function loadReport(token: string, opts: { silent?: boolean } = {}) {
     // Refresh latar (setelah submit) tidak boleh menampilkan skeleton —
     // kalau tidak, modal ikut ter-unmount di tengah proses.
     if (!opts.silent) setLoading(true);
     try {
-      const data = await fetchReportDetail(token, reportCode);
+      const data = await withTokenRefresh(token, refreshToken, (t) => fetchReportDetail(t, reportCode));
       setReport(data);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        const newSession = await update();
-        if (newSession?.accessToken) {
-          const data = await fetchReportDetail(newSession.accessToken, reportCode);
-          setReport(data);
-        } else {
-          console.error('[reports] sesi gagal disegarkan, pengguna harus masuk ulang.');
-        }
+        toast.error('Sesi berakhir. Silakan masuk kembali.');
       } else {
         console.error('[reports] gagal memuat detail laporan:', reportCode, err);
       }
@@ -82,7 +81,7 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
     if (!session?.accessToken) return;
     setLoading(true);
     try {
-      await startReport(session.accessToken, reportCode);
+      await withTokenRefresh(session.accessToken, refreshToken, (t) => startReport(t, reportCode));
       toast.success('Penanganan laporan dimulai');
       // Tutup panel dulu agar daftar kembali penuh; lalu segarkan daftar supaya
       // laporan yang sudah "Sedang Ditangani" hilang dari tab "Laporan Masuk".
@@ -94,24 +93,8 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
     }
   };
 
-  const handleStatusChange = async (newStatus: string) => {
-    if (!session?.accessToken) return;
-    // For now we only handle "submit to kabid" via the dialog as per previous requirements.
-    // If other status changes are direct, implement here.
-    if (newStatus === 'awaiting_verification') {
-      openSubmitDialog();
-    }
-  };
-
-  const statusOptions = [
-    { value: 'dispatched', label: 'Laporan Masuk' },
-    { value: 'in_progress', label: 'Sedang Ditangani' },
-    { value: 'awaiting_verification', label: 'Menunggu Pemeriksaan' },
-    { value: 'resolved', label: 'Selesai' },
-  ];
 
   const handlePickPhoto = async (picked: File | null) => {
-    setUploadedEvidence(null);
     if (!picked) {
       setEvidenceFile(null);
       return;
@@ -136,13 +119,14 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
   // Error states for form validation
   const [errors, setErrors] = useState<{ photo?: string; validator?: string; note?: string }>({});
 
+  const requiresEvidence = report?.category?.requires_evidence ?? false;
+
   // Buka modal dengan formulir dalam keadaan kosong — apa pun isian sebelumnya.
   const openSubmitDialog = () => {
     setValidator(null);
     setSubmitNote('');
     setEvidenceFile(null);
     setEvidenceCaption('');
-    setUploadedEvidence(null);
     setErrors({});
     setSubmitDialogOpen(true);
   };
@@ -151,10 +135,22 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
     e.preventDefault();
     if (!session?.accessToken || !report) return;
 
-    // Validation
+    const selfEmail = (session?.user?.email ?? "").trim().toLowerCase();
+    const selfName = (session?.user?.name ?? "").trim().toLowerCase();
+    const isSelfSelected = Boolean(
+      validator &&
+        ((selfEmail && (validator.email ?? "").trim().toLowerCase() === selfEmail) ||
+          (selfName && (validator.name ?? "").trim().toLowerCase() === selfName)),
+    );
+
+    // Validasi — foto bukti hanya wajib untuk kategori fisik (requires_evidence).
     const newErrors = {
-      photo: !evidenceFile ? 'Foto bukti wajib diunggah.' : undefined,
-      validator: !validator ? 'Verifikator wajib dipilih.' : undefined,
+      photo: requiresEvidence && !evidenceFile ? 'Foto bukti wajib diunggah.' : undefined,
+      validator: !validator
+        ? 'Verifikator wajib dipilih.'
+        : isSelfSelected
+          ? 'Anda tidak dapat menunjuk diri sendiri sebagai pemeriksa.'
+          : undefined,
       note: !submitNote.trim() ? 'Catatan penanganan wajib diisi.' : undefined,
     };
     setErrors(newErrors);
@@ -170,21 +166,32 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
     try {
       setSubmitting(true);
 
-      // Unggah bukti lalu serahkan — lihat submitWithEvidence().
-      const { photo } = await submitWithEvidence(session.accessToken, report.code, {
-        verifierNip: validator!.nip ?? validator!.id,
-        note: submitNote,
-        file: evidenceFile!,
-        caption: evidenceCaption,
+      await withTokenRefresh(session.accessToken, refreshToken, async (t) => {
+        if (evidenceFile) {
+          // Unggah bukti lalu serahkan lewat satu jalur bersama — lihat submitWithEvidence().
+          await submitWithEvidence(t, report.code, {
+            verifierId: validator!.id,
+            verifierNip: validator!.nip ?? undefined,
+            note: submitNote,
+            file: evidenceFile,
+            caption: evidenceCaption,
+          });
+        } else {
+          // Aspirasi (tanpa requires_evidence) boleh tanpa foto bukti.
+          await submitReport(t, report.code, {
+            verifier_id: validator!.id,
+            verifier_nip: validator!.nip ?? undefined,
+            body: submitNote.trim(),
+          });
+        }
       });
-      setUploadedEvidence(photo);
 
       toast.success('Laporan berhasil diserahkan ke Kabid');
       setSubmitDialogOpen(false);
       router.refresh();
-      await loadReport(session.accessToken, { silent: true });
+      const nextToken = (await refreshToken()) ?? session.accessToken;
+      await loadReport(nextToken, { silent: true });
     } catch (error) {
-      setUploadedEvidence(null);
       toast.error(error instanceof Error ? error.message : 'Gagal menyerahkan laporan ke Kabid');
     } finally {
       setSubmitting(false);
@@ -194,15 +201,23 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
   if (loading)
     return (
       <div className="p-6">
-        <Skeleton className="h-full w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   if (!report) return <div className="p-6 text-gray-400">Laporan tidak ditemukan</div>;
 
   const statusLabel = STATUS_LABEL[report.status] ?? report.status;
+  const location = report.location;
+  const hasCoords = typeof location?.latitude === 'number' && typeof location?.longitude === 'number';
+  const mapsUrl = hasCoords
+    ? `https://www.google.com/maps/search/?api=1&query=${location.latitude},${location.longitude}`
+    : location?.address
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`
+      : null;
+  const locationLabel = location?.address ?? 'Ponorogo';
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
+    <div className="flex flex-col">
       {/* Header */}
       <div className="flex justify-between items-center mb-3">
         <span className="text-xs font-medium text-gray-400 font-mono">{report.code}</span>
@@ -211,10 +226,24 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
       {/* Title & Meta */}
       <h2 className="text-lg font-bold text-gray-900 mb-2 leading-snug">{report.title}</h2>
       <div className="flex items-center gap-4 text-[13px] text-gray-500 mb-4">
-        <span className="flex items-center gap-1.5">
-          <MapPin className="size-4 text-gray-400" />
-          {report.location?.address ?? 'Ponorogo'}
-        </span>
+        {mapsUrl ? (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 hover:text-brand-dark hover:underline underline-offset-2"
+            aria-label={`Buka lokasi di Google Maps: ${locationLabel}`}
+            title="Buka di Google Maps"
+          >
+            <MapPin className="size-4 text-gray-400" />
+            {locationLabel}
+          </a>
+        ) : (
+          <span className="flex items-center gap-1.5">
+            <MapPin className="size-4 text-gray-400" />
+            {locationLabel}
+          </span>
+        )}
         <span className="flex items-center gap-1.5">
           <ThumbsUp className="size-4 text-gray-400" />
           {report.support_count} warga mendukung
@@ -316,15 +345,36 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
       )}
 
       {/* Dialog for Submit */}
-      <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
+      <Dialog
+        open={submitDialogOpen}
+        onOpenChange={(open) => {
+          setSubmitDialogOpen(open);
+          if (!open) {
+            setValidator(null);
+            setEvidenceFile(null);
+            setEvidenceCaption('');
+                    setErrors({});
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-lg rounded-2xl border-0 shadow-2xl p-0 overflow-hidden" onOpenAutoFocus={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
           <DialogHeader className="p-6 pb-2 border-b">
-            <DialogTitle className="text-xl text-brand-dark">Serahkan Laporan</DialogTitle>
+            <DialogTitle className="text-xl text-brand-dark">Serahkan ke Kabid</DialogTitle>
             <DialogDescription>Lengkapi data penanganan untuk verifikasi Kabid.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmitToValidator} className="px-4 pt-0 pb-4 space-y-4">
+            {requiresEvidence && (
+              <div className="flex items-center gap-2 text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Kategori laporan ini bersifat fisik dan <strong>wajib</strong> menyertakan foto bukti.
+                </span>
+              </div>
+            )}
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-gray-700">Foto Bukti Penanganan</Label>
+              <Label className="text-sm font-semibold text-gray-700">
+                Foto Bukti Penanganan {!requiresEvidence && <span className="font-normal text-muted-foreground">(Opsional)</span>}
+              </Label>
               <div className="relative flex items-center border border-input rounded-lg overflow-hidden bg-background h-11">
                 <input
                   type="file"
@@ -342,7 +392,26 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
                   <span className="bg-muted px-3 py-1 rounded-md text-xs font-medium text-foreground">Pilih</span>
                 </label>
               </div>
+              {preparingPhoto && <p className="text-xs text-muted-foreground">Menyiapkan foto…</p>}
+              {evidenceFile && !preparingPhoto && (
+                <p className="text-xs text-muted-foreground">
+                  Siap diunggah: {evidenceFile.name} ({mb(evidenceFile.size)})
+                </p>
+              )}
               {errors.photo && <p className="text-xs text-destructive">{errors.photo}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="evidence-caption" className="text-sm font-semibold text-gray-700">
+                Keterangan Foto <span className="font-normal text-muted-foreground">(Opsional)</span>
+              </Label>
+              <Input
+                id="evidence-caption"
+                maxLength={500}
+                placeholder="Contoh: Perbaikan jalan berlubang selesai..."
+                value={evidenceCaption}
+                onChange={(e) => setEvidenceCaption(e.target.value)}
+                className="rounded-lg"
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-semibold text-gray-700">Verifikator</Label>
@@ -351,6 +420,8 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
                 value={validator}
                 token={session?.accessToken ?? ''}
                 reportCode={report.code}
+                excludeEmail={session?.user?.email}
+                excludeName={session?.user?.name}
                 onChange={(v) => {
                   setValidator(v);
                   if (v) setErrors((prev) => ({ ...prev, validator: undefined }));
@@ -363,6 +434,7 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
               <Textarea
                 placeholder="Tuliskan hasil tindak lanjut..."
                 value={submitNote}
+                maxLength={2000}
                 onChange={(e) => {
                   setSubmitNote(e.target.value);
                   if (e.target.value.trim()) setErrors((prev) => ({ ...prev, note: undefined }));

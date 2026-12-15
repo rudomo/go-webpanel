@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { ArrowRightLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fetchOpds, rerouteReport, type OpdOption } from '../api';
+import { withTokenRefresh } from '@/lib/client-session';
 
 type RerouteDialogProps = {
   token: string;
@@ -38,21 +40,29 @@ type RerouteDialogProps = {
  */
 export function RerouteDialog({ token, reportCode, currentOpdName, onRerouted, className }: RerouteDialogProps) {
   const router = useRouter();
+  const { data: session, update } = useSession();
   const [open, setOpen] = useState(false);
   const [opds, setOpds] = useState<OpdOption[] | null>(null);
   const [opdId, setOpdId] = useState<string>('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const refreshToken = async (): Promise<string | null> => {
+    const newSession = await update({ refreshAccessToken: true });
+    if (newSession?.error === 'RefreshAccessTokenError') return null;
+    return newSession?.accessToken ?? null;
+  };
+
   useEffect(() => {
     if (!open || opds !== null) return;
-    fetchOpds(token)
+    const activeToken = session?.accessToken ?? token;
+    withTokenRefresh(activeToken, refreshToken, (t) => fetchOpds(t))
       .then(setOpds)
       .catch((error) => {
         setOpds([]);
         toast.error(error instanceof Error ? error.message : 'Daftar OPD gagal dimuat.');
       });
-  }, [open, opds, token]);
+  }, [open, opds, token, session?.accessToken]);
 
   const choices = (opds ?? []).filter((o) => o.name !== currentOpdName);
   const target = choices.find((o) => String(o.id) === opdId);
@@ -65,7 +75,8 @@ export function RerouteDialog({ token, reportCode, currentOpdName, onRerouted, c
 
     try {
       setSaving(true);
-      await rerouteReport(token, reportCode, target.id, reason);
+      const activeToken = session?.accessToken ?? token;
+      await withTokenRefresh(activeToken, refreshToken, (t) => rerouteReport(t, reportCode, target.id, reason));
       toast.success(`Laporan dialihkan ke ${target.name}. Warga sudah diberi tahu.`);
       setOpen(false);
       onRerouted?.();

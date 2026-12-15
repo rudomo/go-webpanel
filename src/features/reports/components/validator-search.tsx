@@ -2,28 +2,23 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Search, User, Loader2, X } from "lucide-react";
-import {
-  fetchOpdEmployees,
-  type OpdEmployee,
-  type OpdEmployeeResult,
-  type Verifier,
-} from "../api";
+import { fetchVerifiers, type Verifier, type VerifierResult } from "../api";
 
 /**
- * Pencarian pegawai untuk memilih siapa yang akan memverifikasi laporan.
+ * Pemilih pemeriksa untuk modal "Serahkan ke Kabid".
  *
  * Namanya "validator", bukan "kabid": yang dicari di sini adalah PERANNYA
  * dalam alur — orang yang memeriksa hasil penanganan — dan peran itu tidak
  * selalu dipegang Kepala Bidang di setiap OPD. Label yang dibaca petugas
  * tetap menyebut "Kabid", karena itu istilah yang dipakai di kantor.
  *
- * ## Sumber & alur
+ * ## Sumber
  *
- * 1. Daftar nama dari Registry SIMAS (`/api/opd/employees`), disaring
- *    jabatannya di server menurut `GO_ALLOWED_JABATAN`. Ini sumber daftar.
- * 2. Saat dipilih, NIP diresolusikan ke `users.id` (dibutuhkan `POST /submit`)
- *    lewat endpoint resolve. Kewenangan pemeriksa pada alur ini ditentukan
- *    oleh jabatan (GO_ALLOWED_JABATAN), bukan izin verifikasi Spatie.
+ * Daftar diambil dari endpoint verifiers (`/verifiers`): hanya pegawai dinas
+ * yang sama yang SUDAH dijadikan pemeriksa lewat menu Kelola Pemeriksa.
+ * Ini bukan lagi daftar berdasarkan jabatan SIMAS/GO_ALLOWED_JABATAN.
+ * Penyaringan hak (aktif, se-OPD, bukan diri sendiri, konteks laporan) tetap
+ * ditegakkan server.
  */
 type ValidatorSearchProps = {
   /** Verifikator yang sedang terpilih. Dikelola induk — jadi satu-satunya
@@ -31,42 +26,50 @@ type ValidatorSearchProps = {
    *  yang bisa tertinggal. */
   value: Verifier | null;
   onChange: (user: Verifier | null) => void;
-  /** Dipertahankan untuk kompatibilitas pemanggil; tidak dipakai lagi karena
-   *  daftar sudah disaring jabatan di server (/api/opd/employees). */
+  /** Token sesi petugas, dipakai untuk memanggil endpoint verifiers. */
   token?: string;
+  /** Kode laporan agar server bisa menyaring pemeriksa sesuai konteks laporan. */
   reportCode?: string;
+  /** Jangan tampilkan diri sendiri sebagai pilihan pemeriksa. */
+  excludeEmail?: string | null;
+  excludeName?: string | null;
 };
 
 function emptyReasonText(
-  reason: OpdEmployeeResult["reason"],
+  reason: VerifierResult["reason"],
   query: string,
 ): string {
   switch (reason) {
-    case "jabatan_not_configured":
-      return "Daftar jabatan pemeriksa belum diatur di server (GO_ALLOWED_JABATAN). Hubungi admin.";
+    case "no_verifier_in_opd":
+      return "Belum ada pemeriksa yang ditetapkan di perangkat daerah ini. Tetapkan dulu lewat menu Kelola Pemeriksa.";
     case "not_linked_to_opd":
       return "Akun Anda belum tertaut ke perangkat daerah mana pun. Hubungi admin Registry.";
     case "no_match":
       return query.trim()
-        ? "Tidak ada pegawai dengan jabatan tersebut. Periksa ejaannya."
-        : "Belum ada pegawai dengan jabatan pemeriksa di perangkat daerah ini.";
+        ? "Tidak ada pemeriksa yang cocok. Periksa ejaannya."
+        : "Belum ada pemeriksa yang bisa dipilih.";
     default:
-      return "Tidak ada pegawai yang cocok. Periksa ejaannya.";
+      return "Tidak ada pemeriksa yang cocok. Periksa ejaannya.";
   }
+}
+
+function normalizePerson(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase();
 }
 
 export function ValidatorSearch({
   value,
   onChange,
+  token,
+  reportCode,
+  excludeEmail,
+  excludeName,
 }: ValidatorSearchProps) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<OpdEmployee[]>([]);
-  const [reason, setReason] = useState<OpdEmployeeResult["reason"]>();
+  const [results, setResults] = useState<Verifier[]>([]);
+  const [reason, setReason] = useState<VerifierResult["reason"]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Dipertahankan untuk penanda baris (aria-busy) bila nanti dibutuhkan.
-  const [resolving] = useState<string | null>(null);
-  const [selectError, setSelectError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -86,30 +89,48 @@ export function ValidatorSearch({
 
   const search = useCallback(async (q: string) => {
     const requestId = ++requestRef.current;
+    if (!token) {
+      setResults([]);
+      setReason(undefined);
+      setError("Sesi tidak valid. Silakan masuk kembali.");
+      setOpen(true);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
-      setSelectError(null);
-      const res = await fetchOpdEmployees(q);
+      const res = await fetchVerifiers(token, q, reportCode);
       // Abaikan bila sudah ada pencarian yang lebih baru.
       if (requestId !== requestRef.current) return;
-      setResults(res.data);
-      setReason(res.reason);
+      const selfEmail = normalizePerson(excludeEmail);
+      const selfName = normalizePerson(excludeName);
+      const filtered = res.data.filter((v) => {
+        const sameEmail = selfEmail && normalizePerson(v.email) === selfEmail;
+        const sameName = selfName && normalizePerson(v.name) === selfName;
+        return !(sameEmail || sameName);
+      });
+      setResults(filtered);
+      // Bila satu-satunya hasil adalah diri sendiri, tampilkan sebagai kosong
+      // agar petugas tidak bingung kenapa daftar tampak hilang.
+      if (filtered.length === 0 && res.data.length > 0 && !res.reason) {
+        setReason("no_match");
+      } else {
+        setReason(res.reason);
+      }
       setOpen(true);
     } catch (err) {
       if (requestId !== requestRef.current) return;
       setResults([]);
       setReason(undefined);
-      setError(err instanceof Error ? err.message : "Gagal memuat daftar pegawai.");
+      setError(err instanceof Error ? err.message : "Gagal memuat daftar pemeriksa.");
       setOpen(true);
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, []);
+  }, [token, reportCode, excludeEmail, excludeName]);
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
-    setSelectError(null);
     // Jika user mengedit, lepas pilihan sebelumnya
     if (value) onChange(null);
 
@@ -127,28 +148,12 @@ export function ValidatorSearch({
     }
   };
 
-  const handleSelect = (employee: OpdEmployee) => {
-    if (resolving) return;
-
-    setSelectError(null);
-
-    // Semua hasil pencarian (Registry SIMAS, disaring GO_ALLOWED_JABATAN di
-    // server) dianggap berhak dipilih. Tidak ada resolve ke endpoint verifiers.
-    // NIP dikirim saat submit; backend yang meresolusikan NIP -> pemeriksa.
-    const selected: Verifier = {
-      id: employee.nip,
-      name: employee.name,
-      email: null,
-      opd_name: employee.unit,
-      membership: "member",
-      nip: employee.nip,
-    };
-
-    setQuery(employee.name);
+  const handleSelect = (verifier: Verifier) => {
+    setQuery(verifier.name);
     setResults([]);
     setReason(undefined);
     setOpen(false);
-    onChange(selected);
+    onChange(verifier);
   };
 
   const handleClear = () => {
@@ -156,7 +161,6 @@ export function ValidatorSearch({
     setResults([]);
     setReason(undefined);
     setError(null);
-    setSelectError(null);
     onChange(null);
     setOpen(false);
   };
@@ -170,7 +174,7 @@ export function ValidatorSearch({
         />
         <input
           type="text"
-          placeholder="Ketik nama, NIP, atau jabatan…"
+          placeholder="Ketik nama pemeriksa…"
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           onFocus={handleFocus}
@@ -191,12 +195,6 @@ export function ValidatorSearch({
           </button>
         )}
       </div>
-
-      {selectError && (
-        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-          {selectError}
-        </p>
-      )}
 
       {error && !loading && (
         <div className="mt-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs">
@@ -222,18 +220,15 @@ export function ValidatorSearch({
           className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border bg-popover p-1 text-sm shadow-md"
           role="listbox"
         >
-          {results.map((employee) => {
-            const isResolving = resolving === employee.nip;
+          {results.map((verifier) => {
+            const selected =
+              value?.id != null && String(value.id) === String(verifier.id);
             return (
               <li
-                key={employee.nip}
+                key={String(verifier.id)}
                 role="option"
-                aria-selected={
-                  (value?.name ?? "").trim().toLowerCase() ===
-                  employee.name.trim().toLowerCase()
-                }
-                aria-busy={isResolving}
-                onClick={() => void handleSelect(employee)}
+                aria-selected={selected}
+                onClick={() => handleSelect(verifier)}
                 className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-accent hover:text-accent-foreground"
               >
                 <User
@@ -241,23 +236,12 @@ export function ValidatorSearch({
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{employee.name}</p>
-                  {/* Jabatan dan unit yang membedakan dua pegawai bernama
-                      mirip — dan jabatan itulah yang dicari petugas. */}
+                  <p className="truncate font-medium">{verifier.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {employee.jabatan ?? "Jabatan belum tersinkron"}
-                    {employee.unit ? ` · ${employee.unit}` : ""}
-                  </p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    NIP {employee.nip}
+                    {verifier.opd_name ?? "Perangkat daerah"}
+                    {verifier.email ? ` · ${verifier.email}` : ""}
                   </p>
                 </div>
-                {isResolving && (
-                  <Loader2
-                    className="size-4 shrink-0 animate-spin text-muted-foreground"
-                    aria-label="Memeriksa status pemeriksa"
-                  />
-                )}
               </li>
             );
           })}
@@ -271,7 +255,7 @@ export function ValidatorSearch({
         results.length === 0 &&
         !reason && (
           <div className="absolute z-50 mt-1 w-full rounded-xl border bg-popover p-4 text-center text-sm text-muted-foreground shadow-md">
-            Tidak ditemukan pegawai dengan kata kunci tersebut.
+            Tidak ditemukan pemeriksa dengan kata kunci tersebut.
           </div>
         )}
     </div>

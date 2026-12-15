@@ -6,6 +6,8 @@
 
 export type DashboardSummary = {
   total: number;
+  /** Laporan yang sudah diteruskan ke dinas ini tetapi belum mulai ditangani. */
+  dispatched: number;
   in_progress: number;
   resolved: number;
   overdue: number;
@@ -83,6 +85,7 @@ export type AttentionItem = {
 export type DashboardData = {
   total: number;
   total_change_pct: number | null;
+  dispatched: number;
   in_progress: number;
   overdue: number;
   resolved: number;
