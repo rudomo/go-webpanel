@@ -328,6 +328,19 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 | `POST` | `/api/v1/staff/aspirations/reports/{code}/submit`      | Serahkan laporan ke Kabid — JWT pegawai. Izin Spatie diperiksa di controller (`can()`), bukan di rute.               |
 | `GET`  | `/api/v1/staff/registry/me`                            | Identitas pemanggil dari Registry: `nip`, `name`, `opd`, `simas` — JWT pegawai, middleware `api.staff.identity`.    |
 | `GET`  | `/api/v1/staff/registry/opd/employees?q=&page=`        | Rekan satu OPD pemanggil dari direktori SIMAS (25/halaman). Dipakai halaman Kelola Pemeriksa (pengajuan petugas/pemeriksa); panel menyaring jabatan dengan `GO_ALLOWED_JABATAN`. |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/notes`       | Catatan internal antar-petugas; tanpa ubah status, tak terlihat warga.                                               |
+| `POST` | `/api/v1/staff/aspirations/reports/{code}/reroute`     | Alihkan laporan salah tujuan ke OPD lain (izin `aspirations.report.reassign`).                                       |
+| `GET`  | `/api/v1/staff/aspirations/opds`                       | **Deprecated** — pakai `GET /api/v1/staff/registry/opds` (terbuka untuk semua pegawai).                              |
+| `GET`  | `/api/v1/staff/aspirations/opd/members`                | Anggota aktif OPD pemanggil + `is_verifier`; izin `aspirations.verifier.manage`.                                     |
+| `POST` / `DELETE` | `/api/v1/staff/aspirations/opd/members/{id}/verifier` | Tetapkan/cabut pemeriksa (`lapor-opd-kabid`); izin `aspirations.verifier.manage`. Lihat catatan by-NIP di bawah. |
+| `GET` / `POST` | `/api/v1/staff/aspirations/opd/member-requests`  | Pengajuan petugas baru OPD; disetujui admin Registry di Nawasara. Izin `aspirations.verifier.manage`.              |
+| `GET`  | `/api/v1/staff/aspirations/opd/employees?q=&page=`     | Pegawai OPD + status petugas/pengajuan (`officer_role`, `pending_role`); izin `aspirations.verifier.manage`.         |
+| `GET`  | `/api/v1/staff/aspirations/verifiers?search=`          | Calon pemeriksa; `meta.reason` = `no_match` / `no_verifier_in_opd`.                                                  |
+| `GET`  | `/api/v1/staff/aspirations/dashboard/summary?period=YYYY-MM\|all` | Ringkasan dashboard OPD; field `dispatched` belum ada di HEAD backend (lihat catatan di bawah).          |
+
+> ℹ️ **Acuan versi backend:** package `nawasara/aspirations` **v0.9.23** (commit `2608cdc`, 15 Des 2026).
+> Package ini punya repo git terpisah di `nawasara-dev/packages/nawasara-aspirations`
+> (di-ignore oleh repo utama `nawasara-dev`). Baca riwayat di sana, bukan di repo utama.
 
 > ℹ️ **`/me` adalah acuan peran dan jabatan petugas yang sedang login.**
 > Respons `data` memuat `sub`, `nip`, `name`, `email`, `is_petugas`, `roles`,
@@ -346,10 +359,31 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 > untuk membuka menu Verifikasi. Rujukan implementasi: `packages/nawasara-aspirations/src/Http/Api/StaffMeController.php`
 > di repo `nawasara-dev`.
 >
-> ℹ️ **_Belum ada_ endpoint statistik.** Data dashboard kabupaten diagregasi di
-> panel dengan mengambil seluruh halaman `GET /reports` (`src/features/dashboard/api.ts`,
-> maks 30 halaman × 100). Jangan meniru pola ini; ganti dengan endpoint agregasi
-> bila server menyediakannya.
+> ℹ️ **Ringkasan dashboard memakai `GET /dashboard/summary`**, bukan lagi
+> agregasi 30 halaman `GET /reports`. Panel membaca `summary.dispatched ?? 0`
+> untuk kartu "Laporan Masuk", tetapi field `dispatched` **belum ada di HEAD
+> backend** — hanya ada di stash lokal `87eaf95` (16 Des 2026) dan belum
+> di-commit/di-tag. Sampai dirilis, kartu itu tampil 0.
+>
+> ℹ️ **Penetapan pemeriksa by NIP (v0.9.23).** `{id}` pada
+> `POST|DELETE .../opd/members/{id}/verifier` boleh ID user Nawasara **atau NIP
+> 18 digit**. Lewat NIP: SIMAS menentukan OPD (bukan ketikan admin), akun dibuat
+> dari Keycloak lalu ditautkan + diberi peran `lapor-opd-kabid` tanpa
+> persetujuan Registry. Respons assign `{ id, nip, is_verifier, provisioned }`;
+> revoke `{ id, nip, is_verifier, membership_deactivated }` (keanggotaan
+> dinonaktifkan bila peran pemeriksa satu-satunya alasan). Galat: `404` (tidak
+> ada / OPD lain), `422 no_kisara_account`, `409 linked_to_other_opd`, `422`
+> bila pemeriksa terakhir OPD. Panel saat ini masih mengirim ID numerik
+> (`src/features/team/api.ts`).
+>
+> ℹ️ **Bukti & serah-terima (v0.9.22).** Foto bukti hanya diterima saat status
+> `in_progress` (`422 evidence_closed`), tidak lagi butuh tanggapan pengunggah
+> sendiri. `POST /submit` menerima `verifier_nip` (18 digit; `verifier_id`
+> menang bila keduanya dikirim). Panel sudah mengirim keduanya.
+>
+> ℹ️ **`/opds` deprecated.** Pindah ke `GET /api/v1/staff/registry/opds`
+> (terbuka untuk semua pegawai). Panel masih memanggil `/opds` lewat
+> `fetchOpds()` di `src/features/reports/api.ts`.
 >
 > ℹ️ Pemilih verifikator pada modal serah-terima memakai daftar pemeriksa yang
 > sudah ditetapkan (`GET /api/v1/staff/aspirations/verifiers`, lewat

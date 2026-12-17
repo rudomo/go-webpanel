@@ -292,7 +292,7 @@ export function ReportDetailPanel({ reportCode, onClose }: { reportCode: string;
       <div className="mb-6">
         <ReportPhotos photos={report.photos} kind="warga" />
       </div>
-      {report.status === 'awaiting_verification' && (
+      {(report.status === 'awaiting_verification' || report.status === 'resolved') && (
         <div className="mb-6">
           <ReportPhotos photos={report.photos} kind="evidence" />
         </div>

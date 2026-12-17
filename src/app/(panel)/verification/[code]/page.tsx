@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { readGoAccessContext } from '@/lib/go-access-context';
 import { fetchReportDetail } from '@/features/reports/api';
@@ -49,6 +50,13 @@ async function VerificationDetailContent({ params }: PageProps) {
 
   if (!report) {
     return <ErrorState title="Laporan Tidak Ditemukan" message={`Laporan dengan kode ${code} tidak ditemukan.`} />;
+  }
+
+  // Rute ini hanya untuk laporan yang sedang menunggu pemeriksaan Kabid.
+  // Setelah disetujui atau dikembalikan, laporan keluar dari antrean — URL
+  // langsung atau riwayat peramban dialihkan kembali ke daftar verifikasi.
+  if (report.status !== 'awaiting_verification') {
+    redirect('/verification');
   }
 
   // Akses halaman sudah dibatasi proxy hanya untuk reason "jabatan". Tombol

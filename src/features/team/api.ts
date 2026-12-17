@@ -34,9 +34,37 @@ export async function fetchOpdMembers(token: string): Promise<OpdMemberResult> {
   };
 }
 
-/** Menjadikan seorang pegawai sebagai pemeriksa. */
-export function assignVerifier(token: string, id: number) {
-  return api.post(`/opd/members/${id}/verifier`, {}, { token });
+export type AssignVerifierResult = {
+  id: number;
+  nip: string | null;
+  is_verifier: boolean;
+  /** true bila akun Nawasara baru dibuat dari direktori Keycloak. */
+  provisioned: boolean;
+};
+
+export type RevokeVerifierResult = {
+  id: number;
+  nip: string | null;
+  is_verifier: boolean;
+  /** true bila keanggotaan OPD ikut dinonaktifkan (peran pemeriksa satu-satunya). */
+  membership_deactivated: boolean;
+};
+
+/**
+ * Menjadikan seorang pegawai sebagai pemeriksa.
+ *
+ * `target` boleh ID user Nawasara (anggota OPD yang sudah tertaut) **atau NIP
+ * 18 digit** (pegawai dari direktori SIMAS, sejak backend v0.9.23). Lewat NIP
+ * server membuat akun dari Keycloak, menautkannya ke OPD pemanggil, lalu
+ * memberi peran `lapor-opd-kabid` tanpa persetujuan Registry — OPD sasaran
+ * ditentukan SIMAS, bukan ketikan panel.
+ */
+export function assignVerifier(token: string, target: number | string) {
+  return api.post<{ data: AssignVerifierResult }>(
+    `/opd/members/${encodeURIComponent(String(target))}/verifier`,
+    {},
+    { token },
+  );
 }
 
 /**
@@ -45,57 +73,15 @@ export function assignVerifier(token: string, id: number) {
  * ⚠️ Server menolak bila ia **satu-satunya** pemeriksa di OPD itu — tanpa
  * penjagaan itu, sebuah OPD dapat kehilangan seluruh pemeriksanya dan setiap
  * laporan yang sudah ditangani menggantung tanpa jalan keluar.
- */
-export function revokeVerifier(token: string, id: number) {
-  return api.delete(`/opd/members/${id}/verifier`, { token });
-}
-
-export type MemberRequest = {
-  id: number;
-  nip: string;
-  name: string | null;
-  role: string;
-  role_label: string;
-  note: string | null;
-  status: "pending" | "approved" | "rejected";
-  decision_note: string | null;
-  created_at: string | null;
-  decided_at: string | null;
-};
-
-export type MemberRequestResult = {
-  data: MemberRequest[];
-  /** Peran yang boleh diajukan: nama peran → label. Dari server, bukan disalin di panel. */
-  roles: Record<string, string>;
-  reason?: "not_linked_to_opd";
-};
-
-/**
- * Pengajuan petugas baru dari OPD pemanggil (50 terbaru).
  *
- * ⚠️ Mengajukan, BUKAN menautkan: keputusannya tetap di admin Registry
- * Nawasara. Menautkan pegawai ke OPD memberinya akses ke seluruh laporan OPD
- * itu, jadi tidak boleh terjadi tanpa pemeriksaan pihak kedua.
+ * Bila peran pemeriksa adalah satu-satunya alasan ia menjadi anggota OPD,
+ * server menonaktifkan keanggotaannya (user tidak dihapus).
  */
-export async function fetchMemberRequests(token: string): Promise<MemberRequestResult> {
-  const res = await api.get<{
-    data: MemberRequest[];
-    meta?: { reason?: string; roles?: Record<string, string> };
-  }>("/opd/member-requests", { token });
-
-  return {
-    data: res.data ?? [],
-    roles: res.meta?.roles ?? {},
-    reason: res.meta?.reason as MemberRequestResult["reason"],
-  };
-}
-
-/** Ajukan pegawai (berdasarkan NIP) sebagai petugas atau Kabid di OPD pemanggil. */
-export function submitMemberRequest(
-  token: string,
-  payload: { nip: string; role: string; note?: string },
-) {
-  return api.post("/opd/member-requests", payload, { token });
+export function revokeVerifier(token: string, target: number | string) {
+  return api.delete<{ data: RevokeVerifierResult }>(
+    `/opd/members/${encodeURIComponent(String(target))}/verifier`,
+    { token },
+  );
 }
 
 export type OpdEmployee = {

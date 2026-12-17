@@ -21,7 +21,6 @@ import { ReportPhotos } from './report-photos';
 import { ReportTimeline } from './report-timeline';
 import { InternalNoteForm } from './internal-note-form';
 import { RerouteDialog } from './reroute-dialog';
-import { ReportMap } from './report-map';
 import { ValidatorSearch } from './validator-search';
 
 type ReportDetailViewProps = {
@@ -247,7 +246,19 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
                 <MapPin className="size-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="text-xs text-muted-foreground font-medium">Lokasi Kejadian</p>
-                  <p className="font-semibold text-foreground mt-0.5">{report.location?.address ?? 'Kabupaten Ponorogo'}</p>
+                  {report.location?.latitude != null && report.location?.longitude != null ? (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${report.location.latitude},${report.location.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-primary hover:underline mt-0.5 inline-block"
+                      title="Buka di Google Maps"
+                    >
+                      {report.location.latitude}, {report.location.longitude}
+                    </a>
+                  ) : (
+                    <p className="font-semibold text-foreground mt-0.5">{report.location?.address ?? '-'}</p>
+                  )}
                 </div>
               </div>
 
@@ -292,14 +303,9 @@ export function ReportDetailView({ report, token, viewerEmail, viewerName, canVe
 
         {/* Kolom kanan — Linimasa + Catatan internal + Peta */}
         <div className="space-y-6">
-          {hasTimeline && (
-            <div className="lg:sticky lg:top-6 lg:self-start">
-              <ReportTimeline timeline={report.timeline} />
-            </div>
-          )}
+          {hasTimeline && <ReportTimeline timeline={report.timeline} />}
           {/* Server menolak catatan pada laporan yang sudah ditutup. */}
           {report.status !== 'resolved' && report.status !== 'rejected' && <InternalNoteForm token={token} reportCode={report.code} />}
-          {hasTimeline && report.location && <ReportMap latitude={report.location.latitude} longitude={report.location.longitude} address={report.location.address} />}
         </div>
       </div>
 
@@ -431,6 +437,8 @@ function VerificationSection({ report, token, viewerEmail }: VerificationSection
       toast.success('Laporan disetujui dan dinyatakan selesai');
       setApproveNote('');
       setApproveOpen(false);
+      // Laporan sudah keluar dari antrean — kembali ke daftar verifikasi.
+      router.push('/verification');
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal menyetujui laporan');
@@ -449,6 +457,8 @@ function VerificationSection({ report, token, viewerEmail }: VerificationSection
       toast.success('Laporan dikembalikan ke petugas');
       setRejectReason('');
       setRejectOpen(false);
+      // Laporan sudah keluar dari antrean — kembali ke daftar verifikasi.
+      router.push('/verification');
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Gagal mengembalikan laporan');
