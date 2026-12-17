@@ -370,8 +370,14 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 > `summary.in_progress` (di backend berisi `OPEN_STATUSES`, gabungan beberapa
 > status). Kartu **Selesai** memakai `summary.resolved` (sudah tepat dan
 > terfilter periode); persentasenya dihitung terhadap laporan **belum selesai**
-> `summary.total − summary.resolved` (resolved tidak masuk penyebut). Untuk
-> periode bulanan panel memindai daftar (25
+> `summary.total − summary.resolved` (resolved tidak masuk penyebut). Kartu
+> **Lewat Batas Waktu** mencakup semua status kecuali `resolved`:
+> `summary.overdue` (batas respons + batas selesai pada status `OPEN_STATUSES`)
+> ditambah `awaiting_verification` yang lewat **batas verifikasi**
+> (`fetchOverdueVerificationCount()`, flag `sla.verification_overdue`) dan
+> `rejected` yang telat (`fetchOverdueRejectedCount()`, flag
+> `response_overdue`/`resolution_overdue`). Untuk periode bulanan panel
+> memindai daftar (25
 > baris/halaman, `per_page` diabaikan backend; batas 20 halaman) dan mencocokkan
 > `sla.received_at`. Butuh izin `aspirations.report.view`; bila gagal kartu
 > status tampil 0 tanpa menjatuhkan dashboard.

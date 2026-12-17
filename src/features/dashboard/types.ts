@@ -17,6 +17,13 @@ export type DashboardSummary = {
   /** Laporan menunggu verifikasi Kabid — dihitung panel (`fetchStatusCount`). */
   awaiting_verification?: number;
   resolved: number;
+  /**
+   * ⚠️ Nilai server hanya mengecek batas respons & batas selesai pada
+   * `OPEN_STATUSES`. Panel menambah laporan `awaiting_verification` yang lewat
+   * batas verifikasi (`fetchOverdueVerificationCount`) dan laporan `rejected`
+   * yang telat (`fetchOverdueRejectedCount`) agar kartu "Lewat Batas Waktu"
+   * mencakup semua status kecuali `resolved`.
+   */
   overdue: number;
   average_rating: number | null;
 

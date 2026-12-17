@@ -95,13 +95,26 @@ export async function fetchStatusCount(
     }
   }
 
+  return scanStatusReports(token, status, period, () => true);
+}
+
+/**
+ * Pindai daftar laporan satu status per halaman, hitung yang masuk periode
+ * dan memenuhi `match`. Kegagalan tidak melempar — kartu tampil 0.
+ */
+async function scanStatusReports(
+  token: string,
+  status: string,
+  period: string,
+  match: (report: ReportListItem) => boolean,
+): Promise<StatusCountResult> {
   let count = 0;
   let truncated = false;
   try {
     for (let page = 1; page <= STATUS_MAX_PAGES; page++) {
       const res = await fetchReports(token, { status, page });
       for (const report of res.data ?? []) {
-        if (isInPeriod(report, period)) count += 1;
+        if (isInPeriod(report, period) && match(report)) count += 1;
       }
 
       const lastPage = res.meta?.last_page ?? 1;
@@ -114,6 +127,44 @@ export async function fetchStatusCount(
   }
 
   return { count, truncated };
+}
+
+/**
+ * Laporan `rejected` yang melewati batas waktu — pelengkap `summary.overdue`.
+ *
+ * `summary.overdue` dari backend memakai `scopeOverdue()` yang hanya menghitung
+ * `OPEN_STATUSES`, jadi laporan `rejected` tidak pernah masuk. Kartu "Lewat
+ * Batas Waktu" menghitung semua status kecuali `resolved`, sehingga status
+ * `rejected` perlu dihitung sendiri dari flag SLA yang sudah dihitung server
+ * (`response_overdue` / `resolution_overdue` — definisinya sama dengan scope).
+ */
+export async function fetchOverdueRejectedCount(
+  token: string,
+  period: string,
+): Promise<StatusCountResult> {
+  return scanStatusReports(token, "rejected", period, (report) =>
+    Boolean(report.sla?.response_overdue || report.sla?.resolution_overdue),
+  );
+}
+
+/**
+ * Laporan `awaiting_verification` yang melewati batas VERIFIKASI.
+ *
+ * `summary.overdue` hanya mengecek `response_due_at` dan `sla_due_at`; keduanya
+ * sudah terlewati/berhenti saat laporan diserahkan ke Kabid
+ * (`resolution_submitted_at` terisi). Keterlambatan Kabid diukur lewat
+ * `verification_due_at` dan flag `sla.verification_overdue` — tanpa tambahan
+ * ini, kartu "Lewat Batas Waktu" tidak pernah menghitung laporan yang
+ * menggantung di meja verifikasi, padahal tab Laporan Warga menandainya
+ * "telat".
+ */
+export async function fetchOverdueVerificationCount(
+  token: string,
+  period: string,
+): Promise<StatusCountResult> {
+  return scanStatusReports(token, "awaiting_verification", period, (report) =>
+    Boolean(report.sla?.verification_overdue),
+  );
 }
 
 export type ReportPointResult = {
@@ -195,6 +246,10 @@ export async function fetchOwnReportPoints(
  * stempel `2026-08-31T17:00Z` akan memasukkan laporan awal September ke Agustus, atau sebaliknya.
  */
 function isInPeriod(report: ReportListItem, period: string): boolean {
+  // "Semua Periode" tidak menyaring tanggal — tanpa cabang ini semua
+  // pemindaian yang memakai isInPeriod (kartu status bulanan, overdue
+  // verifikasi/rejected, titik peta OPD) selalu menghasilkan 0 untuk "all".
+  if (period === "all") return true;
   const received = report.sla?.received_at;
   if (!received) return false;
   return received.slice(0, 7) === period;

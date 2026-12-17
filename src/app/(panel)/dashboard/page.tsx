@@ -8,6 +8,8 @@ import { RetryButton } from '@/components/retry-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   fetchDashboard,
+  fetchOverdueRejectedCount,
+  fetchOverdueVerificationCount,
   fetchOwnReportPoints,
   fetchStatusCount,
   type ReportPointResult,
@@ -86,14 +88,21 @@ async function DashboardContent({ searchParams, showReports }: PageProps & { sho
   // (belum ada di HEAD backend) atau `summary.in_progress` (di backend berisi
   // gabungan OPEN_STATUSES, bukan status in_progress saja). `resolved` tetap
   // memakai `summary.resolved` karena nilainya sudah tepat dan terfilter.
-  const [own, dispatched, inProgress, awaitingVerification] = await Promise.all([
+  const [own, dispatched, inProgress, awaitingVerification, overdueRejected, overdueVerification] = await Promise.all([
     fetchOwnReportPoints(token, period).catch(() => emptyOwn),
     fetchStatusCount(token, 'dispatched', period).catch(() => emptyStatus),
     fetchStatusCount(token, 'in_progress', period).catch(() => emptyStatus),
     fetchStatusCount(token, 'awaiting_verification', period).catch(() => emptyStatus),
+    fetchOverdueRejectedCount(token, period).catch(() => emptyStatus),
+    fetchOverdueVerificationCount(token, period).catch(() => emptyStatus),
   ]);
   const dispatchedCount = dispatched.count ?? 0;
   const statusTruncated = dispatched.truncated || inProgress.truncated || awaitingVerification.truncated;
+  // "Lewat Batas Waktu" menghitung semua status kecuali resolved:
+  // `summary.overdue` (batas respons + batas selesai) + laporan yang lewat
+  // batas verifikasi Kabid + laporan rejected yang telat.
+  const overdueCount =
+    data.overdue + (overdueVerification.count ?? 0) + (overdueRejected.count ?? 0);
 
   // Periode yang sedang dipilih boleh kosong, tetapi laporan yang belum
   // ditangani tetap ditampilkan kartunya agar tidak terlewat.
@@ -117,8 +126,10 @@ async function DashboardContent({ searchParams, showReports }: PageProps & { sho
             dispatched: dispatchedCount,
             in_progress: inProgress.count ?? 0,
             awaiting_verification: awaitingVerification.count ?? 0,
+            overdue: overdueCount,
           }}
           statusTruncated={statusTruncated}
+          overdueTruncated={overdueRejected.truncated || overdueVerification.truncated}
         />
 
         {/* Peta menentukan tinggi baris; dua kotak kanan masing-masing setengahnya,
