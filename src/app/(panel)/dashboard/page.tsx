@@ -6,7 +6,13 @@ import { ErrorState } from '@/components/error-state';
 import { EmptyState } from '@/components/empty-state';
 import { RetryButton } from '@/components/retry-button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchDashboard, fetchOwnReportPoints, type ReportPointResult } from '@/features/dashboard/api';
+import {
+  fetchDashboard,
+  fetchOwnReportPoints,
+  fetchStatusCount,
+  type ReportPointResult,
+  type StatusCountResult,
+} from '@/features/dashboard/api';
 import { parsePeriod, periodLabel } from '@/features/dashboard/period';
 import { AttentionList } from '@/features/dashboard/components/attention-list';
 import { DailyTrendChart } from '@/features/dashboard/components/daily-trend-chart';
@@ -25,8 +31,8 @@ function DashboardSkeleton() {
       <div className="flex justify-end">
         <Skeleton className="h-9 w-[240px] rounded-xl" />
       </div>
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-28 rounded-2xl" />
         ))}
       </div>
@@ -72,14 +78,26 @@ async function DashboardContent({ searchParams, showReports }: PageProps & { sho
   // 📌 Server Component, jadi token staf tidak pernah sampai ke peramban dan
   // daftar laporan tidak ikut terunduh ke perangkat petugas. Kegagalannya
   // ditelan: peta agregat per kecamatan tetap informatif tanpanya.
-  let own: ReportPointResult = { points: [], scanned: 0, truncated: false, opdName: null };
-  try {
-    own = await fetchOwnReportPoints(token, period);
-  } catch {
-    // Lihat catatan di atas.
-  }
+  const emptyOwn: ReportPointResult = { points: [], scanned: 0, truncated: false, opdName: null };
+  const emptyStatus: StatusCountResult = { count: null, truncated: false };
 
-  if (data.total === 0) {
+  // Kartu status mengikuti periode terpilih (Semua Periode secara bawaan) dan
+  // dihitung dari daftar laporan per status — bukan dari `summary.dispatched`
+  // (belum ada di HEAD backend) atau `summary.in_progress` (di backend berisi
+  // gabungan OPEN_STATUSES, bukan status in_progress saja). `resolved` tetap
+  // memakai `summary.resolved` karena nilainya sudah tepat dan terfilter.
+  const [own, dispatched, inProgress, awaitingVerification] = await Promise.all([
+    fetchOwnReportPoints(token, period).catch(() => emptyOwn),
+    fetchStatusCount(token, 'dispatched', period).catch(() => emptyStatus),
+    fetchStatusCount(token, 'in_progress', period).catch(() => emptyStatus),
+    fetchStatusCount(token, 'awaiting_verification', period).catch(() => emptyStatus),
+  ]);
+  const dispatchedCount = dispatched.count ?? 0;
+  const statusTruncated = dispatched.truncated || inProgress.truncated || awaitingVerification.truncated;
+
+  // Periode yang sedang dipilih boleh kosong, tetapi laporan yang belum
+  // ditangani tetap ditampilkan kartunya agar tidak terlewat.
+  if (data.total === 0 && dispatchedCount === 0) {
     return (
       <>
         <DashboardHero period={period} />
@@ -93,7 +111,15 @@ async function DashboardContent({ searchParams, showReports }: PageProps & { sho
       <DashboardHero period={period} />
 
       <div className="space-y-4">
-        <SummaryCards summary={data} />
+        <SummaryCards
+          summary={{
+            ...data,
+            dispatched: dispatchedCount,
+            in_progress: inProgress.count ?? 0,
+            awaiting_verification: awaitingVerification.count ?? 0,
+          }}
+          statusTruncated={statusTruncated}
+        />
 
         {/* Peta menentukan tinggi baris; dua kotak kanan masing-masing setengahnya,
             isi yang melebihi kotak menggulir secara vertikal. */}

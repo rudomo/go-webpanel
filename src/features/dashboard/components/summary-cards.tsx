@@ -1,7 +1,9 @@
 import {
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Inbox,
+  Loader,
   Star,
   TrendingDown,
   TrendingUp,
@@ -36,6 +38,11 @@ const TONES = {
     icon: "bg-destructive/10 text-destructive",
     glow: "from-destructive/5",
     ring: "hover:border-destructive/30",
+  },
+  chart5: {
+    icon: "bg-chart-5/10 text-chart-5",
+    glow: "from-chart-5/5",
+    ring: "hover:border-chart-5/30",
   },
 } as const;
 
@@ -84,11 +91,30 @@ function formatRating(rating: number | null): string {
   return rating.toLocaleString("id-ID", { minimumFractionDigits: 1 });
 }
 
-export function SummaryCards({ summary }: { summary: DashboardSummary }) {
+export function SummaryCards({
+  summary,
+  statusTruncated = false,
+}: {
+  summary: DashboardSummary;
+  /** Pemindaian daftar status terpotong — angka kartu status tampil kurang. */
+  statusTruncated?: boolean;
+}) {
+  const dispatched = summary.dispatched ?? 0;
+  const inProgress = summary.in_progress ?? 0;
+  const awaitingVerification = summary.awaiting_verification ?? 0;
+  const truncatedNote = statusTruncated ? " · angka mungkin kurang" : "";
+
+  // Penyebut persentase kartu Selesai adalah laporan yang BELUM selesai —
+  // status resolved tidak ikut dihitung di `summary.total` versi tampilan ini.
+  const unfinished = Math.max(summary.total - summary.resolved, 0);
   const resolvedPct =
-    summary.total > 0
-      ? Math.round((summary.resolved / summary.total) * 100)
-      : 0;
+    unfinished > 0 ? Math.round((summary.resolved / unfinished) * 100) : 0;
+  const resolvedSub =
+    summary.total === 0
+      ? "Belum ada laporan"
+      : unfinished === 0
+        ? "Semua laporan selesai"
+        : `${resolvedPct}% dari ${unfinished.toLocaleString("id-ID")} laporan belum selesai`;
 
   const change = summary.total_change_pct;
   const changeSub =
@@ -109,27 +135,47 @@ export function SummaryCards({ summary }: { summary: DashboardSummary }) {
   return (
     <section
       aria-label="Ringkasan laporan"
-      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3"
     >
       <SummaryCard
         icon={Inbox}
-        value={(summary.dispatched ?? 0).toLocaleString("id-ID")}
+        value={dispatched.toLocaleString("id-ID")}
         label="Laporan Masuk"
         // "Masuk" = sudah diteruskan ke dinas ini, tapi belum mulai ditangani.
         sub={
-          (summary.dispatched ?? 0) > 0
-            ? "Belum ditangani"
+          dispatched > 0
+            ? `Belum ditangani${truncatedNote}`
             : "Semua sudah ditangani"
         }
-        tone={(summary.dispatched ?? 0) > 0 ? "primary" : "chart2"}
+        tone={dispatched > 0 ? "primary" : "chart2"}
+      />
+      <SummaryCard
+        icon={Loader}
+        value={inProgress.toLocaleString("id-ID")}
+        label="Sedang Ditangani"
+        sub={
+          inProgress > 0
+            ? `Sedang dikerjakan petugas${truncatedNote}`
+            : "Tidak ada yang dikerjakan"
+        }
+        tone="chart3"
+      />
+      <SummaryCard
+        icon={ClipboardCheck}
+        value={awaitingVerification.toLocaleString("id-ID")}
+        label="Menunggu Pemeriksaan"
+        sub={
+          awaitingVerification > 0
+            ? `Menunggu verifikasi Kabid${truncatedNote}`
+            : "Tidak ada yang menunggu"
+        }
+        tone="chart5"
       />
       <SummaryCard
         icon={CheckCircle2}
         value={summary.resolved.toLocaleString("id-ID")}
         label="Selesai"
-        // Yang sedang berjalan disebut di sini, bukan sebagai kartu kelima:
-        // ia hanya berarti bila disandingkan dengan yang sudah selesai.
-        sub={`${resolvedPct}% dari total · ${summary.in_progress.toLocaleString("id-ID")} ditangani`}
+        sub={resolvedSub}
         tone="chart2"
       />
       <SummaryCard

@@ -25,11 +25,12 @@ export function currentPeriod(): string {
   return formatPeriod(now.getFullYear(), now.getMonth() + 1);
 }
 
-// Nilai tak dikenal dari URL jatuh ke periode berjalan, bukan membuat halaman jatuh.
+// Bawaan dashboard adalah semua periode. Nilai tak dikenal dari URL ikut
+// jatuh ke sini, bukan membuat halaman jatuh.
 export function parsePeriod(value: string | undefined): string {
   if (value === "all") return "all";
   if (value && PERIOD_PATTERN.test(value)) return value;
-  return currentPeriod();
+  return "all";
 }
 
 export function periodLabel(period: string): string {

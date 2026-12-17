@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { currentPeriod, periodOptions } from "../period";
+import { periodOptions } from "../period";
 
 export function PeriodFilter() {
   const router = useRouter();
@@ -18,8 +18,8 @@ export function PeriodFilter() {
 
   const handleChange = (next: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    // Periode berjalan tidak perlu mengotori URL — itu bawaan halaman.
-    if (next === currentPeriod()) {
+    // Semua Periode adalah bawaan halaman, jadi tidak perlu mengotori URL.
+    if (next === "all") {
       params.delete("period");
     } else {
       params.set("period", next);
@@ -33,7 +33,7 @@ export function PeriodFilter() {
         Periode
       </Label>
       <Select
-        value={value || currentPeriod()}
+        value={value || "all"}
         onValueChange={handleChange}
       >
         <SelectTrigger id="dashboard-period" className="h-11 w-[200px] rounded-xl">

@@ -46,6 +46,76 @@ export async function fetchDashboard(
 const MAX_PAGES = 5;
 const PER_PAGE = 100;
 
+export type StatusCountResult = {
+  /** `null` berarti gagal dihitung (mis. tanpa izin `aspirations.report.view`). */
+  count: number | null;
+  /** `true` bila pemindaian terpotong — angka tampil kurang dari seharusnya. */
+  truncated: boolean;
+};
+
+/**
+ * Batas halaman pemindaian kartu status untuk periode tertentu.
+ *
+ * Backend memaginasi `GET /reports` 25 baris per halaman dan mengabaikan
+ * `per_page`, jadi 20 halaman = 500 laporan per status. Antrean status
+ * (dispatched, in_progress, awaiting_verification) umumnya kecil; bila tembus
+ * batas, `truncated` menyatakannya alih-alih diam-diam salah.
+ */
+const STATUS_MAX_PAGES = 20;
+
+/**
+ * Jumlah laporan berstatus tertentu milik OPD pemakai.
+ *
+ * 📌 Dipakai untuk kartu status (Laporan Masuk, Sedang Ditangani, Menunggu
+ * Pemeriksaan) dan sengaja tidak mengandalkan `GET /dashboard/summary`:
+ * `summary.dispatched` belum ada di HEAD backend dan tidak disaring periode,
+ * sedangkan `summary.in_progress` di backend menghitung `OPEN_STATUSES`
+ * (gabungan beberapa status), bukan status `in_progress` saja. Penyaringan OPD
+ * tetap dikerjakan server lewat global scope `ScopedToOpd` pada `GET /reports`.
+ *
+ * `period === 'all'` cukup membaca `meta.total` — akurat dalam satu panggilan.
+ * Periode tertentu harus memindai daftar dan mencocokkan `received_at`,
+ * karena endpoint daftar belum punya filter tanggal.
+ */
+export async function fetchStatusCount(
+  token: string,
+  status: string,
+  period: string,
+): Promise<StatusCountResult> {
+  if (period === "all") {
+    try {
+      const res = await fetchReports(token, { status, page: 1 });
+      const total = res.meta?.total;
+      return {
+        count: typeof total === "number" ? total : null,
+        truncated: false,
+      };
+    } catch {
+      return { count: null, truncated: false };
+    }
+  }
+
+  let count = 0;
+  let truncated = false;
+  try {
+    for (let page = 1; page <= STATUS_MAX_PAGES; page++) {
+      const res = await fetchReports(token, { status, page });
+      for (const report of res.data ?? []) {
+        if (isInPeriod(report, period)) count += 1;
+      }
+
+      const lastPage = res.meta?.last_page ?? 1;
+      if (page >= lastPage) break;
+      if (page === STATUS_MAX_PAGES) truncated = true;
+    }
+  } catch {
+    // Kartu pelengkap — kegagalan tidak boleh menjatuhkan dashboard.
+    return { count: null, truncated: false };
+  }
+
+  return { count, truncated };
+}
+
 export type ReportPointResult = {
   points: ReportMapPoint[];
   /** Berapa laporan yang terambil, dan apakah ada yang terpotong. */

@@ -7,8 +7,15 @@
 export type DashboardSummary = {
   total: number;
   /** Laporan yang sudah diteruskan ke dinas ini tetapi belum mulai ditangani. */
-  dispatched: number;
+  dispatched?: number;
+  /**
+   * ⚠️ Di backend `summary.in_progress` menghitung `OPEN_STATUSES` (gabungan
+   * beberapa status), bukan status `in_progress` saja. Panel menimpanya dengan
+   * hitungan `fetchStatusCount()`.
+   */
   in_progress: number;
+  /** Laporan menunggu verifikasi Kabid — dihitung panel (`fetchStatusCount`). */
+  awaiting_verification?: number;
   resolved: number;
   overdue: number;
   average_rating: number | null;
@@ -85,7 +92,10 @@ export type AttentionItem = {
 export type DashboardData = {
   total: number;
   total_change_pct: number | null;
-  dispatched: number;
+  // ⚠️ Panel menghitung kartu "Laporan Masuk" sendiri (lihat
+  // fetchStatusCount): field ini belum ada di HEAD backend, dan bila
+  // kelak dikirim, nilainya tidak disaring periode.
+  dispatched?: number;
   in_progress: number;
   overdue: number;
   resolved: number;

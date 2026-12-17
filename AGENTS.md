@@ -360,10 +360,21 @@ Semua endpoint di bawah menggunakan **JWT pegawai** dari Keycloak. Izin Spatie d
 > di repo `nawasara-dev`.
 >
 > ℹ️ **Ringkasan dashboard memakai `GET /dashboard/summary`**, bukan lagi
-> agregasi 30 halaman `GET /reports`. Panel membaca `summary.dispatched ?? 0`
-> untuk kartu "Laporan Masuk", tetapi field `dispatched` **belum ada di HEAD
-> backend** — hanya ada di stash lokal `87eaf95` (16 Des 2026) dan belum
-> di-commit/di-tag. Sampai dirilis, kartu itu tampil 0.
+> agregasi 30 halaman `GET /reports`. Kartu status (**Laporan Masuk** =
+> `dispatched`, **Sedang Ditangani** = `in_progress`, **Menunggu Pemeriksaan**
+> = `awaiting_verification`) menghitung laporan berstatus itu milik OPD pemakai,
+> **mengikuti periode terpilih** (bawaan **Semua Periode**). Panel
+> menghitungnya sendiri lewat `fetchStatusCount()` (`src/features/dashboard/api.ts`)
+> dari `GET /reports?status=...` — bukan dari `summary.dispatched` (belum ada di
+> HEAD backend; hanya di stash lokal `87eaf95`, tidak disaring periode) atau
+> `summary.in_progress` (di backend berisi `OPEN_STATUSES`, gabungan beberapa
+> status). Kartu **Selesai** memakai `summary.resolved` (sudah tepat dan
+> terfilter periode); persentasenya dihitung terhadap laporan **belum selesai**
+> `summary.total − summary.resolved` (resolved tidak masuk penyebut). Untuk
+> periode bulanan panel memindai daftar (25
+> baris/halaman, `per_page` diabaikan backend; batas 20 halaman) dan mencocokkan
+> `sla.received_at`. Butuh izin `aspirations.report.view`; bila gagal kartu
+> status tampil 0 tanpa menjatuhkan dashboard.
 >
 > ℹ️ **Penetapan pemeriksa by NIP (v0.9.23).** `{id}` pada
 > `POST|DELETE .../opd/members/{id}/verifier` boleh ID user Nawasara **atau NIP
