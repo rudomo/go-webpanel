@@ -100,7 +100,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // jabatan ditanyakan ke /me memakai access token SSO — bukan klaim token,
     // dan bukan keputusan yang dikirim ke peramban. Return false membuat
     // Auth.js kembali ke /login?error=AccessDenied tanpa cookie sesi.
-    async signIn({ account }) {
+    async signIn({ account, profile }) {
       const cookieStore = await cookies();
 
       if (!account?.access_token) {

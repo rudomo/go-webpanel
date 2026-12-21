@@ -94,6 +94,8 @@ services:
       #    bahwa konfigurasinya belum diisi.
       GO_ALLOWED_ROLES: ${GO_ALLOWED_ROLES:-}
       GO_ALLOWED_JABATAN: ${GO_ALLOWED_JABATAN:-}
+      GO_SUPERADMIN: ${GO_SUPERADMIN:-}
+      GO_EXECUTIVE: ${GO_EXECUTIVE:-}
 
       # Host yang boleh dilalui `/api/photos` — lindungi dari daftar agar
       # composite image tidak bisa ikut ke dalam build-arg di masa depan.
