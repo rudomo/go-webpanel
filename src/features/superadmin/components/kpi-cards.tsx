@@ -1,15 +1,14 @@
-"use client";
-
 import { Building2, IdCard } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { usePds } from "../store";
+import { listOpds } from "@/lib/nawasara-admin";
 
-export function KpiCards() {
-  const pds = usePds();
+export async function KpiCards() {
+  const result = await listOpds();
+  if (!result.ok) return <p role="alert" className="text-destructive">{result.message}</p>;
+
   const items = [
-    { label: "Jumlah Perangkat Daerah", value: pds?.length, icon: Building2, tone: "bg-brand-dark/10 text-brand-dark dark:bg-brand-active/25 dark:text-brand-accent" },
-    { label: "Jumlah Admin PD", value: pds?.reduce((sum, pd) => sum + pd.admins.length, 0), icon: IdCard, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300" },
+    { label: "Jumlah Perangkat Daerah", value: result.data.length, icon: Building2, tone: "bg-brand-dark/10 text-brand-dark dark:bg-brand-active/25 dark:text-brand-accent" },
+    { label: "Jumlah Admin PD", value: result.data.reduce((sum, opd) => sum + opd.admin_count, 0), icon: IdCard, tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300" },
   ];
 
   return (
@@ -20,11 +19,7 @@ export function KpiCards() {
             <Icon className="size-5" />
           </span>
           <div>
-            {value === undefined ? (
-              <Skeleton className="h-8 w-12" />
-            ) : (
-              <div className="text-3xl font-bold leading-none">{value}</div>
-            )}
+            <div className="text-3xl font-bold leading-none">{value}</div>
             <div className="mt-1.5 text-sm text-muted-foreground">{label}</div>
           </div>
         </Card>

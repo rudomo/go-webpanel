@@ -37,6 +37,7 @@ services:
       # superadmin dan executive
       GO_SUPERADMIN: ${GO_SUPERADMIN:-}
       GO_EXECUTIVE: ${GO_EXECUTIVE:-}
+      NAWASARA_API_TOKEN: ${NAWASARA_API_TOKEN:-}
       # Percaya host dari header proxy — wajib saat diakses via domain
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
     healthcheck:
