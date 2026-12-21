@@ -199,3 +199,39 @@
     box-shadow: 0 4px 20px oklch(0% 0 0 / 0.30);
   }
 }
+
+/* Warna mockup, hanya untuk halaman Superadmin dan Executive.
+   Dipasang di :root supaya menu dan drawer (portal) ikut berwarna sama. */
+:root:has(.special-shell) {
+  --background: #fbf6f5;
+  --foreground: #2b1f1e;
+  --card: #ffffff;
+  --card-foreground: #2b1f1e;
+  --popover: #ffffff;
+  --popover-foreground: #2b1f1e;
+  --muted-foreground: #7a6360;
+  --border: #f0e1de;
+  --input: #f0e1de;
+  --primary: #9d2228;
+  --primary-foreground: #ffffff;
+  --sidebar: #8b1e24;
+  --sidebar-foreground: #fef2f2;
+  --sidebar-accent: #9d2228;
+  --sidebar-accent-foreground: #ffffff;
+}
+
+:root.dark:has(.special-shell) {
+  --background: #150f0e;
+  --foreground: #f3e8e6;
+  --card: #211716;
+  --card-foreground: #f3e8e6;
+  --popover: #211716;
+  --popover-foreground: #f3e8e6;
+  --muted-foreground: #b09896;
+  --border: #3a2826;
+  --input: #3a2826;
+}
+
+.special-shell :is(h1, h2, h3) {
+  font-family: inherit;
+}
