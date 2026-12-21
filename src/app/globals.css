@@ -218,6 +218,9 @@
   --sidebar-foreground: #fef2f2;
   --sidebar-accent: #9d2228;
   --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: transparent;
+  --accent: #f4e4e3;
+  --accent-foreground: #8b1e24;
 }
 
 :root.dark:has(.special-shell) {
@@ -230,6 +233,8 @@
   --muted-foreground: #b09896;
   --border: #3a2826;
   --input: #3a2826;
+  --accent: #2c1d1b;
+  --accent-foreground: #facc15;
 }
 
 .special-shell :is(h1, h2, h3) {

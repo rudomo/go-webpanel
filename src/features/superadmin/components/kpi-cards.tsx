@@ -14,7 +14,7 @@ export async function KpiCards() {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {items.map(({ label, value, icon: Icon, tone }) => (
-        <Card key={label} className="flex-row items-center gap-4 p-5">
+        <Card key={label} className="flex-row items-center gap-4 rounded-2xl border p-5 shadow-none ring-0">
           <span className={`grid size-12 shrink-0 place-items-center rounded-xl ${tone}`}>
             <Icon className="size-5" />
           </span>

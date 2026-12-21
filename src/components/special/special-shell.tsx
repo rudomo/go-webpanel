@@ -14,8 +14,10 @@ export async function SpecialShell({ area, children }: { area: SpecialRole; chil
   return (
     <SidebarProvider
       className={`special-shell ${inter.className}`}
-      style={{ "--sidebar-width": "264px" } as React.CSSProperties}
+      style={{ "--sidebar-width": "264px", "--sidebar-width-icon": "76px" } as React.CSSProperties}
     >
+      {/* Dialog dan menu dirender di body (portal), jadi font dipasang di sana juga. */}
+      <style>{`body{font-family:${inter.style.fontFamily}}`}</style>
       <SpecialSidebar area={area} roles={getSpecialRoles(nip)} />
       <SidebarInset>
         <SpecialTopbar name={session?.user?.name ?? "Pengguna"} nip={nip} />
