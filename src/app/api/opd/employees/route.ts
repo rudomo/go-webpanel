@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { getSpecialRoles } from "@/lib/special-access";
 import { ApiError, registryApi } from "@/lib/api";
 import { matchesJabatan, parseJabatanList } from "@/lib/jabatan";
 
@@ -83,6 +84,14 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { message: "Sesi tidak valid atau telah berakhir." },
       { status: 401 },
+    );
+  }
+
+  // Superadmin/Executive tidak punya akses data OPD.
+  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
+    return NextResponse.json(
+      { message: "Anda tidak memiliki akses ke data OPD." },
+      { status: 403 },
     );
   }
 

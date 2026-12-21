@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { getSpecialRoles } from "@/lib/special-access";
 import { checkGoAccess } from "@/lib/go-access";
 import { fetchReportDetail } from "@/features/reports/api";
 import type { ReportDetail } from "@/features/reports/types";
@@ -19,6 +20,14 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
   if (!token) {
     return NextResponse.json({ error: "Sesi tidak valid atau telah berakhir." }, { status: 401 });
+  }
+  
+  // Superadmin/Executive tidak punya akses data OPD.
+  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
+    return NextResponse.json(
+      { error: { code: "report_access_denied", message: "Anda tidak memiliki akses ke Laporan Warga." } },
+      { status: 403 },
+    );
   }
 
   // Route handler ini di luar matcher proxy, jadi gerbangnya dicek di sini.

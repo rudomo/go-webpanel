@@ -3,6 +3,7 @@ import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
 import { checkGoAccess } from "@/lib/go-access";
+import { getSpecialRoles } from "@/lib/special-access";
 import {
   DENIED_DIAGNOSTIC_COOKIE,
   DENIED_IDENTITY_COOKIE,
@@ -111,6 +112,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           DENIED_IDENTITY_COOKIE_OPTIONS,
         );
         return false;
+      }
+      
+      // Superadmin/Executive tidak melewati gerbang OPD.
+      if (getSpecialRoles(profile?.preferred_username ?? undefined).length > 0) {
+        cookieStore.delete(DENIED_IDENTITY_COOKIE);
+        cookieStore.delete(DENIED_DIAGNOSTIC_COOKIE);
+        return true;
       }
 
       const result = await checkGoAccess(account.access_token);

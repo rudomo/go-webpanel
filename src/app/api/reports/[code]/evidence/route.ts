@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { getSpecialRoles } from "@/lib/special-access";
 
 // Unggah foto bukti ditangani DI SINI, bukan lewat rewrite transparan.
 //
@@ -27,6 +28,11 @@ export async function POST(
     return fail(401, "unauthenticated", "Sesi tidak valid atau telah berakhir. Silakan masuk kembali.");
   }
 
+   // Superadmin/Executive tidak punya akses data OPD.
+  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
+    return fail(403, "report_access_denied", "Anda tidak memiliki akses ke Laporan Warga.");
+  }
+  
   const { code } = await params;
 
   let form: FormData;

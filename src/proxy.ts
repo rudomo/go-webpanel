@@ -8,6 +8,7 @@ import {
   encodeDeniedDiagnostic,
   encodeDeniedIdentity,
 } from "@/lib/go-denied-identity";
+import { getSpecialArea, getSpecialRoles, SPECIAL_HOME } from "@/lib/special-access";
 
 function revokeAccess(nextUrl: URL, identity: GoIdentity | null, access?: GoAccessResult) {
   const response = NextResponse.redirect(
@@ -44,6 +45,19 @@ export default auth(async (req) => {
   // tidak perlu menanyakan /me dengan token yang tidak bisa dipakai.
   if (isLoggedIn && hasTokenError && !isOnLogin) {
     return NextResponse.redirect(new URL("/login", nextUrl));
+  }
+  
+  // Superadmin/Executive hanya boleh membuka halamannya sendiri. Pengguna lain
+  // tidak boleh membuka halaman khusus tersebut.
+  if (isLoggedIn && !hasTokenError) {
+    const roles = getSpecialRoles(req.auth?.user?.preferredUsername);
+    const area = getSpecialArea(nextUrl.pathname);
+
+    if (roles.length > 0) {
+      if (area && roles.includes(area)) return NextResponse.next();
+      return NextResponse.redirect(new URL(SPECIAL_HOME[roles[0]], nextUrl));
+    }
+    if (area) return NextResponse.redirect(new URL("/dashboard", nextUrl));
   }
 
   // Sudah login, arahkan dari /login ke dashboard.
