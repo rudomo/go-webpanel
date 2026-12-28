@@ -209,6 +209,7 @@
   --card-foreground: #2b1f1e;
   --popover: #ffffff;
   --popover-foreground: #2b1f1e;
+  --muted: #fbf0ee;
   --muted-foreground: #7a6360;
   --border: #f0e1de;
   --input: #f0e1de;
@@ -230,11 +231,25 @@
   --card-foreground: #f3e8e6;
   --popover: #211716;
   --popover-foreground: #f3e8e6;
+  --muted: #2c1d1b;
   --muted-foreground: #b09896;
   --border: #3a2826;
   --input: #3a2826;
   --accent: #2c1d1b;
   --accent-foreground: #facc15;
+}
+
+/* Notifikasi berwarna penuh, hanya di halaman Superadmin dan Executive. */
+:root:has(.special-shell) [data-sonner-toast][data-type="success"] {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+:root:has(.special-shell) [data-sonner-toast][data-type="error"] {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
 }
 
 .special-shell :is(h1, h2, h3) {

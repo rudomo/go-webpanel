@@ -10,10 +10,9 @@ export default async function PdDetailPage({ params }: { params: Promise<{ code:
   const result = await getOpd(code);
 
   const back = (
-    <Button asChild variant="ghost" className="mb-3 min-h-11">
-      <Link href="/superadmin/admins">
+    <Button asChild variant="outline" size="icon" className="size-11 rounded-xl bg-card md:size-9">
+      <Link href="/superadmin/admins" aria-label="Kembali ke Data Admin Perangkat Daerah">
         <ArrowLeft />
-        Kembali
       </Link>
     </Button>
   );
@@ -40,12 +39,11 @@ export default async function PdDetailPage({ params }: { params: Promise<{ code:
 
   return (
     <>
-      {back}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{name}</h1>
-        <AddAdminDialog code={code} pdName={name} />
+      <div className="mb-5 flex items-center gap-3">
+        {back}
+        <h1 className="text-2xl font-bold">{name}</h1>
       </div>
-      <AdminTable code={code} admins={admins} />
+      <AdminTable code={code} admins={admins} action={<AddAdminDialog code={code} pdName={name} />} />
     </>
   );
 }
