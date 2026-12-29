@@ -8,7 +8,7 @@ import {
   encodeDeniedDiagnostic,
   encodeDeniedIdentity,
 } from "@/lib/go-denied-identity";
-import { getSpecialArea, getSpecialRoles, SPECIAL_HOME } from "@/lib/special-access";
+import { getSpecialArea, SPECIAL_HOME, SPECIAL_ROLES_HEADER } from "@/lib/special-access";
 
 function revokeAccess(nextUrl: URL, identity: GoIdentity | null, access?: GoAccessResult) {
   const response = NextResponse.redirect(
@@ -47,20 +47,8 @@ export default auth(async (req) => {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
   
-  // Superadmin/Executive hanya boleh membuka halamannya sendiri. Pengguna lain
-  // tidak boleh membuka halaman khusus tersebut.
-  if (isLoggedIn && !hasTokenError) {
-    const roles = getSpecialRoles(req.auth?.user?.preferredUsername);
-    const area = getSpecialArea(nextUrl.pathname);
-
-    if (roles.length > 0) {
-      if (area && roles.includes(area)) return NextResponse.next();
-      return NextResponse.redirect(new URL(SPECIAL_HOME[roles[0]], nextUrl));
-    }
-    if (area) return NextResponse.redirect(new URL("/dashboard", nextUrl));
-  }
-
-  // Sudah login, arahkan dari /login ke dashboard.
+  // Sudah login, arahkan dari /login ke dashboard. Akun Superadmin/Executive
+  // diteruskan lagi ke halamannya oleh gerbang di bawah.
   if (isOnLogin && isLoggedIn && !hasTokenError) {
     return NextResponse.redirect(new URL("/dashboard", nextUrl));
   }
@@ -76,7 +64,7 @@ export default auth(async (req) => {
   if (isLoggedIn && !isOnLogin && !hasTokenError) {
     const token = req.auth?.accessToken;
     if (!token) {
-      return revokeAccess(nextUrl, null, { allowed: false, reason: "error", identity: null, byRole: false, canVerify: false, detail: "missing_access_token", message: "Access token sesi tidak tersedia." });
+      return revokeAccess(nextUrl, null, { allowed: false, reason: "error", specialRoles: [], identity: null, byRole: false, canVerify: false, detail: "missing_access_token", message: "Access token sesi tidak tersedia." });
     }
 
     const result = await checkGoAccess(token);
@@ -85,6 +73,21 @@ export default auth(async (req) => {
       // error=AccessDenied. Sesi Keycloak sengaja tidak diakhiri.
       return revokeAccess(nextUrl, result.identity, result);
     }
+
+    // Superadmin/Executive hanya boleh membuka halamannya sendiri. Pengguna lain
+    // tidak boleh membuka halaman khusus tersebut.
+    const area = getSpecialArea(nextUrl.pathname);
+    if (result.specialRoles.length > 0) {
+      if (!area || !result.specialRoles.includes(area)) {
+        return NextResponse.redirect(new URL(SPECIAL_HOME[result.specialRoles[0]], nextUrl));
+      }
+      // Sidebar butuh daftar area untuk tombol pindah. Ditimpa di sini, jadi
+      // tidak bisa dipalsukan klien.
+      const specialHeaders = new Headers(req.headers);
+      specialHeaders.set(SPECIAL_ROLES_HEADER, result.specialRoles.join(","));
+      return NextResponse.next({ request: { headers: specialHeaders } });
+    }
+    if (area) return NextResponse.redirect(new URL("/dashboard", nextUrl));
 
     // Laporan Warga adalah ruang kerja OPD. Pegawai yang hanya lolos lewat
     // jabatan boleh memakai dashboard/verifikasi, tetapi tidak boleh membuka

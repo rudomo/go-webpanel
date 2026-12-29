@@ -35,8 +35,8 @@ services:
       GO_ALLOWED_ROLES: ${GO_ALLOWED_ROLES:-}
       GO_ALLOWED_JABATAN: ${GO_ALLOWED_JABATAN:-}
       # superadmin dan executive
-      GO_SUPERADMIN: ${GO_SUPERADMIN:-}
-      GO_EXECUTIVE: ${GO_EXECUTIVE:-}
+      GO_SUPERADMIN_ROLES: ${GO_SUPERADMIN_ROLES:-}
+      GO_EXECUTIVE_ROLES: ${GO_EXECUTIVE_ROLES:-}
       NAWASARA_API_TOKEN: ${NAWASARA_API_TOKEN:-}
       # Percaya host dari header proxy — wajib saat diakses via domain
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}

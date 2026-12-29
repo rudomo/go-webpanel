@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getSpecialRoles } from "@/lib/special-access";
+import { checkGoAccess } from "@/lib/go-access";
 
 // Unggah foto bukti ditangani DI SINI, bukan lewat rewrite transparan.
 //
@@ -28,8 +28,10 @@ export async function POST(
     return fail(401, "unauthenticated", "Sesi tidak valid atau telah berakhir. Silakan masuk kembali.");
   }
 
-   // Superadmin/Executive tidak punya akses data OPD.
-  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
+  // Superadmin/Executive tidak punya akses data OPD. Gagal memeriksa /me
+  // juga ditolak.
+  const access = await checkGoAccess(token);
+  if (!access.allowed || access.specialRoles.length > 0) {
     return fail(403, "report_access_denied", "Anda tidak memiliki akses ke Laporan Warga.");
   }
   

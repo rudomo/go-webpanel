@@ -3,7 +3,6 @@ import NextAuth from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
 import { isBlocked } from "@/lib/logout-blocklist";
 import { checkGoAccess } from "@/lib/go-access";
-import { getSpecialRoles } from "@/lib/special-access";
 import {
   DENIED_DIAGNOSTIC_COOKIE,
   DENIED_IDENTITY_COOKIE,
@@ -100,7 +99,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // jabatan ditanyakan ke /me memakai access token SSO — bukan klaim token,
     // dan bukan keputusan yang dikirim ke peramban. Return false membuat
     // Auth.js kembali ke /login?error=AccessDenied tanpa cookie sesi.
-    async signIn({ account, profile }) {
+    async signIn({ account }) {
       const cookieStore = await cookies();
 
       if (!account?.access_token) {
@@ -114,13 +113,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return false;
       }
       
-      // Superadmin/Executive tidak melewati gerbang OPD.
-      if (getSpecialRoles(profile?.preferred_username ?? undefined).length > 0) {
-        cookieStore.delete(DENIED_IDENTITY_COOKIE);
-        cookieStore.delete(DENIED_DIAGNOSTIC_COOKIE);
-        return true;
-      }
-
       const result = await checkGoAccess(account.access_token);
       if (!result.allowed) {
         console.warn(`Akses GO Dashboard ditolak (${result.reason}).`);

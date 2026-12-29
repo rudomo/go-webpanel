@@ -12,12 +12,18 @@ import { useSidebar } from "@/components/ui/sidebar";
 const SQUARE =
   "size-11 rounded-[10px] bg-card hover:border-brand-active hover:bg-card hover:text-brand-active md:size-[38px] dark:hover:border-brand-accent dark:hover:text-brand-accent";
 
-export function SpecialTopbar({ name, nip }: { name: string; nip: string }) {
+const TITLES: Record<string, string> = {
+  "/executive": "Ringkasan",
+  "/executive/monthly": "Laporan Bulanan",
+  "/executive/yearly": "Laporan Tahunan",
+};
+
+export function SpecialTopbar({ name }: { name: string }) {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const { state, toggleSidebar } = useSidebar();
   const collapsed = state === "collapsed";
-  const title = pathname.startsWith("/superadmin/admins") ? "Kelola Admin PD" : "Dashboard";
+  const title = TITLES[pathname] ?? (pathname.startsWith("/superadmin/admins") ? "Kelola Admin PD" : "Dashboard");
   const initials = name.split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("");
 
   return (
@@ -48,11 +54,7 @@ export function SpecialTopbar({ name, nip }: { name: string; nip: string }) {
           <Sun className="hidden dark:block" />
         </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex min-h-11 items-center gap-2.5 text-left">
-            <span className="hidden leading-tight sm:block sm:text-right">
-              <span className="block text-sm font-semibold">{name}</span>
-              <span className="block text-xs text-muted-foreground">NIP {nip}</span>
-            </span>
+          <DropdownMenuTrigger aria-label="Menu akun" className="rounded-full">
             <Avatar className="size-11 md:size-[38px]">
               <AvatarFallback className="bg-brand-dark font-semibold text-white">{initials}</AvatarFallback>
             </Avatar>

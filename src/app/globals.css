@@ -239,6 +239,28 @@
   --accent-foreground: #facc15;
 }
 
+/* Warna seri grafik Executive. */
+.special-shell {
+  --exec-late: #8b1e24;
+  --exec-submitted: #64748b;
+  --exec-dispatched: #f59e0b;
+  --exec-progress: #3b82f6;
+  --exec-verification: #8b5cf6;
+  --exec-series-1: #9d2228;
+  --exec-series-2: #f59e0b;
+  --exec-series-3: #3b82f6;
+  --exec-series-4: #10b981;
+  --exec-series-5: #8b5cf6;
+  --exec-series-6: #ec4899;
+  --exec-series-7: #14b8a6;
+  --exec-series-8: #f97316;
+}
+
+.dark .special-shell {
+  --exec-late: #e5575f;
+  --exec-series-1: #e5575f;
+}
+
 /* Notifikasi berwarna penuh, hanya di halaman Superadmin dan Executive. */
 :root:has(.special-shell) [data-sonner-toast][data-type="success"] {
   background: #059669;

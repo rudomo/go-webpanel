@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAPOR BUNDA – Laporan Bulanan</title>
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        if (m === 'dark') document.documentElement.classList.add('dark');
+      } catch (e) { }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @theme {
+      --font-sans: 'Inter', sans-serif;
+      --font-display: 'Inter', sans-serif;
+      --color-brand-dark: #8b1e24;
+      --color-brand-active: #9d2228;
+      --color-brand-light: #a62e2e;
+      --color-brand-accent: #FACC15;
+    }
+  </style>
+</head>
+
+<body class="group/body bg-[#fbf6f5] font-sans text-[#2b1f1e] antialiased selection:bg-brand-active selection:text-white dark:bg-[#150f0e] dark:text-[#f3e8e6]">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" aria-label="Menu utama"
+    class="fixed inset-y-0 left-0 z-40 flex w-[264px] -translate-x-full flex-col bg-brand-dark px-4 py-5 text-red-50 transition-all duration-200 ease-out lg:translate-x-0 lg:group-[.collapsed]/body:w-[76px] lg:group-[.collapsed]/body:px-3">
+
+    <a href="dashboard-executive.html" 
+      class="font-display flex items-center gap-3 px-2 pt-1 pb-6 text-white no-underline lg:group-[.collapsed]/body:justify-center lg:group-[.collapsed]/body:px-0">
+      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-white text-xl text-brand-dark shadow-sm">
+        <i class="bi bi-grid-1x2"></i>
+      </span>
+      <span class="min-w-0 lg:group-[.collapsed]/body:hidden">
+        <span class="block truncate text-xl font-bold leading-tight tracking-tight">LAPOR BUNDA</span>
+        <span class="block truncate font-sans text-xs font-normal text-red-200">dashboard eksekutif</span>
+      </span>
+    </a>
+
+    <div
+      class="px-3 pt-2 pb-1.5 text-[0.75rem] font-medium uppercase tracking-wider text-red-200/80 lg:group-[.collapsed]/body:mx-2 lg:group-[.collapsed]/body:my-3 lg:group-[.collapsed]/body:h-px lg:group-[.collapsed]/body:bg-brand-light lg:group-[.collapsed]/body:p-0 lg:group-[.collapsed]/body:text-[0px]">
+      Navigasi
+    </div>
+
+    <nav class="flex flex-col gap-1"><a href="dashboard-executive.html" title="Ringkasan" class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm text-red-100 hover:bg-brand-light"><i class="bi bi-grid-1x2"></i><span class="truncate lg:group-[.collapsed]/body:hidden">Ringkasan</span></a><a href="laporan-bulanan.html" title="Laporan Bulanan" class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm bg-brand-active font-semibold text-white"><i class="bi bi-calendar3"></i><span class="truncate lg:group-[.collapsed]/body:hidden">Laporan Bulanan</span></a><a href="laporan-tahunan.html" title="Laporan Tahunan" class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm text-red-100 hover:bg-brand-light"><i class="bi bi-bar-chart"></i><span class="truncate lg:group-[.collapsed]/body:hidden">Laporan Tahunan</span></a><a href="dashboard-executive-alt.html" title="Fokus Keterlambatan" class="flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm text-red-100 hover:bg-brand-light"><i class="bi bi-exclamation-triangle"></i><span class="truncate lg:group-[.collapsed]/body:hidden">Fokus Keterlambatan</span></a></nav>
+
+  </aside>
+
+  <!-- Mobile Backdrop -->
+  <div id="overlay" class="fixed inset-0 z-30 hidden bg-black/50 lg:hidden"></div>
+
+  <!-- Main Wrapper -->
+  <div class="transition-[margin] duration-200 ease-out lg:ml-[264px] lg:group-[.collapsed]/body:ml-[76px]">
+
+    <!-- Topbar -->
+    <header
+      class="sticky top-0 z-20 flex items-center gap-3 border-b border-[#f0e1de] bg-[#fbf6f5]/90 px-3 py-2.5 backdrop-blur-md lg:px-6 dark:border-[#3a2826] dark:bg-[#150f0e]/90">
+      <button id="toggle" type="button" aria-label="Buka menu"
+        class="grid h-[38px] w-[38px] place-items-center rounded-[10px] border border-[#f0e1de] bg-white text-[#2b1f1e] transition-colors hover:border-brand-active hover:text-brand-active lg:hidden dark:border-[#3a2826] dark:bg-[#211716] dark:text-[#f3e8e6] dark:hover:border-brand-accent dark:hover:text-brand-accent">
+        <i class="bi bi-list text-xl"></i>
+      </button>
+
+      <button id="collapse" type="button" aria-label="Ciutkan menu samping" aria-expanded="true"
+        class="hidden h-[38px] w-[38px] place-items-center rounded-[10px] border border-[#f0e1de] bg-white text-[#2b1f1e] transition-colors hover:border-brand-active hover:text-brand-active lg:grid dark:border-[#3a2826] dark:bg-[#211716] dark:text-[#f3e8e6] dark:hover:border-brand-accent dark:hover:text-brand-accent">
+        <i class="bi bi-chevron-bar-left" id="collapse-icon"></i>
+      </button>
+
+      <h2 class="mb-0 font-display text-base font-semibold">Laporan Bulanan</h2>
+
+      <div class="ml-auto flex items-center gap-3">
+        <button id="theme" type="button" aria-label="Ganti tema terang/gelap"
+          class="grid h-[38px] w-[38px] place-items-center rounded-[10px] border border-[#f0e1de] bg-white text-[#2b1f1e] transition-colors hover:border-brand-active hover:text-brand-active dark:border-[#3a2826] dark:bg-[#211716] dark:text-[#f3e8e6] dark:hover:border-brand-accent dark:hover:text-brand-accent">
+          <i class="bi bi-moon-stars" id="theme-icon"></i>
+        </button>
+
+        <div class="relative" id="user-menu-wrapper">
+          <button type="button" id="user-menu-btn" aria-expanded="false" aria-haspopup="true"
+            class="flex items-center gap-2.5 text-left text-inherit focus:outline-none">
+            <span class="hidden text-right leading-tight sm:block">
+              <span class="block text-sm font-semibold">Andaru Krido Utomo, A.Md</span>
+              <span class="block text-xs text-[#7a6360] dark:text-[#b09896]">NIP 198605242020121004</span>
+            </span>
+            <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-brand-dark text-sm font-semibold text-white">
+              AK
+            </span>
+          </button>
+
+          <ul id="user-dropdown" role="menu"
+            class="absolute right-0 mt-2 hidden w-48 origin-top-right rounded-xl border border-[#f0e1de] bg-white py-1.5 shadow-lg dark:border-[#3a2826] dark:bg-[#211716]">
+            <li>
+              <a href="#" role="menuitem"
+                class="flex items-center px-4 py-2 text-sm text-[#2b1f1e] transition-colors hover:bg-brand-dark/10 hover:text-brand-dark dark:text-[#f3e8e6] dark:hover:bg-[#2c1d1b] dark:hover:text-brand-accent">
+                <i class="bi bi-person-gear mr-2.5"></i>Kelola akun
+              </a>
+            </li>
+            <li>
+              <a href="#" role="menuitem"
+                class="flex items-center px-4 py-2 text-sm text-[#2b1f1e] transition-colors hover:bg-brand-dark/10 hover:text-brand-dark dark:text-[#f3e8e6] dark:hover:bg-[#2c1d1b] dark:hover:text-brand-accent">
+                <i class="bi bi-box-arrow-right mr-2.5"></i>Keluar
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <main class="p-4 lg:p-6"><section class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[20px] bg-brand-active p-6 text-white"><div><h1 class="text-2xl font-bold">Laporan Bulanan Lapor Bunda</h1><p class="text-sm text-red-100">Data contoh (mock) per 28 Desember 2026, WIB.</p></div><input type="month" id="pick" class="rounded-xl border-0 bg-white px-3 py-2.5 text-sm font-semibold text-[#2b1f1e]" min="2025-01" max="2026-12" value="2026-12"></section><div id="kpi" class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-5"></div><div class="grid gap-4 xl:grid-cols-2"><section class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716] xl:col-span-2 min-w-0"><h3 class="mb-3 font-bold">Masuk vs selesai per hari</h3><div class="relative" style="height:300px"><canvas id="line"></canvas></div></section><section class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716]  min-w-0"><h3 class="mb-3 font-bold">Kepatuhan SLA</h3><div class="relative" style="height:300px"><canvas id="sla"></canvas></div></section><section class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716]  min-w-0"><h3 class="mb-3 font-bold">Kategori teratas (bulan ini vs lalu)</h3><div class="relative" style="height:300px"><canvas id="cat"></canvas></div></section><section class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716] xl:col-span-2 min-w-0"><h3 class="mb-3 font-bold">Kinerja Perangkat Daerah</h3><div class="overflow-x-auto"><table id="perf" class="w-full text-sm whitespace-nowrap [&_td]:p-2 [&_th]:p-2 [&_th]:text-left [&_tr]:border-b [&_tr]:border-[#f0e1de] dark:[&_tr]:border-[#3a2826]"></table></div></section><section class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716] xl:col-span-2 min-w-0"><h3 class="mb-3 font-bold">10 desa/kelurahan terbanyak</h3><div class="relative" style="height:300px"><canvas id="loc"></canvas></div></section></div></main></div>
+<script>
+
+const VIL=["Paju", "Brotonegaran", "Pakunden", "Kepatihan", "Surodikraman", "Purbosuman", "Tonatan", "Bangunsari", "Tamanarum", "Kauman", "Tambakbayan", "Pinggirsari", "Mangkujayan", "Banyudono", "Nologaten", "Cokromenggalan", "Keniten", "Jingglong", "Beduri"];
+const PD=['Dinas Pekerjaan Umum','Dinas Perhubungan','Dinas Lingkungan Hidup','Dinas Kesehatan','Dinas Pendidikan','Dinas Sosial','Dinas Kominfo','Satpol PP'];
+const CAT=[['Jalan & Jembatan',0],['Penerangan Jalan',1],['Sampah & Lingkungan',2],['Kesehatan',3],['Pendidikan',4],['Sosial',5],['Layanan Digital',6],['Ketertiban',7],['Air & Drainase',0]];
+const ST={dispatched:'Laporan Masuk',in_progress:'Sedang Ditangani',awaiting_verification:'Menunggu Pemeriksaan'},SC=['#f59e0b','#3b82f6','#8b5cf6'];
+const PAL=['#8b1e24','#f59e0b','#3b82f6','#10b981','#8b5cf6','#ec4899','#14b8a6','#f97316','#64748b'];
+const NOW=Date.UTC(2026,11,28,12),H=36e5,D=24*H;
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const skew=n=>Math.floor(rnd()**1.8*n);
+const R=[];
+for(let day=Date.UTC(2025,0,1);day<=NOW;day+=D){
+  const n=2+Math.floor(rnd()*7)+(day>=Date.UTC(2026,0,1)?2:0);
+  for(let i=0;i<n;i++){
+    const cat=skew(CAT.length),at=day+rnd()*10*H,due=at+7*D,resp=at+(1+rnd()*60)*H,done=at+(12+rnd()**2*300)*H;
+    const open=done>NOW||rnd()<(NOW-at<20*D?.25:.008);
+    R.push({cat,pd:CAT[cat][1],vil:skew(VIL.length),at,due,resp:resp<=NOW?resp:null,done:open?null:done,
+      status:open?Object.keys(ST)[Math.floor(rnd()*3)]:'resolved',rating:!open&&rnd()<.4?3+Math.floor(rnd()*3):null});
+  }
+}
+const $=id=>document.getElementById(id),charts={};
+const wib=ms=>new Date(ms+7*H).toISOString().slice(0,10);
+const isLate=r=>(r.done??NOW)>r.due;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function stats(p){
+  const rec=R.filter(r=>wib(r.at).startsWith(p)),res=R.filter(r=>r.done&&wib(r.done).startsWith(p));
+  return {rec,res,late:rec.filter(isLate).length,ontime:pct(res.filter(r=>!isLate(r)).length,res.length),
+    respH:avg(rec.filter(r=>r.resp).map(r=>(r.resp-r.at)/H)),doneH:avg(res.map(r=>(r.done-r.at)/H)),
+    rating:avg(res.filter(r=>r.rating).map(r=>r.rating))};
+}
+function draw(id,type,labels,datasets,opt={}){
+  if(!$(id))return;charts[id]?.destroy();
+  const dark=document.documentElement.classList.contains('dark');
+  Chart.defaults.color=dark?'#b09896':'#7a6360';Chart.defaults.borderColor=dark?'#3a2826':'#f0e1de';
+  charts[id]=new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,...opt}});
+}
+const ds=(label,data,c)=>({label,data,backgroundColor:c,borderColor:c});
+const kpis=a=>$('kpi').innerHTML=a.map(([l,v,n])=>`<div class="rounded-2xl border border-[#f0e1de] bg-white p-5 dark:border-[#3a2826] dark:bg-[#211716]"><div class="text-xs uppercase">${l}</div><div class="text-3xl font-bold">${v}</div><div class="text-xs opacity-70">${n||''}</div></div>`).join('');
+const table=(id,h,rows)=>$(id).innerHTML='<tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>`<td>${x}</td>`).join('')+'</tr>').join('');
+function perf(p){
+  const s=stats(p);
+  table('perf',['Perangkat Daerah','Masuk','Selesai','Terlambat','Tepat waktu','Respons (jam)','Selesai (jam)','Rating'],
+  PD.map((n,i)=>{const f=r=>r.pd===i,rec=s.rec.filter(f),res=s.res.filter(f);
+    return [n,rec.length,res.length,rec.filter(isLate).length,pct(res.filter(r=>!isLate(r)).length,res.length),
+      avg(rec.filter(r=>r.resp).map(r=>(r.resp-r.at)/H)).toFixed(1),avg(res.map(r=>(r.done-r.at)/H)).toFixed(1),avg(res.filter(r=>r.rating).map(r=>r.rating)).toFixed(1)]})
+  .sort((a,b)=>b[4]-a[4]).map(r=>(r[4]+='%',r)));
+}
+function cards(s,q,vs){
+  const d=(a,b)=>b?`${a>=b?'▲':'▼'} ${Math.abs(Math.round((a-b)/b*100))}% dari ${vs}`:'belum ada pembanding';
+  kpis([['Masuk',s.rec.length,d(s.rec.length,q.rec.length)],['Selesai',s.res.length,d(s.res.length,q.res.length)],
+  ['Rasio selesai',pct(s.rec.filter(r=>r.done).length,s.rec.length)+'%','dari laporan masuk periode ini'],['Terlambat',s.late,d(s.late,q.late)],['Rating',s.rating.toFixed(1),vs+': '+(q.rating?q.rating.toFixed(1):'-')]]);
+}
+
+function renderCharts(){
+  const p=$('pick').value||'2026-12',[y,m]=p.split('-').map(Number);
+  const prev=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,7),s=stats(p),q=stats(prev);
+  cards(s,q,'bulan lalu');
+  const days=[...Array(new Date(Date.UTC(y,m,0)).getUTCDate())].map((_,i)=>p+'-'+String(i+1).padStart(2,'0')).filter(d=>d<=wib(NOW));
+  draw('line','line',days.map(d=>d.slice(8)),[ds('Masuk',days.map(d=>s.rec.filter(r=>wib(r.at)===d).length),'#9d2228'),ds('Selesai',days.map(d=>s.res.filter(r=>wib(r.done)===d).length),'#10b981')]);
+  const n=(d,l)=>s.rec.filter(r=>!!r.done===d&&isLate(r)===l).length;
+  draw('sla','doughnut',['Selesai tepat waktu','Selesai terlambat','Proses dalam SLA','Proses terlambat'],[{data:[n(true,false),n(true,true),n(false,false),n(false,true)],backgroundColor:['#10b981','#f59e0b','#3b82f6','#8b1e24']}]);
+  const c=(x,i)=>x.rec.filter(r=>r.cat===i).length,top=CAT.map((_,i)=>i).sort((a,b)=>c(s,b)-c(s,a));
+  draw('cat','bar',top.map(i=>CAT[i][0]),[ds('Bulan ini',top.map(i=>c(s,i)),'#9d2228'),ds('Bulan lalu',top.map(i=>c(q,i)),'#d6b4b1')],{indexAxis:'y'});
+  const v=VIL.map((n,i)=>[n,s.rec.filter(r=>r.vil===i).length]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  draw('loc','bar',v.map(x=>x[0]),[ds('Laporan',v.map(x=>x[1]),'#9d2228')]);
+  perf(p);
+}
+// Shell interactions
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const root = document.documentElement;
+    const themeIcon = document.getElementById('theme-icon');
+
+    const toggleMenu = () => {
+      sidebar.classList.toggle('-translate-x-full');
+      overlay.classList.toggle('hidden');
+    };
+    document.getElementById('toggle').addEventListener('click', toggleMenu);
+    overlay.addEventListener('click', toggleMenu);
+
+    const syncTheme = () => {
+      themeIcon.className = 'bi ' + (root.classList.contains('dark') ? 'bi-sun' : 'bi-moon-stars');
+    };
+    syncTheme();
+    document.getElementById('theme').addEventListener('click', () => {
+      root.classList.toggle('dark');
+      try { localStorage.setItem('theme', root.classList.contains('dark') ? 'dark' : 'light'); } catch (e) { }
+      syncTheme();
+      renderCharts();
+    });
+
+    const body = document.body;
+    const collapseIcon = document.getElementById('collapse-icon');
+    const collapseBtn = document.getElementById('collapse');
+    const syncCollapse = () => {
+      const isCollapsed = body.classList.contains('collapsed');
+      collapseIcon.className = 'bi ' + (isCollapsed ? 'bi-chevron-bar-right' : 'bi-chevron-bar-left');
+      collapseBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      collapseBtn.setAttribute('aria-label', isCollapsed ? 'Perluas menu samping' : 'Ciutkan menu samping');
+    };
+    try { if (localStorage.getItem('sidebar') === 'collapsed') body.classList.add('collapsed'); } catch (e) { }
+    syncCollapse();
+    collapseBtn.addEventListener('click', () => {
+      body.classList.toggle('collapsed');
+      try { localStorage.setItem('sidebar', body.classList.contains('collapsed') ? 'collapsed' : 'open'); } catch (e) { }
+      syncCollapse();
+    });
+
+    const userBtn = document.getElementById('user-menu-btn');
+    const userDropdown = document.getElementById('user-dropdown');
+    const userWrapper = document.getElementById('user-menu-wrapper');
+    userBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !userDropdown.classList.contains('hidden');
+      userDropdown.classList.toggle('hidden', isOpen);
+      userBtn.setAttribute('aria-expanded', String(!isOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!userWrapper.contains(e.target)) {
+        userDropdown.classList.add('hidden');
+        userBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')userDropdown.classList.add('hidden')});
+$('pick').addEventListener('change',renderCharts);
+renderCharts();
+</script>
+</body>
+</html>

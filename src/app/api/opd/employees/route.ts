@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getSpecialRoles } from "@/lib/special-access";
+import { checkGoAccess } from "@/lib/go-access";
 import { ApiError, registryApi } from "@/lib/api";
 import { matchesJabatan, parseJabatanList } from "@/lib/jabatan";
 
@@ -87,8 +87,10 @@ export async function GET(request: Request) {
     );
   }
 
-  // Superadmin/Executive tidak punya akses data OPD.
-  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
+  // Superadmin/Executive tidak punya akses data OPD. Gagal memeriksa /me
+  // juga ditolak.
+  const access = await checkGoAccess(token);
+  if (!access.allowed || access.specialRoles.length > 0) {
     return NextResponse.json(
       { message: "Anda tidak memiliki akses ke data OPD." },
       { status: 403 },

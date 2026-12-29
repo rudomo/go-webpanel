@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { getSpecialRoles, type SpecialRole } from "@/lib/special-access";
 
 export type GoIdentity = {
   nip: string;
@@ -24,7 +25,10 @@ type StaffMeResponse = {
 
 export type GoAccessResult = {
   allowed: boolean;
-  reason: "role" | "jabatan" | "denied" | "error";
+  reason: "special" | "role" | "jabatan" | "denied" | "error";
+  // Area Superadmin/Executive yang boleh dibuka. Bila terisi, akun ini tidak
+  // memakai panel OPD.
+  specialRoles: SpecialRole[];
   // Identitas pemanggil dipakai modal penolakan. Bisa kosong bila /me gagal
   // atau pengguna belum punya data kepegawaian.
   identity: GoIdentity | null;
@@ -84,18 +88,48 @@ export function evaluateGoAccess(
   const roles = Array.isArray(account?.roles) ? account.roles : [];
   const permissions = Array.isArray(account?.permissions) ? account.permissions : [];
 
+  const canVerify = permissions.some((permission) =>
+    matches(permission, [VERIFY_PERMISSION]),
+  );
+
+  // Superadmin/Executive tidak melewati gerbang OPD.
+  const specialRoles = getSpecialRoles(roles);
+  if (specialRoles.length > 0) {
+    return {
+      allowed: true,
+      reason: "special",
+      specialRoles,
+      identity,
+      byRole: false,
+      canVerify: false,
+    };
+  }
+
+  if (allowedRoles.length === 0 && allowedJabatan.length === 0) {
+    console.error(
+      "Akses GO Dashboard ditolak: GO_ALLOWED_ROLES dan GO_ALLOWED_JABATAN belum diisi.",
+    );
+    return {
+      allowed: false,
+      reason: "denied",
+      specialRoles,
+      identity,
+      byRole: false,
+      canVerify,
+      detail: "allowlist_empty",
+    };
+  }
+
   // Role lebih dulu. Bila keduanya cocok, alasan tetap `role` dan panel tidak
   // membuka Verifikasi — sesuai aturan "hanya alasan jabatan".
   const byJabatan = matches(account?.simas?.jabatan, allowedJabatan);
   const byRole = roles.some((role) => matches(role, allowedRoles));
-  const canVerify = permissions.some((permission) =>
-    matches(permission, [VERIFY_PERMISSION]),
-  );
 
   if (byRole) {
     return {
       allowed: true,
       reason: "role",
+      specialRoles,
       identity,
       byRole: true,
       canVerify,
@@ -106,6 +140,7 @@ export function evaluateGoAccess(
     return {
       allowed: true,
       reason: "jabatan",
+      specialRoles,
       identity,
       byRole: false,
       canVerify,
@@ -119,6 +154,7 @@ export function evaluateGoAccess(
   return {
     allowed: false,
     reason: "denied",
+    specialRoles,
     identity,
     byRole: false,
     canVerify,
@@ -130,20 +166,6 @@ export function evaluateGoAccess(
 export async function checkGoAccess(token: string): Promise<GoAccessResult> {
   const allowedRoles = parseList(process.env.GO_ALLOWED_ROLES);
   const allowedJabatan = parseList(process.env.GO_ALLOWED_JABATAN);
-
-  if (allowedRoles.length === 0 && allowedJabatan.length === 0) {
-    console.error(
-      "Akses GO Dashboard ditolak: GO_ALLOWED_ROLES dan GO_ALLOWED_JABATAN belum diisi.",
-    );
-    return {
-      allowed: false,
-      reason: "denied",
-      identity: null,
-      byRole: false,
-      canVerify: false,
-      detail: "allowlist_empty",
-    };
-  }
 
   try {
     // Dipanggil di server — token tidak pernah dikirim ke peramban.
@@ -159,6 +181,7 @@ export async function checkGoAccess(token: string): Promise<GoAccessResult> {
     return {
       allowed: false,
       reason: "error",
+      specialRoles: [],
       identity: null,
       byRole: false,
       canVerify: false,

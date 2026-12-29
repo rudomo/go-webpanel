@@ -1,7 +1,7 @@
 // ⚠️ Khusus server: memakai NAWASARA_API_TOKEN. Jangan diimpor komponen client.
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getSpecialRoles } from "@/lib/special-access";
+import { checkGoAccess } from "@/lib/go-access";
 import type { Employee, Opd } from "@/features/superadmin/types";
 
 type Result<T> =
@@ -51,7 +51,9 @@ export async function superadminRequest<T>(
   if (!session?.accessToken || session.error) {
     return NextResponse.json({ message: "Sesi berakhir. Silakan masuk kembali." }, { status: 401 });
   }
-  if (!getSpecialRoles(session.user?.preferredUsername).includes("superadmin")) {
+  // Route handler di luar matcher proxy, jadi role ditanyakan ulang di sini.
+  const access = await checkGoAccess(session.accessToken);
+  if (!access.specialRoles.includes("superadmin")) {
     return NextResponse.json({ message: "Akses ditolak." }, { status: 403 });
   }
 

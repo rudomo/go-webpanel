@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { getSpecialRoles } from "@/lib/special-access";
 import { checkGoAccess } from "@/lib/go-access";
 import { fetchReportDetail } from "@/features/reports/api";
 import type { ReportDetail } from "@/features/reports/types";
@@ -22,17 +21,10 @@ export async function GET(_request: Request, { params }: RouteParams) {
     return NextResponse.json({ error: "Sesi tidak valid atau telah berakhir." }, { status: 401 });
   }
   
-  // Superadmin/Executive tidak punya akses data OPD.
-  if (getSpecialRoles(session.user?.preferredUsername).length > 0) {
-    return NextResponse.json(
-      { error: { code: "report_access_denied", message: "Anda tidak memiliki akses ke Laporan Warga." } },
-      { status: 403 },
-    );
-  }
-
   // Route handler ini di luar matcher proxy, jadi gerbangnya dicek di sini.
   // Pegawai yang hanya lolos lewat GO_ALLOWED_JABATAN tidak boleh mengambil
-  // detail laporan lewat panggilan API langsung.
+  // detail laporan lewat panggilan API langsung. Superadmin/Executive ikut
+  // tertolak karena `byRole` mereka false.
   const access = await checkGoAccess(token);
   if (!access.allowed || !access.byRole) {
     return NextResponse.json(

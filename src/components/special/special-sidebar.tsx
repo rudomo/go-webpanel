@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, LayoutDashboard, LayoutPanelLeft, Users } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, LayoutDashboard, LayoutPanelLeft, Users } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader,
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
@@ -16,7 +16,11 @@ const NAV = {
     { title: "Dashboard", url: "/superadmin", icon: LayoutDashboard },
     { title: "Kelola Admin PD", url: "/superadmin/admins", icon: Users },
   ],
-  executive: [{ title: "Dashboard", url: "/executive", icon: LayoutDashboard }],
+  executive: [
+    { title: "Ringkasan", url: "/executive", icon: LayoutDashboard },
+    { title: "Laporan Bulanan", url: "/executive/monthly", icon: CalendarDays },
+    { title: "Laporan Tahunan", url: "/executive/yearly", icon: CalendarRange },
+  ],
 };
 
 export function SpecialSidebar({ area, roles }: { area: SpecialRole; roles: SpecialRole[] }) {
